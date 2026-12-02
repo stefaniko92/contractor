@@ -387,6 +387,10 @@
         }
 
         /* Print Styles */
+        @page {
+            margin: 12mm;
+        }
+
         @media print {
             body {
                 padding: 0;
@@ -400,8 +404,18 @@
                 background: transparent;
             }
 
-            @page {
-                margin: 20mm;
+            .tax-note {
+                break-inside: avoid;
+            }
+
+            .invoice-header {
+                margin-bottom: 16px;
+                padding-bottom: 16px;
+            }
+
+            .notes-section,
+            .tax-note {
+                margin-bottom: 12px;
             }
         }
 
