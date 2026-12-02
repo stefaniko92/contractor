@@ -32,40 +32,10 @@
     $total = $subtotal - $discountAmount;
 
     // Get logo or initials
-    $logoPath = $company?->company_logo_path ?? $user->logo_path;
     $companyName = $company?->company_name ?? $user->company_name ?? $user->name;
 
     // Convert logo to base64 for PDF embedding
-    $logoBase64 = null;
-    if ($logoPath) {
-        // Handle array from FileUpload component (in case it wasn't converted)
-        if (is_array($logoPath)) {
-            $logoPath = $logoPath[0] ?? null;
-        }
-
-        if ($logoPath) {
-            // Try multiple possible storage locations
-            $possiblePaths = [
-                storage_path('app/private/' . $logoPath),  // Filament 4 default
-                storage_path('app/public/' . $logoPath),   // Filament 3 default
-                storage_path('app/' . $logoPath),          // Direct storage
-            ];
-
-            foreach ($possiblePaths as $fullLogoPath) {
-                if (file_exists($fullLogoPath)) {
-                    try {
-                        $imageData = file_get_contents($fullLogoPath);
-                        $mimeType = mime_content_type($fullLogoPath);
-                        $logoBase64 = 'data:' . $mimeType . ';base64,' . base64_encode($imageData);
-                        break;
-                    } catch (\Exception $e) {
-                        // Continue to next path
-                        continue;
-                    }
-                }
-            }
-        }
-    }
+    $logoBase64 = app(\App\Services\InvoiceLogoResolver::class)->forUser($user);
 
     // Get initials for fallback
     $words = explode(' ', $companyName);

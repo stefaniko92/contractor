@@ -18,8 +18,10 @@ use App\Services\Sef\RecipientResolver;
 use App\Services\Sef\VatProfileResolver;
 use App\Services\SefService;
 use Filament\Facades\Filament;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -57,6 +59,72 @@ class InvoiceManagementTest extends TestCase
                 'currency' => 'RSD',
                 'bank_account_id' => $bankAccount->id,
             ]);
+    }
+
+    public function test_invoice_embeds_private_s3_company_logo(): void
+    {
+        Storage::fake('s3');
+        $image = file_get_contents(public_path('images/pausalci-logo-transparent.png'));
+        Storage::disk('s3')->put('company-logo.png', $image);
+        $this->userCompany->update(['company_logo_path' => 'company-logo.png']);
+        $invoice = $this->createInvoice($this->createClient());
+
+        $this->get(route('invoices.preview', $invoice))
+            ->assertOk()
+            ->assertSee('data:image/png;base64,'.base64_encode($image), false);
+    }
+
+    public function test_invoice_retains_support_for_legacy_public_logos(): void
+    {
+        Storage::fake('s3');
+        Storage::fake('local');
+        Storage::fake('public');
+        $image = file_get_contents(public_path('images/pausalci-logo-transparent.png'));
+        Storage::disk('public')->put('old-logo.png', $image);
+        $this->userCompany->update(['company_logo_path' => 'old-logo.png']);
+        $invoice = $this->createInvoice($this->createClient());
+
+        $this->get(route('invoices.preview', $invoice))
+            ->assertOk()
+            ->assertSee('data:image/png;base64,'.base64_encode($image), false);
+    }
+
+    public function test_invoice_uses_initials_when_logo_is_missing_or_invalid(): void
+    {
+        Storage::fake('s3');
+        Storage::fake('local');
+        Storage::fake('public');
+        $this->userCompany->update(['company_name' => 'Sample Studio', 'company_logo_path' => 'missing-logo.png']);
+        $invoice = $this->createInvoice($this->createClient());
+
+        $this->get(route('invoices.preview', $invoice))
+            ->assertOk()
+            ->assertSee('SS')
+            ->assertDontSee('data:image/png;base64', false);
+
+        Storage::disk('s3')->put('missing-logo.png', 'Not an image');
+
+        $this->get(route('invoices.preview', $invoice))
+            ->assertOk()
+            ->assertSee('SS')
+            ->assertDontSee('data:text/plain;base64', false);
+    }
+
+    public function test_invoice_falls_back_to_local_logo_when_s3_is_unavailable(): void
+    {
+        $s3 = \Mockery::mock(FilesystemAdapter::class);
+        $s3->shouldReceive('exists')->with('local-logo.png')
+            ->andThrow(new \RuntimeException('S3 unavailable'));
+        Storage::set('s3', $s3);
+        Storage::fake('local');
+        $image = file_get_contents(public_path('images/pausalci-logo-transparent.png'));
+        Storage::disk('local')->put('local-logo.png', $image);
+        $this->userCompany->update(['company_logo_path' => 'local-logo.png']);
+        $invoice = $this->createInvoice($this->createClient());
+
+        $this->get(route('invoices.preview', $invoice))
+            ->assertOk()
+            ->assertSee('data:image/png;base64,'.base64_encode($image), false);
     }
 
     public function test_create_invoice_page_does_not_display_fallback_company_data(): void
