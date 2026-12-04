@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Clients\Pages;
 
 use App\Filament\Resources\Clients\ClientResource;
+use App\Services\Sef\RecipientResolver;
 use App\Services\SefService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -93,39 +94,18 @@ class EditClient extends EditRecord
                         }
 
                         // Use RecipientResolver to fetch and update client data
-                        $recipientResolver = new \App\Services\Sef\RecipientResolver($sefService);
+                        $recipientResolver = new RecipientResolver($sefService);
                         $recipientResolver->updateClientFromSef($this->record);
                         $this->record->refresh();
 
-                        // Check if client was found
-                        $result = ['is_registered' => $this->record->efaktura_status === 'active'];
+                        if ($this->record->efaktura_status === 'error') {
+                            $errorMessage = $this->record->efaktura_verification_error ?? 'Provera klijenta nije uspela.';
 
-                        if (isset($result['error'])) {
-                            // API error - likely 404 on production
-                            $errorMessage = $result['error'];
-                            $isNotFoundError = str_contains($errorMessage, '404');
-
-                            $this->record->update([
-                                'efaktura_verified' => true,
-                                'efaktura_verified_at' => now(),
-                                'efaktura_status' => 'error',
-                                'efaktura_verification_error' => $errorMessage,
-                            ]);
-
-                            if ($isNotFoundError) {
-                                Notification::make()
-                                    ->title('Automatska verifikacija nije dostupna')
-                                    ->body('SEF API ne podržava automatsku verifikaciju na produkciji. Ako znate da klijent postoji u SEF sistemu, koristite "Označi kao verifikovan" dugme ili omogućite "Dozvoli slanje bez verifikacije" opciju.')
-                                    ->warning()
-                                    ->persistent()
-                                    ->send();
-                            } else {
-                                Notification::make()
-                                    ->title('Greška pri verifikaciji')
-                                    ->body($errorMessage)
-                                    ->danger()
-                                    ->send();
-                            }
+                            Notification::make()
+                                ->title('Greška pri verifikaciji')
+                                ->body($errorMessage)
+                                ->danger()
+                                ->send();
 
                             Log::error('eFaktura verification error', [
                                 'client_id' => $this->record->id,
@@ -134,7 +114,7 @@ class EditClient extends EditRecord
                             ]);
                         } elseif ($this->record->efaktura_status === 'active') {
                             // Company found and updated by RecipientResolver
-                            $isBudgetUser = !empty($this->record->jbkjs);
+                            $isBudgetUser = ! empty($this->record->jbkjs);
 
                             $message = $isBudgetUser
                                 ? "Klijent \"{$this->record->company_name}\" je budžetski korisnik (JBKJS: {$this->record->jbkjs}). JBKJS je automatski popunjen."

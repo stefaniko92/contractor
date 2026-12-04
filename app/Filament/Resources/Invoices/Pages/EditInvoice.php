@@ -304,7 +304,7 @@ class EditInvoice extends EditRecord
                             'invoice_id' => $this->record->id,
                             'invoice_number' => $this->record->invoice_number,
                             'client_id' => $this->record->client_id,
-                            'client_name' => $this->record->client->name,
+                            'client_name' => $this->record->client->company_name,
                         ]);
 
                         return;
@@ -321,7 +321,7 @@ class EditInvoice extends EditRecord
                             'invoice_id' => $this->record->id,
                             'invoice_number' => $this->record->invoice_number,
                             'client_id' => $this->record->client_id,
-                            'client_name' => $this->record->client->name,
+                            'client_name' => $this->record->client->company_name,
                             'efaktura_status' => $this->record->client->efaktura_status,
                             'verification_error' => $this->record->client->efaktura_verification_error,
                         ]);

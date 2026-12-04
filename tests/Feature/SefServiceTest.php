@@ -2,12 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Clients\Pages\EditClient;
+use App\Models\Client;
 use App\Models\SefEfakturaSetting;
 use App\Models\User;
+use App\Services\Sef\RecipientResolver;
 use App\Services\Sef\VatProfileResolver;
 use App\Services\SefService;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -16,6 +22,91 @@ class SefServiceTest extends TestCase
     use RefreshDatabase;
 
     protected User $user;
+
+    public function test_documented_registration_response_recognizes_kss_and_sends_json_to_production(): void
+    {
+        config(['services.sef.base_url' => 'https://efaktura.mfin.gov.rs/api']);
+        SefEfakturaSetting::factory()->create([
+            'user_id' => $this->user->id, 'is_enabled' => true, 'api_key' => 'test-api-key',
+        ]);
+        Http::fake(['*' => Http::response(['EFakturaRegisteredCompany' => true])]);
+        Log::spy();
+
+        $response = SefService::forUser($this->user->id)->checkCompanyExistsByPib('100160402', '07062907');
+
+        $this->assertTrue($response['exists']);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://efaktura.mfin.gov.rs/api/publicApi/Company/CheckIfCompanyRegisteredOnEfaktura'
+            && $request->method() === 'POST'
+            && $request->hasHeader('Content-Type', 'application/json')
+            && $request['vatNumber'] === '100160402'
+            && $request['registrationNumber'] === '07062907');
+
+        Log::shouldHaveReceived('info')->with('SEF API Request', \Mockery::on(fn (array $context): bool => $context['has_body'] === true
+            && $context['body_length'] > 0
+            && $context['content_type'] === 'application/json'
+        ))->once();
+    }
+
+    public function test_client_verification_screen_does_not_overwrite_api_errors_as_not_found(): void
+    {
+        $this->actingAs($this->user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        SefEfakturaSetting::factory()->create([
+            'user_id' => $this->user->id, 'is_enabled' => true, 'api_key' => 'test-api-key',
+        ]);
+        $client = Client::create([
+            'user_id' => $this->user->id, 'company_name' => 'Test Company',
+            'tax_id' => '100160402', 'is_domestic' => true, 'efaktura_status' => 'not_found',
+        ]);
+        Http::fake(['*' => Http::response(['unexpected' => true])]);
+
+        Livewire::test(EditClient::class, ['record' => $client->getRouteKey()])
+            ->callAction('verify_efaktura');
+
+        $this->assertSame('error', $client->refresh()->efaktura_status);
+        $this->assertStringContainsString('neočekivan odgovor', $client->efaktura_verification_error);
+    }
+
+    public function test_missing_registration_flag_is_an_error_instead_of_not_found(): void
+    {
+        SefEfakturaSetting::factory()->create([
+            'user_id' => $this->user->id, 'is_enabled' => true, 'api_key' => 'test-api-key',
+        ]);
+        Http::fake(['*' => Http::response(['unexpected' => true])]);
+
+        $response = SefService::forUser($this->user->id)->checkCompanyExistsByPib('100160402');
+
+        $this->assertSame('response_error', $response['type']);
+        $this->assertArrayNotHasKey('exists', $response);
+    }
+
+    public function test_reverification_repairs_not_found_and_preserves_errors(): void
+    {
+        SefEfakturaSetting::factory()->create([
+            'user_id' => $this->user->id, 'is_enabled' => true, 'api_key' => 'test-api-key',
+        ]);
+        $client = Client::create([
+            'user_id' => $this->user->id,
+            'company_name' => 'Кошаркашки савез Србије',
+            'tax_id' => '100160402', 'registration_number' => '07062907',
+            'is_domestic' => true, 'efaktura_status' => 'not_found',
+        ]);
+        Http::fakeSequence()
+            ->push(['EFakturaRegisteredCompany' => true])
+            ->push(['EFakturaRegisteredCompany' => false])
+            ->push(['EFakturaRegisteredCompany' => 'false']);
+
+        $resolver = new RecipientResolver(SefService::forUser($this->user->id));
+        $resolver->updateClientFromSef($client);
+        $this->assertSame('active', $client->refresh()->efaktura_status);
+
+        $resolver->updateClientFromSef($client);
+        $this->assertSame('not_found', $client->refresh()->efaktura_status);
+
+        $resolver->updateClientFromSef($client);
+        $this->assertSame('error', $client->refresh()->efaktura_status);
+        $this->assertNotNull($client->efaktura_verification_error);
+    }
 
     protected function setUp(): void
     {

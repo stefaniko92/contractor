@@ -100,7 +100,16 @@ class RecipientResolver
                 'is_budget_user' => $recipientData->isBudgetUser,
                 'jbkjs' => $recipientData->jbkjs,
             ]);
+
+            return;
         }
+
+        $client->update([
+            'efaktura_verified' => true,
+            'efaktura_verified_at' => now(),
+            'efaktura_status' => 'not_found',
+            'efaktura_verification_error' => null,
+        ]);
     }
 
     /**

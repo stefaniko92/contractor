@@ -163,15 +163,19 @@ class SefService
             'User-Agent' => 'Pausalci-SEF-Integration/1.0',
         ], $options['headers'] ?? []);
 
+        $loggedBody = $options['body'] ?? (isset($options['json'])
+            ? json_encode(array_merge($options['json'], $options['query'] ?? []))
+            : null);
+
         Log::info('SEF API Request', [
             'method' => $method,
             'url' => $url,
             'request_id' => $requestId,
             'user_id' => $this->sefSettings?->user_id,
             'has_api_key' => ! empty($this->apiKey),
-            'content_type' => $headers['Content-Type'] ?? 'not set',
-            'has_body' => isset($options['body']),
-            'body_length' => isset($options['body']) ? strlen($options['body']) : 0,
+            'content_type' => $headers['Content-Type'] ?? (isset($options['json']) ? 'application/json' : 'not set'),
+            'has_body' => is_string($loggedBody) && $loggedBody !== '',
+            'body_length' => is_string($loggedBody) ? strlen($loggedBody) : 0,
         ]);
 
         try {
@@ -826,7 +830,24 @@ class SefService
             return $response;
         }
 
-        // The response contains eFakturaRegisteredCompany (boolean)
+        $isRegistered = $response['EFakturaRegisteredCompany'] ?? $response['eFakturaRegisteredCompany'] ?? null;
+
+        if (! is_bool($isRegistered)) {
+            return [
+                'error' => 'SEF je vratio neočekivan odgovor pri proveri klijenta. Pokušajte ponovo ili kontaktirajte podršku.',
+                'type' => 'response_error',
+            ];
+        }
+
+        $response['eFakturaRegisteredCompany'] = $isRegistered;
+
+        Log::info('SEF company registration result', [
+            'user_id' => $this->sefSettings?->user_id,
+            'pib' => $pib,
+            'registered' => $isRegistered,
+            'response_keys' => array_keys($response),
+        ]);
+
         return $response;
     }
 

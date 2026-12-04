@@ -528,7 +528,7 @@ class InvoicesTable
                                     'invoice_id' => $record->id,
                                     'invoice_number' => $record->invoice_number,
                                     'client_id' => $record->client_id,
-                                    'client_name' => $record->client->name,
+                                    'client_name' => $record->client->company_name,
                                 ]);
 
                                 return;
@@ -545,7 +545,7 @@ class InvoicesTable
                                     'invoice_id' => $record->id,
                                     'invoice_number' => $record->invoice_number,
                                     'client_id' => $record->client_id,
-                                    'client_name' => $record->client->name,
+                                    'client_name' => $record->client->company_name,
                                     'efaktura_status' => $record->client->efaktura_status,
                                     'verification_error' => $record->client->efaktura_verification_error,
                                 ]);
