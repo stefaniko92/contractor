@@ -249,6 +249,7 @@ class EditInvoice extends EditRecord
                 ->modalDescription('Da li sigurno želiš da pošalješ fakturu putem portala eFaktura?')
                 ->modalContent(fn () => view('filament.modals.efaktura-confirmation', [
                     'invoice' => $this->record,
+                    'submissionError' => $this->getErrorBag()->first('sef_submission'),
                 ]))
                 ->form([
                     DatePicker::make('due_date')
@@ -267,84 +268,88 @@ class EditInvoice extends EditRecord
                 ->modalWidth(FilamentHelper::getModalSizeForContext('efaktura_modal'))
                 ->visible(fn (): bool => $this->canSendToSef())
                 ->action(function (array $data) {
-                    $dueDate = $data['due_date'] ?? now()->addDays(30);
-
-                    if ($dueDate !== $this->record->due_date) {
-                        $this->record->update(['due_date' => $dueDate]);
-                    }
-
-                    $sefService = SefService::forAuthenticatedUser();
-                    $availabilityStatus = $sefService->getAvailabilityStatus();
-
-                    if (! $availabilityStatus['available']) {
-                        Notification::make()
-                            ->title('SEF nije dostupan')
-                            ->body($availabilityStatus['message'])
-                            ->warning()
-                            ->send();
-
-                        Log::warning('SEF not available for invoice sending', [
-                            'invoice_id' => $this->record->id,
-                            'invoice_number' => $this->record->invoice_number,
-                            'availability_status' => $availabilityStatus,
-                        ]);
-
-                        return;
-                    }
-
-                    // Check if client is verified or has bypass enabled
-                    if (! $this->record->client->efaktura_verified && ! $this->record->client->allow_efaktura_bypass) {
-                        Notification::make()
-                            ->title('Klijent nije verifikovan')
-                            ->body('Klijent još nije proverен u eFaktura sistemu. Molimo sačekajte automatsku verifikaciju ili pokrenite komandu ručno.')
-                            ->warning()
-                            ->send();
-
-                        Log::warning('Client not verified in eFaktura', [
-                            'invoice_id' => $this->record->id,
-                            'invoice_number' => $this->record->invoice_number,
-                            'client_id' => $this->record->client_id,
-                            'client_name' => $this->record->client->company_name,
-                        ]);
-
-                        return;
-                    }
-
-                    if ($this->record->client->efaktura_status !== 'active' && ! $this->record->client->allow_efaktura_bypass) {
-                        Notification::make()
-                            ->title('Klijent nije pronađen u eFaktura')
-                            ->body('Ovaj klijent ne postoji u eFaktura sistemu. Ne možete poslati fakturu elektronski.')
-                            ->danger()
-                            ->send();
-
-                        Log::warning('Client not found in eFaktura', [
-                            'invoice_id' => $this->record->id,
-                            'invoice_number' => $this->record->invoice_number,
-                            'client_id' => $this->record->client_id,
-                            'client_name' => $this->record->client->company_name,
-                            'efaktura_status' => $this->record->client->efaktura_status,
-                            'verification_error' => $this->record->client->efaktura_verification_error,
-                        ]);
-
-                        return;
-                    }
-
-                    $validation = (new InvoiceValidator(
-                        new VatProfileResolver($sefService),
-                        new RecipientResolver($sefService),
-                    ))->validate($this->record);
-
-                    if ($validation->hasErrors()) {
-                        Notification::make()
-                            ->title('Faktura nije spremna za SEF')
-                            ->body(implode(' ', $validation->errors))
-                            ->danger()
-                            ->send();
-
-                        return;
-                    }
-
                     try {
+                        $dueDate = $data['due_date'] ?? now()->addDays(30);
+
+                        if ($dueDate !== $this->record->due_date) {
+                            $this->record->update(['due_date' => $dueDate]);
+                        }
+
+                        $sefService = SefService::forAuthenticatedUser();
+                        $availabilityStatus = $sefService->getAvailabilityStatus();
+
+                        if (! $availabilityStatus['available']) {
+                            Notification::make()
+                                ->title('SEF nije dostupan')
+                                ->body($availabilityStatus['message'])
+                                ->warning()
+                                ->persistent()
+                                ->send();
+
+                            Log::warning('SEF not available for invoice sending', [
+                                'invoice_id' => $this->record->id,
+                                'invoice_number' => $this->record->invoice_number,
+                                'availability_status' => $availabilityStatus,
+                            ]);
+
+                            throw ValidationException::withMessages(['sef_submission' => $availabilityStatus['message']]);
+                        }
+
+                        // Check if client is verified or has bypass enabled
+                        if (! $this->record->client->efaktura_verified && ! $this->record->client->allow_efaktura_bypass) {
+                            Notification::make()
+                                ->title('Klijent nije verifikovan')
+                                ->body('Faktura nije poslata. Otvorite Klijenti i pokrenite proveru ovog klijenta u eFaktura sistemu.')
+                                ->warning()
+                                ->persistent()
+                                ->send();
+
+                            Log::warning('Client not verified in eFaktura', [
+                                'invoice_id' => $this->record->id,
+                                'invoice_number' => $this->record->invoice_number,
+                                'client_id' => $this->record->client_id,
+                                'client_name' => $this->record->client->company_name,
+                            ]);
+
+                            throw ValidationException::withMessages(['sef_submission' => 'Faktura nije poslata. Klijent nije verifikovan. Pokrenite proveru na stranici klijenta.']);
+                        }
+
+                        if ($this->record->client->efaktura_status !== 'active' && ! $this->record->client->allow_efaktura_bypass) {
+                            Notification::make()
+                                ->title('Klijent nije pronađen u eFaktura')
+                                ->body('Faktura nije poslata. Proverite SEF status i podatke klijenta, pa ponovite proveru klijenta.')
+                                ->danger()
+                                ->persistent()
+                                ->send();
+
+                            Log::warning('Client not found in eFaktura', [
+                                'invoice_id' => $this->record->id,
+                                'invoice_number' => $this->record->invoice_number,
+                                'client_id' => $this->record->client_id,
+                                'client_name' => $this->record->client->company_name,
+                                'efaktura_status' => $this->record->client->efaktura_status,
+                                'verification_error' => $this->record->client->efaktura_verification_error,
+                            ]);
+
+                            throw ValidationException::withMessages(['sef_submission' => 'Faktura nije poslata. Klijent nema potvrđen aktivan SEF status. Proverite podatke i ponovite proveru klijenta.']);
+                        }
+
+                        $validation = (new InvoiceValidator(
+                            new VatProfileResolver($sefService),
+                            new RecipientResolver($sefService),
+                        ))->validate($this->record);
+
+                        if ($validation->hasErrors()) {
+                            Notification::make()
+                                ->title('Faktura nije spremna za SEF')
+                                ->body(implode(' ', $validation->errors))
+                                ->danger()
+                                ->persistent()
+                                ->send();
+
+                            throw ValidationException::withMessages(['sef_submission' => implode(' ', $validation->errors)]);
+                        }
+
                         Log::info('eFaktura send action triggered', [
                             'invoice_id' => $this->record->id,
                             'invoice_number' => $this->record->invoice_number,
@@ -392,6 +397,7 @@ class EditInvoice extends EditRecord
                                 ->title('Greška pri slanju fakture')
                                 ->body($response['error'])
                                 ->danger()
+                                ->persistent()
                                 ->send();
 
                             Log::error('Failed to send invoice to eFaktura', [
@@ -400,7 +406,7 @@ class EditInvoice extends EditRecord
                                 'error' => $response,
                             ]);
 
-                            return;
+                            throw ValidationException::withMessages(['sef_submission' => $response['error']]);
                         }
 
                         // Update existing record or create new one
@@ -429,9 +435,12 @@ class EditInvoice extends EditRecord
 
                         Notification::make()
                             ->title('eFaktura uspešno poslata')
-                            ->body("Faktura {$this->record->invoice_number} je uspešno poslata na eFaktura sistem. Datum dospeća: ".(is_string($dueDate) ? $dueDate : $dueDate->format('d.m.Y')).'.')
+                            ->body("Faktura {$this->record->invoice_number} je uspešno poslata na SEF. Prihvatanje ili odbijanje od strane primaoca prati se zasebno kroz SEF status.")
                             ->success()
+                            ->persistent()
                             ->send();
+
+                        $this->record->unsetRelation('efakturaInvoice');
 
                         Log::info('Invoice sent to eFaktura successfully', [
                             'invoice_id' => $this->record->id,
@@ -439,11 +448,14 @@ class EditInvoice extends EditRecord
                             'efaktura_invoice_id' => $efakturaInvoice->id,
                             'sef_response' => $response,
                         ]);
-                    } catch (\Exception $e) {
+                    } catch (ValidationException $exception) {
+                        throw $exception;
+                    } catch (\Throwable $e) {
                         Notification::make()
                             ->title('Greška pri generisanju ili slanju fakture')
                             ->body($e->getMessage())
                             ->danger()
+                            ->persistent()
                             ->send();
 
                         Log::error('Exception during invoice sending', [
@@ -452,6 +464,8 @@ class EditInvoice extends EditRecord
                             'exception' => $e->getMessage(),
                             'trace' => $e->getTraceAsString(),
                         ]);
+
+                        throw ValidationException::withMessages(['sef_submission' => 'Slanje nije potvrđeno. '.$e->getMessage().' Proverite status na SEF-u pre ponovnog pokušaja.']);
                     }
                 }),
 
@@ -492,7 +506,7 @@ class EditInvoice extends EditRecord
 
                         Notification::make()
                             ->title('Status osvježen')
-                            ->body("Trenutni status fakture na eFaktura sistemu: {$efakturaInvoice->status}")
+                            ->body('Trenutni status fakture na eFaktura sistemu: '.EfakturaInvoice::statusLabel($efakturaInvoice->status))
                             ->success()
                             ->send();
 

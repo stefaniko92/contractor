@@ -52,6 +52,23 @@ class EfakturaInvoice extends Model
         return $this->belongsTo(User::class);
     }
 
+    public static function statusLabel(?string $status): string
+    {
+        return match (strtolower($status ?? '')) {
+            'draft' => 'Nacrt',
+            'pending' => 'Na čekanju',
+            'sending' => 'Slanje u toku',
+            'sent' => 'Poslato',
+            'delivered' => 'Dostavljeno',
+            'accepted' => 'Prihvaćeno',
+            'rejected' => 'Odbijeno',
+            'cancelled' => 'Otkazano',
+            'failed' => 'Neuspelo',
+            '' => 'Nije poslato',
+            default => $status,
+        };
+    }
+
     public static function forSubmission(Invoice $invoice): self
     {
         $sefInvoice = static::query()->firstOrCreate(

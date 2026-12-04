@@ -1,4 +1,10 @@
 <div class="space-y-8">
+    @if (filled($submissionError ?? null))
+        <div role="alert" class="rounded-lg border border-danger-600 p-4">
+            <p class="font-semibold text-danger-600">Slanje fakture nije potvrđeno</p>
+            <p class="mt-2 text-sm break-words">{{ $submissionError }}</p>
+        </div>
+    @endif
     <!-- Warning Section -->
     <div class="bg-amber-50 border border-amber-200 rounded-xl p-6">
         <div class="flex items-start">

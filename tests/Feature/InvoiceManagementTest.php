@@ -17,9 +17,12 @@ use App\Services\Sef\InvoiceValidator;
 use App\Services\Sef\RecipientResolver;
 use App\Services\Sef\VatProfileResolver;
 use App\Services\SefService;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -59,6 +62,99 @@ class InvoiceManagementTest extends TestCase
                 'currency' => 'RSD',
                 'bank_account_id' => $bankAccount->id,
             ]);
+    }
+
+    public function test_failed_sef_precheck_keeps_edit_modal_open_with_persistent_notification(): void
+    {
+        Http::fake();
+        $invoice = $this->createInvoice($this->createClient(), ['status' => 'issued']);
+
+        $component = Livewire::test(EditInvoice::class, ['record' => $invoice->getRouteKey()])
+            ->callAction(TestAction::make('send_to_efaktura')->schemaComponent('form-actions', 'content'), ['due_date' => now()->addMonth()->toDateString()])
+            ->assertHasErrors(['sef_submission'])
+            ->assertActionMounted(TestAction::make('send_to_efaktura')->schemaComponent('form-actions', 'content'))
+            ->assertNotified(Notification::make()
+                ->title('SEF nije dostupan')
+                ->body(SefService::forUser($this->user->id)->getAvailabilityStatus()['message'])
+                ->warning()
+                ->persistent());
+
+        $this->assertStringContainsString('Slanje fakture nije potvrđeno', $component->instance()->getMountedAction()->getModalContent()->render());
+
+        Http::assertNothingSent();
+        $this->assertNull($invoice->fresh()->efakturaInvoice);
+    }
+
+    public function test_unverified_client_keeps_table_send_modal_open(): void
+    {
+        Http::fake();
+        SefEfakturaSetting::factory()->create(['user_id' => $this->user->id]);
+        $invoice = $this->createInvoice($this->createClient(), ['status' => 'issued']);
+
+        $component = Livewire::test(ListInvoices::class)
+            ->callTableAction('send_to_efaktura', $invoice, ['due_date' => now()->addMonth()->toDateString()])
+            ->assertHasErrors(['sef_submission'])
+            ->assertNotified('Klijent nije verifikovan');
+
+        $this->assertStringContainsString('Slanje fakture nije potvrđeno', $component->instance()->getMountedAction()->getModalContent()->render());
+
+        Http::assertNothingSent();
+    }
+
+    public function test_sef_http_failure_is_visible_and_keeps_the_edit_modal_open(): void
+    {
+        $invoice = $this->prepareInvoiceForSefFeedbackTest();
+        Http::fake([
+            '*/publicApi/sales-invoice/ubl*' => Http::response(['Message' => 'Invoice rejected by SEF'], 400),
+            '*' => Http::response(['EFakturaRegisteredCompany' => true]),
+        ]);
+
+        $component = Livewire::test(EditInvoice::class, ['record' => $invoice->getRouteKey()])
+            ->callAction(TestAction::make('send_to_efaktura')->schemaComponent('form-actions', 'content'), ['due_date' => now()->addMonth()->toDateString()])
+            ->assertHasErrors(['sef_submission'])
+            ->assertActionMounted(TestAction::make('send_to_efaktura')->schemaComponent('form-actions', 'content'));
+
+        $this->assertStringContainsString('Invoice rejected by SEF', $component->instance()->getMountedAction()->getModalContent()->render());
+        $this->assertSame('failed', $invoice->fresh()->efakturaInvoice->status);
+    }
+
+    public function test_successful_table_send_shows_persistent_confirmation(): void
+    {
+        $invoice = $this->prepareInvoiceForSefFeedbackTest();
+        Http::fake([
+            '*/publicApi/sales-invoice/ubl*' => Http::response(['SalesInvoiceId' => 12345]),
+            '*' => Http::response(['EFakturaRegisteredCompany' => true]),
+        ]);
+
+        $component = Livewire::test(ListInvoices::class)
+            ->callTableAction('send_to_efaktura', $invoice, ['due_date' => now()->addMonth()->toDateString()]);
+
+        $this->assertSame([], $component->errors()->all());
+        $component->assertNotified(Notification::make()
+            ->title('eFaktura uspešno poslata')
+            ->body("Faktura {$invoice->invoice_number} je uspešno poslata na SEF. Prihvatanje ili odbijanje od strane primaoca prati se zasebno kroz SEF status.")
+            ->success()
+            ->persistent());
+
+        $this->assertSame('sent', $invoice->fresh()->efakturaInvoice->status);
+        $this->assertSame('12345', (string) $invoice->fresh()->efakturaInvoice->sef_invoice_id);
+    }
+
+    protected function prepareInvoiceForSefFeedbackTest(): Invoice
+    {
+        SefEfakturaSetting::factory()->create([
+            'user_id' => $this->user->id, 'default_vat_exemption' => 'PDV-RS-33',
+        ]);
+        Cache::put('sef_vat_exemption_reasons', [
+            ['code' => 'PDV-RS-33', 'description' => 'Mali poreski obveznik.'],
+        ], 60);
+        $this->userCompany->update(['company_tax_id' => '109270190']);
+        $invoice = $this->createInvoice($this->createClient([
+            'efaktura_verified' => true, 'efaktura_status' => 'active',
+        ]), ['status' => 'issued', 'delivery_date' => now()->subDay()->toDateString()]);
+        $this->createInvoiceItem($invoice);
+
+        return $invoice->refresh();
     }
 
     public function test_invoice_embeds_private_s3_company_logo(): void
