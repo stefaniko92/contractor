@@ -4,8 +4,53 @@
     @endphp
     <div class="finance" x-data="{
         visible: window.innerWidth > 1120,
+        draftHtml: '',
+        pending: false,
+        failed: false,
+        timer: null,
+        request: null,
         init() {
             if (this.visible) this.$store.sidebar.isOpen = false
+            this.$watch('$wire.data', () => this.refreshPreview())
+            this.$watch('visible', () => this.refreshPreview())
+            this.refreshPreview()
+        },
+        destroy() {
+            clearTimeout(this.timer)
+            this.request?.abort()
+        },
+        refreshPreview() {
+            clearTimeout(this.timer)
+            this.request?.abort()
+            if (!this.visible) return
+            this.pending = true
+            this.failed = false
+            this.timer = setTimeout(async () => {
+                const controller = new AbortController()
+                this.request = controller
+                try {
+                    const result = await fetch('{{ route('invoices.draft-preview', [], false) }}', {
+                        method: 'POST',
+                        signal: controller.signal,
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                        },
+                        body: JSON.stringify(this.$wire.data)
+                    })
+                    if (!result.ok || result.redirected) throw new Error()
+                    const html = await result.text()
+                    if (!controller.signal.aborted) this.draftHtml = html
+                } catch {
+                    if (!controller.signal.aborted) {
+                        this.failed = true
+                        this.draftHtml = ''
+                    }
+                } finally {
+                    if (!controller.signal.aborted) this.pending = false
+                }
+            }, 450)
         },
         get lines() {return Object.values($wire.data?.invoice_items ?? {}).filter(Boolean)},
         get invoiceTotal() {return this.lines.reduce((sum,line)=>sum+this.amount(line),0)},
@@ -32,10 +77,15 @@
             </form>
             <aside class="fin-preview" x-show="visible" x-cloak>
                 <div class="fin-row">
-                    <span>Pregled nacrta</span>
-                    <button type="button" class="fin-btn" @click="$refs.large.showModal()">Uvećaj ↗</button>
+                    <span role="status" x-text="pending ? 'Osvežavam…' : 'Pregled nacrta'"></span>
+                    <button type="button" class="fin-btn" :disabled="!draftHtml || pending" @click="$refs.large.showModal()">Uvećaj ↗</button>
+                </div>
+                <div x-show="failed" role="alert">
+                    Pregled nije dostupan. Proveri unete podatke.
+                    <button type="button" class="fin-btn" @click="refreshPreview()">Pokušaj ponovo</button>
                 </div>
                 @include('filament.pages.invoice-paper')
+                <small x-show="draftHtml">Prelom stranica može se razlikovati u PDF-u.</small>
                 @if ($client?->is_domestic && ($this->data['currency'] ?? '') === 'RSD')
                     <div class="fin-entry" style="display:block" x-show="$wire.data.issue_date === '{{ today()->toDateString() }}'">
                         <b>Procena posle izdavanja danas</b>

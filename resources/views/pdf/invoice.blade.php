@@ -89,7 +89,9 @@
     $isForeignInvoice = !$isDomestic;
 
     // Generate QR code for domestic invoices with bank account
-    if ($paymentBankAccount && $isDomestic) {
+    $draftPreview = $draftPreview ?? false;
+    $draftQrSlot = $draftPreview && $paymentBankAccount && $isDomestic;
+    if (! $draftPreview && $paymentBankAccount && $isDomestic) {
         try {
             $qrCode = \App\Helpers\NbsQrCodeHelper::generateQrCodeBase64([
                 'recipient_account' => $paymentBankAccount->account_number,
@@ -391,9 +393,13 @@
             margin: 12mm;
         }
 
-        @media print {
+        @if ($draftQrSlot)
+            .draft-qr { display: grid; place-items: center; width: 120px; height: 120px; border: 1px dashed #aaa; color: #666; }
+        @endif
+
+        @media {{ $draftPreview ? 'all' : 'print' }} {
             body {
-                padding: 0;
+                padding: {{ $draftPreview ? "12mm" : "0" }};
             }
 
             .invoice-container {
@@ -570,8 +576,10 @@
     </table>
 
     <!-- Totals -->
-    <div class="totals-section {{ $qrCode ? 'with-qr' : '' }}">
-        @if($qrCode)
+    <div class="totals-section {{ ($qrCode || $draftQrSlot) ? 'with-qr' : '' }}">
+        @if($draftQrSlot)
+        <div class="qr-code-box"><div class="draft-qr">QR</div><p>Nakon izdavanja</p></div>
+        @elseif($qrCode)
         <div class="qr-code-box">
             <img src="{{ $qrCode }}" alt="QR Code for Payment">
             <p>NBS IPS QR</p>

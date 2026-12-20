@@ -149,7 +149,7 @@ class CreateInvoicePage extends Page implements HasForms
         // Handle copying from existing invoice
         if (request()->has('copy_from_invoice')) {
             $invoiceId = request()->get('copy_from_invoice');
-            $sourceInvoice = Invoice::with('items', 'client')->find($invoiceId);
+            $sourceInvoice = $user->invoices()->with('items', 'client')->find($invoiceId);
 
             if ($sourceInvoice) {
                 $this->data = [
@@ -205,7 +205,7 @@ class CreateInvoicePage extends Page implements HasForms
         // Handle copying from profaktura
         if (request()->has('copy_from_profaktura')) {
             $profakturaId = request()->get('copy_from_profaktura');
-            $profaktura = Invoice::with('items', 'client')->find($profakturaId);
+            $profaktura = $user->invoices()->with('items', 'client')->find($profakturaId);
 
             if ($profaktura && $profaktura->invoice_document_type === 'profaktura') {
                 $this->data = [
@@ -391,11 +391,10 @@ class CreateInvoicePage extends Page implements HasForms
     protected function getFormSchema(): array
     {
         return [
-            Section::make(__('create_invoice.sections.invoice_type.title'))
-                ->description(__('create_invoice.sections.invoice_type.description'))
+            Section::make(__('create_invoice.sections.client_selection.title'))
                 ->schema([
                     Radio::make('invoice_type')
-                        ->label(__('create_invoice.fields.invoice_type.label'))
+                        ->hiddenLabel()->inline()
                         ->options([
                             'domestic' => __('create_invoice.fields.invoice_type.options.domestic'),
                             'foreign' => __('create_invoice.fields.invoice_type.options.foreign'),
@@ -409,11 +408,6 @@ class CreateInvoicePage extends Page implements HasForms
                             $set('client_id', null);
                             $set('invoice_type', $state);
                         }),
-                ]),
-
-            Section::make(__('create_invoice.sections.client_selection.title'))
-                ->description(__('create_invoice.sections.client_selection.description'))
-                ->schema([
                     Select::make('client_id')
                         ->label(__('create_invoice.fields.client_id.label'))
                         ->placeholder(__('create_invoice.fields.client_id.placeholder'))
@@ -463,8 +457,7 @@ class CreateInvoicePage extends Page implements HasForms
                 ]),
 
             Section::make(__('create_invoice.sections.participants_info.title'))
-                ->collapsible()
-                ->description(__('create_invoice.sections.participants_info.description'))
+                ->collapsed(fn () => filled(Auth::user()->userCompany))
                 ->schema([
                     Placeholder::make('company_info')
                         ->label(__('create_invoice.fields.company_info.label'))
@@ -679,7 +672,7 @@ class CreateInvoicePage extends Page implements HasForms
                                 ->columnSpanFull(),
 
                             // Keep long descriptions separate from numeric fields.
-                            Textarea::make('description')->rows(2)->autosize()
+                            Textarea::make('description')->rows(2)->autosize()->live(onBlur: true)
                                 ->label(__('create_invoice.fields.invoice_items.description'))
                                 ->required()
                                 ->columnSpanFull(),
@@ -766,7 +759,8 @@ class CreateInvoicePage extends Page implements HasForms
                         ->columnSpanFull()
                         ->defaultItems(1)
                         ->addActionLabel('Dodaj stavku')
-                        ->live(),
+                        ->collapsible()
+                        ->itemLabel(fn (array $state): string => str($state['description'] ?? '')->limit(65)->toString() ?: 'Nova stavka'),
 
                     Placeholder::make('invoice_total')
                         ->label(__('create_invoice.fields.invoice_total'))
@@ -783,7 +777,7 @@ class CreateInvoicePage extends Page implements HasForms
 
                             $currency = $this->data['currency'] ?? 'RSD';
 
-                            return new HtmlString('<div class="text-2xl font-bold text-blue-600">'.number_format($total, 2).' '.$currency.'</div>');
+                            return new HtmlString('<div class="text-2xl font-bold text-primary-600">'.number_format($total, 2, ',', '.').' '.e($currency).'</div>');
                         })
                         ->columnSpanFull(),
                 ]),

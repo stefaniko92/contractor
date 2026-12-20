@@ -54,13 +54,11 @@ html:not(.dark) .fi-sidebar-item.fi-active > a { background: var(--fin-soft); co
 .fin-editor { display: grid; grid-template-columns: minmax(0,1fr) clamp(305px,25vw,390px); gap: 24px; align-items: start; }
 .fin-editor form { min-width: 0; }
 .fin-preview { border-radius: 10px; padding: 16px; background: var(--fin-soft); position: sticky; top: 5rem; max-height: calc(100dvh - 6rem); overflow: auto; }
-.fin-paper { margin-top: 14px; padding: 8%; color: #20213a; background: white; box-shadow: 0 2px 8px #17163110; overflow-wrap: anywhere; font-size: 13px; }
-.fin-paper small { margin-top: 16px; color: #64687e; }
-.fin-paper .fin-entry { display: block; border-color: #e5e6ef; }
-.fin-paper .fin-row.fin-entry { display: flex; }
-.fin-preview dialog { margin: auto; width: min(95vw,760px); background: var(--fin-soft); color: inherit; padding: 20px; border-radius: 12px; }
+.fin-sheet { position: relative; width: 100%; margin: 14px 0; overflow: hidden; background: white; box-shadow: 0 2px 8px #17163110; }
+.fin-sheet iframe { position: absolute; inset: 0; border: 0; width: 794px; max-width: none; transform-origin: top left; }
+.fin-preview dialog { margin: auto; width: min(95vw,834px); max-height: 94dvh; overflow: auto; background: var(--fin-soft); color: inherit; padding: 20px; border-radius: 12px; }
+.fin-preview dialog > button { position: sticky; top: 0; z-index: 1; }
 .fin-preview dialog::backdrop { background: #14142888; }
-.fin-preview dialog .fin-paper { font-size: 16px; }
 @media(max-width: 1120px) {
     .fin-editor,.fin-grid { grid-template-columns: minmax(0,1fr); }
     .fin-preview { order: -1; position: static; }

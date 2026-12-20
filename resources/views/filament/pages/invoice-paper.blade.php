@@ -1,20 +1,21 @@
-<div class="fin-paper">
-    <div class="fin-row"><h2>Faktura</h2><b x-text="$wire.data.invoice_number || '—'"></b></div>
-    <small>Datum izdavanja</small><span x-text="$wire.data.issue_date"></span>
-    <small>Izdavalac</small>{{ auth()->user()->company_name ?: auth()->user()->name }}
-    <small>Klijent</small>{{ $client?->company_name ?? '—' }}
-    <template x-for="(line,index) in lines" :key="index">
-        <div class="fin-entry">
-            <div class="whitespace-pre-wrap" x-text="line.description || '—'"></div>
-            <div class="fin-row">
-                <span x-text="(line.quantity || 0)+' '+(line.unit || '')+' × '+money(line.unit_price)"></span>
-                <b x-text="money(amount(line))"></b>
-            </div>
-        </div>
-    </template>
-    <div class="fin-row fin-entry">
-        Ukupno
-        <b x-text="money(invoiceTotal)+' '+($wire.data.currency || '')"></b>
-    </div>
-    <small>Rok plaćanja</small><span x-text="$wire.data.due_date"></span>
+<div wire:ignore class="fin-sheet" x-show="draftHtml"
+    x-data="{
+        width: 0, height: 1123, observer: null,
+        init() {
+            this.observer = new ResizeObserver(([entry]) => {
+                this.width = entry.contentRect.width
+                if (this.width) this.measure()
+            })
+            this.observer.observe(this.$el)
+        },
+        measure() {
+            const body = this.$root.querySelector('iframe').contentDocument?.body
+            this.height = Math.max(1123, body?.scrollHeight || 0)
+        },
+        destroy() { this.observer?.disconnect() }
+    }"
+    :style="{ height: (height * width / 794) + 'px' }">
+    <iframe title="Pregled fakture" sandbox="allow-same-origin" :srcdoc="draftHtml"
+        @load="measure()"
+        :style="{ height: height + 'px', transform: 'scale(' + width / 794 + ')' }"></iframe>
 </div>
