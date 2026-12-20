@@ -279,6 +279,38 @@ class InvoiceManagementTest extends TestCase
         $this->assertSame(60000.0, (float) $invoice->refresh()->amount);
     }
 
+    public function test_long_descriptions_and_discounted_totals_survive_invoice_creation(): void
+    {
+        $client = $this->createClient();
+        $bankAccount = $this->createBankAccount();
+
+        Livewire::test(CreateInvoicePage::class)
+            ->fillForm([
+                'client_id' => $client->id,
+                'bank_account_id' => $bankAccount->id,
+                'invoice_number' => 'ISSUED-001/2026',
+                'description' => 'Issued through the default action',
+                'invoice_items' => [[
+                    'type' => 'service',
+                    'description' => str_repeat('Razvoj portala ', 23).'Kraj opisa',
+                    'unit' => 'sat',
+                    'quantity' => 1,
+                    'unit_price' => 100,
+                    'discount_value' => 10,
+                    'discount_type' => 'percent',
+                    'total' => 100,
+                ]],
+            ])
+            ->call('create');
+
+        $invoice = Invoice::where('invoice_number', 'ISSUED-001/2026')->sole();
+        $item = $invoice->items()->sole();
+        $this->assertSame('90.00', $item->amount);
+        $this->assertSame(255, mb_strlen($item->title));
+        $this->assertStringEndsWith('Kraj opisa', $item->description);
+        $this->get(route('invoices.preview', $invoice))->assertOk()->assertSee('Kraj opisa');
+    }
+
     public function test_create_invoice_page_issues_invoice_when_using_the_default_create_action(): void
     {
         $client = $this->createClient();

@@ -6,6 +6,7 @@ use App\Models\BankAccount;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Services\FinanceOverview;
 use App\Services\PibLookupService;
 use App\Support\InvoiceParticipantInformation;
 use BackedEnum;
@@ -23,11 +24,16 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
 
 class CreateInvoicePage extends Page implements HasForms
 {
@@ -244,7 +250,142 @@ class CreateInvoicePage extends Page implements HasForms
             }
         }
 
+        if (request()->integer('client') && empty($this->data['client_id'])) {
+            $client = $user->clients()->findOrFail(request()->integer('client'));
+            $this->data['invoice_type'] = $this->invoice_type = $client->is_domestic ? 'domestic' : 'foreign';
+            $this->data['client_id'] = $this->client_id = $client->id;
+            $this->data['currency'] = $client->currency ?: 'RSD';
+        }
+
         $this->applyDefaultBankAccountSelection();
+    }
+
+    #[Computed]
+    public function previewLimits(): array
+    {
+        return app(FinanceOverview::class)->income(Auth::user())['limits'];
+    }
+
+    public bool $addingClient = false;
+
+    public array $newClient = [];
+
+    public function beginClient(): void
+    {
+        $this->addingClient = true;
+        $this->clientForm->fill();
+    }
+
+    public function saveClient(): void
+    {
+        if (! $this->addingClient || ! Auth::user()->canCreateInvoice()) {
+            return;
+        }
+        $data = $this->clientForm->getState();
+        $data['user_id'] = Auth::id();
+        $data['is_domestic'] = $this->invoice_type === 'domestic';
+        $client = Client::create($data);
+        $this->client_id = $this->data['client_id'] = $client->id;
+        $this->data['currency'] = $client->currency;
+        $this->data['bank_account_id'] = $this->getPrimaryBankAccountIdForCurrency($client->currency);
+        $this->addingClient = false;
+        $this->newClient = [];
+    }
+
+    public function clientForm(Schema $schema): Schema
+    {
+        return $schema->statePath('newClient')->columns(2)->components([
+            TextInput::make('tax_id')
+                ->label(__('create_invoice.client_form.tax_id'))
+                ->unique(table: Client::class, column: 'tax_id', modifyRuleUsing: fn ($rule) => $rule->where('user_id', Auth::id()))
+                ->validationMessages(['unique' => 'PIB već postoji u imeniku. Izaberite postojećeg klijenta.'])
+                ->required()
+                ->live(onBlur: true)
+                ->suffixAction(
+                    FormAction::make('fetch_by_pib')
+                        ->label('Pretraži')
+                        ->icon('heroicon-o-magnifying-glass')
+                        ->visible(fn () => $this->invoice_type === 'domestic')
+                        ->action(function (Set $set, Get $get) {
+                            $pib = $get('tax_id');
+
+                            if (empty($pib)) {
+                                Notification::make()
+                                    ->title('PIB je obavezan')
+                                    ->body('Molimo unesite PIB pre preuzimanja podataka.')
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            $pibLookupService = new PibLookupService;
+                            $result = $pibLookupService->fetchByPib($pib);
+
+                            if (! $result['success']) {
+                                Notification::make()
+                                    ->title('Greška pri preuzimanju podataka')
+                                    ->body($result['error'] ?? 'Podaci nisu pronađeni.')
+                                    ->danger()
+                                    ->send();
+
+                                return;
+                            }
+
+                            // Transform and fill the form
+                            $clientData = $pibLookupService->transformToClientData($result);
+
+                            foreach ($clientData as $field => $value) {
+                                if ($value !== null && $field !== 'is_domestic' && $field !== 'client_type') {
+                                    $set($field, $value);
+                                }
+                            }
+
+                            Notification::make()
+                                ->title('Podaci uspešno preuzeti')
+                                ->body('Informacije o kompaniji su automatski popunjene.')
+                                ->success()
+                                ->send();
+                        })
+                ),
+
+            TextInput::make('company_name')
+                ->label(__('create_invoice.client_form.company_name'))
+                ->required(),
+            TextInput::make('registration_number')
+                ->label(__('create_invoice.client_form.registration_number'))
+                ->visible(fn () => $this->invoice_type === 'domestic'),
+            TextInput::make('address')
+                ->label(__('create_invoice.client_form.address'))
+                ->required()
+                ->columnSpanFull(),
+            TextInput::make('city')
+                ->label(__('create_invoice.client_form.city'))
+                ->visible(fn () => $this->invoice_type === 'foreign'),
+            TextInput::make('country')
+                ->label(__('create_invoice.client_form.country'))
+                ->visible(fn () => $this->invoice_type === 'foreign'),
+            TextInput::make('vat_number')
+                ->label(__('create_invoice.client_form.vat_number'))
+                ->visible(fn () => $this->invoice_type === 'foreign'),
+            Select::make('currency')
+                ->label('Podrazumevana valuta')
+                ->options([
+                    'RSD' => 'RSD - Srpski dinar',
+                    'EUR' => 'EUR - Evro',
+                    'USD' => 'USD - Američki dolar',
+                    'GBP' => 'GBP - Britanska funta',
+                    'CHF' => 'CHF - Švajcarski franak',
+                ])
+                ->default($this->invoice_type === 'foreign' ? 'EUR' : 'RSD')
+                ->required(),
+            TextInput::make('email')
+                ->label(__('create_invoice.client_form.email'))
+                ->email(),
+            TextInput::make('phone')
+                ->label(__('create_invoice.client_form.phone')),
+
+        ]);
     }
 
     protected function getFormSchema(): array
@@ -263,6 +404,9 @@ class CreateInvoicePage extends Page implements HasForms
                         ->live()
                         ->afterStateUpdated(function ($state, $set) {
                             $this->invoice_type = $state;
+                            $this->addingClient = false;
+                            $this->client_id = null;
+                            $set('client_id', null);
                             $set('invoice_type', $state);
                         }),
                 ]),
@@ -273,13 +417,15 @@ class CreateInvoicePage extends Page implements HasForms
                     Select::make('client_id')
                         ->label(__('create_invoice.fields.client_id.label'))
                         ->placeholder(__('create_invoice.fields.client_id.placeholder'))
+                        ->rules([Rule::exists('clients', 'id')->where('user_id', Auth::id())])
+                        ->visible(fn () => ! $this->addingClient)
                         ->options(function () {
                             $isDomestic = $this->invoice_type === 'domestic';
 
                             return Client::where('user_id', Auth::id())
                                 ->where('is_domestic', $isDomestic)
                                 ->get()
-                                ->pluck('company_name', 'id');
+                                ->mapWithKeys(fn (Client $client) => [$client->id => $client->company_name.' · '.$client->tax_id]);
                         })
                         ->searchable()
                         ->required()
@@ -290,7 +436,7 @@ class CreateInvoicePage extends Page implements HasForms
 
                             // Auto-set currency from client's default
                             if ($state) {
-                                $client = Client::find($state);
+                                $client = Auth::user()->clients()->find($state);
                                 if ($client && $client->currency) {
                                     $set('currency', $client->currency);
 
@@ -303,118 +449,21 @@ class CreateInvoicePage extends Page implements HasForms
                                 }
                             }
                         })
-                        ->createOptionForm([
-                            TextInput::make('tax_id')
-                                ->label(__('create_invoice.client_form.tax_id'))
-                                ->required()
-                                ->live(onBlur: true)
-                                ->suffixAction(
-                                    FormAction::make('fetch_by_pib')
-                                        ->label('Pretraži')
-                                        ->icon('heroicon-o-magnifying-glass')
-                                        ->visible(fn () => $this->invoice_type === 'domestic')
-                                        ->action(function (Set $set, Get $get) {
-                                            $pib = $get('tax_id');
-
-                                            if (empty($pib)) {
-                                                Notification::make()
-                                                    ->title('PIB je obavezan')
-                                                    ->body('Molimo unesite PIB pre preuzimanja podataka.')
-                                                    ->warning()
-                                                    ->send();
-
-                                                return;
-                                            }
-
-                                            $pibLookupService = new PibLookupService;
-                                            $result = $pibLookupService->fetchByPib($pib);
-
-                                            if (! $result['success']) {
-                                                Notification::make()
-                                                    ->title('Greška pri preuzimanju podataka')
-                                                    ->body($result['error'] ?? 'Podaci nisu pronađeni.')
-                                                    ->danger()
-                                                    ->send();
-
-                                                return;
-                                            }
-
-                                            // Transform and fill the form
-                                            $clientData = $pibLookupService->transformToClientData($result);
-
-                                            foreach ($clientData as $field => $value) {
-                                                if ($value !== null && $field !== 'is_domestic' && $field !== 'client_type') {
-                                                    $set($field, $value);
-                                                }
-                                            }
-
-                                            Notification::make()
-                                                ->title('Podaci uspešno preuzeti')
-                                                ->body('Informacije o kompaniji su automatski popunjene.')
-                                                ->success()
-                                                ->send();
-                                        })
-                                ),
-
-                            TextInput::make('company_name')
-                                ->label(__('create_invoice.client_form.company_name'))
-                                ->required(),
-                            TextInput::make('registration_number')
-                                ->label(__('create_invoice.client_form.registration_number'))
-                                ->visible(fn () => $this->invoice_type === 'domestic'),
-                            TextInput::make('address')
-                                ->label(__('create_invoice.client_form.address'))
-                                ->required()
-                                ->columnSpanFull(),
-                            TextInput::make('city')
-                                ->label(__('create_invoice.client_form.city'))
-                                ->visible(fn () => $this->invoice_type === 'foreign'),
-                            TextInput::make('country')
-                                ->label(__('create_invoice.client_form.country'))
-                                ->visible(fn () => $this->invoice_type === 'foreign'),
-                            TextInput::make('vat_number')
-                                ->label(__('create_invoice.client_form.vat_number'))
-                                ->visible(fn () => $this->invoice_type === 'foreign'),
-                            Select::make('currency')
-                                ->label('Podrazumevana valuta')
-                                ->options([
-                                    'RSD' => 'RSD - Srpski dinar',
-                                    'EUR' => 'EUR - Evro',
-                                    'USD' => 'USD - Američki dolar',
-                                    'GBP' => 'GBP - Britanska funta',
-                                    'CHF' => 'CHF - Švajcarski franak',
-                                ])
-                                ->default($this->invoice_type === 'foreign' ? 'EUR' : 'RSD')
-                                ->required(),
-                            TextInput::make('email')
-                                ->label(__('create_invoice.client_form.email'))
-                                ->email(),
-                            TextInput::make('phone')
-                                ->label(__('create_invoice.client_form.phone')),
-                        ])
-                        ->createOptionAction(function (Action $action) {
-                            return $action
-                                ->modalHeading('Dodaj novog klijenta')
-                                ->modalSubmitActionLabel(__('actions.create_client'))
-                                ->modalCancelActionLabel(__('actions.cancel'));
-                        })
-                        ->createOptionUsing(function (array $data, $set) {
-                            $data['user_id'] = Auth::id();
-                            $data['is_domestic'] = $this->invoice_type === 'domestic';
-
-                            $client = Client::create($data);
-
-                            // Auto-set invoice currency from newly created client
-                            if ($client->currency) {
-                                $set('currency', $client->currency);
-                            }
-
-                            return $client->id;
-                        })
                         ->columnSpanFull(),
+                    Actions::make([
+                        Action::make('beginClient')->label('Novi klijent · PIB ili ručni unos')
+                            ->visible(fn () => ! $this->addingClient)
+                            ->action(fn () => $this->beginClient()),
+                    ]),
+                    EmbeddedSchema::make('clientForm')->visible(fn () => $this->addingClient),
+                    Actions::make([
+                        Action::make('saveClient')->label('Dodaj klijenta i nastavi')->action(fn () => $this->saveClient()),
+                        Action::make('cancelClient')->label('Odustani')->color('gray')->action(fn () => $this->addingClient = false),
+                    ])->visible(fn () => $this->addingClient),
                 ]),
 
             Section::make(__('create_invoice.sections.participants_info.title'))
+                ->collapsible()
                 ->description(__('create_invoice.sections.participants_info.description'))
                 ->schema([
                     Placeholder::make('company_info')
@@ -439,7 +488,7 @@ class CreateInvoicePage extends Page implements HasForms
                                 return __('create_invoice.fields.client_info.select_client');
                             }
 
-                            $client = Client::find($clientId);
+                            $client = Auth::user()->clients()->find($clientId);
                             if (! $client) {
                                 return __('create_invoice.fields.client_info.not_found');
                             }
@@ -600,7 +649,7 @@ class CreateInvoicePage extends Page implements HasForms
 
             Section::make('SEF podaci za budžetskog korisnika')
                 ->description('SEF zahteva najmanje jedan stvarni broj: narudžbenice, ugovora ili partije.')
-                ->visible(fn (Get $get): bool => filled(Client::find($get('client_id'))?->jbkjs))
+                ->visible(fn (Get $get): bool => filled(Auth::user()->clients()->find($get('client_id'))?->jbkjs))
                 ->schema([
                     TextInput::make('order_reference')
                         ->label('Broj narudžbenice'),
@@ -629,11 +678,11 @@ class CreateInvoicePage extends Page implements HasForms
                                 ->required()
                                 ->columnSpanFull(),
 
-                            // Row 2: All other fields
-                            TextInput::make('description')
+                            // Keep long descriptions separate from numeric fields.
+                            Textarea::make('description')->rows(2)->autosize()
                                 ->label(__('create_invoice.fields.invoice_items.description'))
                                 ->required()
-                                ->columnSpan(3),
+                                ->columnSpanFull(),
 
                             Select::make('unit')
                                 ->label(__('create_invoice.fields.invoice_items.unit'))
@@ -652,7 +701,7 @@ class CreateInvoicePage extends Page implements HasForms
                                     'reč' => __('create_invoice.units.reč'),
                                     'dan' => __('create_invoice.units.dan'),
                                 ])
-                                ->columnSpan(2),
+                                ->columnSpan(1),
 
                             TextInput::make('quantity')
                                 ->label(__('create_invoice.fields.invoice_items.quantity'))
@@ -674,7 +723,7 @@ class CreateInvoicePage extends Page implements HasForms
                                 ->afterStateUpdated(function ($state, $set, $get) {
                                     $this->calculateItemTotal($set, $get);
                                 })
-                                ->columnSpan(2),
+                                ->columnSpan(1),
 
                             TextInput::make('discount_value')
                                 ->label(__('create_invoice.fields.invoice_items.discount'))
@@ -711,9 +760,9 @@ class CreateInvoicePage extends Page implements HasForms
                                 ->disabled()
                                 ->dehydrated()
                                 ->default(0)
-                                ->columnSpan(2),
+                                ->columnSpan(1),
                         ])
-                        ->columns(12)
+                        ->columns(['sm' => 2, 'lg' => 3, '2xl' => 6])->cloneable()
                         ->columnSpanFull()
                         ->defaultItems(1)
                         ->addActionLabel('Dodaj stavku')
@@ -767,8 +816,15 @@ class CreateInvoicePage extends Page implements HasForms
 
     public function createInvoice(string $status): void
     {
+        if ($this->addingClient) {
+            Notification::make()->title('Prvo sačuvajte klijenta ili odustanite od unosa.')->warning()->send();
+
+            return;
+        }
+
         // Validate form data
         $this->form->validate();
+        $this->recalculateAllTotals();
 
         $data = $this->data;
 
@@ -783,9 +839,6 @@ class CreateInvoicePage extends Page implements HasForms
 
             return;
         }
-
-        // Debug: Log the form data
-        \Log::info('Form data:', $data);
 
         // Check if client_id is present
         if (! isset($data['client_id']) || empty($data['client_id'])) {
@@ -829,7 +882,7 @@ class CreateInvoicePage extends Page implements HasForms
             foreach ($data['invoice_items'] as $item) {
                 InvoiceItem::create([
                     'invoice_id' => $invoice->id,
-                    'title' => $item['description'], // Map to existing 'title' field
+                    'title' => mb_substr($item['description'], 0, 255),
                     'description' => $item['description'],
                     'type' => $item['type'],
                     'unit' => $item['unit'],

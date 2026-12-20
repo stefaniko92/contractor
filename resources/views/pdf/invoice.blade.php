@@ -558,7 +558,7 @@
                 $itemFinalTotal = $itemTotal - $itemDiscount;
             @endphp
             <tr>
-                <td>{{ $item->title }}</td>
+                <td style="white-space: pre-wrap; overflow-wrap: anywhere">{{ \App\Models\InvoiceItem::displayTitle($item->title, $item->description ?? null) }}</td>
                 <td>{{ $item->unit }}</td>
                 <td class="text-right">{{ number_format($item->quantity, 2) }}</td>
                 <td class="text-right">{{ number_format($item->unit_price, 2) }}</td>

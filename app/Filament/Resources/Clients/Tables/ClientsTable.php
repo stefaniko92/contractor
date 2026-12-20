@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Clients\Tables;
 
+use App\Filament\Pages\CreateInvoicePage;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -125,6 +127,10 @@ class ClientsTable
                 //
             ])
             ->recordActions([
+                Action::make('newInvoice')
+                    ->label('Nova faktura')
+                    ->icon('heroicon-o-document-plus')
+                    ->url(fn ($record) => CreateInvoicePage::getUrl(['client' => $record->id])),
                 EditAction::make()
                     ->label('Uredi'),
             ])
