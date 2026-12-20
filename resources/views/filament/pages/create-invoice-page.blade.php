@@ -10,7 +10,6 @@
         timer: null,
         request: null,
         init() {
-            if (this.visible) this.$store.sidebar.isOpen = false
             this.$watch('$wire.data', () => this.refreshPreview())
             this.$watch('visible', () => this.refreshPreview())
             this.refreshPreview()
