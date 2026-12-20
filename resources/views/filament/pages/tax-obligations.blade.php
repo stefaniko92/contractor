@@ -19,174 +19,166 @@
             </div>
         </div>
         @forelse($this->getObligations() as $year => $obligations)
-            <div class="rounded-lg shadow-sm p-6 fi-section">
-                <h2 class="text-2xl font-bold mb-6">Prikaz poreskih naloga za godinu {{ $year }}</h2>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    @foreach($obligations->groupBy('type') as $type => $typeObligations)
-                        <div class="rounded-lg p-6 ring-1 ring-gray-950/5 dark:ring-white/10 bg-white dark:bg-white/5">
-                            <h3 class="text-lg font-semibold mb-2">
-                                {{ $type === 'pio' ? 'DOPRINOS ZA PIO' : 'POREZ NA PRIHODE OD SAMOSTALNE DELATNOSTI' }}
-                            </h3>
-
-                            <div class="mb-4">
-                                <p class="text-sm text-gray-600 dark:text-gray-400">Iznos</p>
-                                <p class="text-3xl font-bold text-primary-600 dark:text-primary-400">
-                                    {{ number_format($typeObligations->first()->amount, 2, ',', '.') }} RSD
-                                </p>
-                            </div>
-
-                            <div class="space-y-2">
-                                <p class="text-sm font-medium mb-2">Mesečne uplate:</p>
-                                <div class="grid grid-cols-3 gap-2">
-                                    @foreach($typeObligations as $obligation)
-                                        @php
-                                            $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Avg', 'Sep', 'Okt', 'Nov', 'Dec'];
-                                            $isPaid = $obligation->status === 'paid';
-                                            $isOverdue = $obligation->status === 'overdue';
-                                            $buttonColor = $isPaid ? 'success' : ($isOverdue ? 'danger' : 'gray');
-                                        @endphp
-                                        <button
-                                            type="button"
-                                            @click="$dispatch('open-modal', { id: 'payment-modal-{{ $obligation->id }}' })"
-                                            class="inline-flex items-center justify-center px-3 py-1.5 text-sm font-medium rounded-lg transition
-                                                {{ $isPaid ? 'bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700' : ($isOverdue ? 'bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700' : 'border-2 border-primary-600 text-primary-600 hover:bg-primary-50 dark:border-primary-400 dark:text-primary-400 dark:hover:bg-primary-400/10') }}"
-                                        >
-                                            {{ $months[$obligation->month - 1] }}
-                                            @if($isPaid)
-                                                <svg class="w-4 h-4 ml-1" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                                                </svg>
-                                            @endif
-                                        </button>
-
-                                        <x-filament::modal id="payment-modal-{{ $obligation->id }}" width="lg">
-                                            <x-slot name="heading">
-                                                Detalji uplate - {{ $months[$obligation->month - 1] }} {{ $year }}
-                                            </x-slot>
-
-                                            <div class="space-y-4">
-                                                <div class="grid grid-cols-2 gap-4 text-sm">
-                                                    <div>
-                                                        <p class="font-semibold">Tip:</p>
-                                                        <p>{{ $obligation->description }}</p>
-                                                    </div>
-                                                    <div>
-                                                        <p class="font-semibold">Iznos:</p>
-                                                        <p>{{ number_format($obligation->amount, 2, ',', '.') }} RSD</p>
-                                                    </div>
-                                                    <div>
-                                                        <p class="font-semibold">Rok plaćanja:</p>
-                                                        <p>{{ $obligation->due_date?->format('d.m.Y') }}</p>
-                                                    </div>
-                                                    <div>
-                                                        <p class="font-semibold">Status:</p>
-                                                        <p>
-                                                            @if($isPaid)
-                                                                <span class="text-green-600 dark:text-green-400">Plaćeno</span>
-                                                            @elseif($isOverdue)
-                                                                <span class="text-red-600 dark:text-red-400">Prekoračeno</span>
-                                                            @else
-                                                                <span>Na čekanju</span>
-                                                            @endif
-                                                        </p>
-                                                    </div>
-                                                </div>
-
-                                                @if($obligation->payment_code || $obligation->payment_recipient_account || $obligation->payment_reference)
-                                                    <div class="border-t pt-4 space-y-4">
-                                                        <div class="space-y-2">
-                                                            <p class="font-semibold mb-3">Podaci za plaćanje:</p>
-                                                            @if($obligation->payment_code)
-                                                                <div class="flex justify-between text-sm">
-                                                                    <span class="font-medium">Šifra plaćanja:</span>
-                                                                    <span class="font-medium">{{ $obligation->payment_code }}</span>
-                                                                </div>
-                                                            @endif
-                                                            @if($obligation->payment_recipient_account)
-                                                                <div class="flex justify-between text-sm">
-                                                                    <span class="font-medium">Račun primaoca:</span>
-                                                                    <span class="font-medium">{{ $obligation->payment_recipient_account }}</span>
-                                                                </div>
-                                                            @endif
-                                                            @if($obligation->payment_model)
-                                                                <div class="flex justify-between text-sm">
-                                                                    <span class="font-medium">Model:</span>
-                                                                    <span class="font-medium">{{ $obligation->payment_model }}</span>
-                                                                </div>
-                                                            @endif
-                                                            @if($obligation->payment_reference)
-                                                                <div class="flex justify-between text-sm">
-                                                                    <span class="font-medium">Poziv na broj:</span>
-                                                                    <span class="font-medium">{{ $obligation->payment_reference }}</span>
-                                                                </div>
-                                                            @endif
-                                                        </div>
-
-                                                        @php
-                                                            $qrCode = $this->generateQrCode($obligation->id);
-                                                        @endphp
-
-                                                        @if($qrCode)
-                                                            <div class="flex flex-col items-center justify-center p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
-                                                                <p class="text-sm font-semibold mb-3">Skenirajte QR kod za plaćanje:</p>
-                                                                <div class="bg-white p-2 rounded shadow-sm">
-                                                                    <img src="{{ $qrCode }}" alt="QR kod za plaćanje" class="w-64 h-64">
-                                                                </div>
-                                                                <p class="text-xs mt-2 text-center">NBS IPS QR kod</p>
-                                                            </div>
-                                                        @endif
-                                                    </div>
-                                                @endif
-
-                                                <div class="border-t pt-4 space-y-4" x-data="{ isPaid: {{ $isPaid ? 'true' : 'false' }}, paidAt: '{{ $obligation->paid_at?->format('Y-m-d') ?? now()->format('Y-m-d') }}' }">
-                                                    <div>
-                                                        <label class="flex items-center space-x-2">
-                                                            <input
-                                                                type="checkbox"
-                                                                x-model="isPaid"
-                                                                class="rounded border-gray-300 text-primary-600 shadow-sm focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600"
-                                                            >
-                                                            <span class="text-sm font-medium">Označi kao plaćeno</span>
-                                                        </label>
-                                                    </div>
-
-                                                    <div x-show="isPaid" x-cloak>
-                                                        <label class="block text-sm font-medium mb-2">
-                                                            Datum plaćanja
-                                                        </label>
-                                                        <input
-                                                            type="date"
-                                                            x-model="paidAt"
-                                                            class="block w-full rounded-lg border-gray-300 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        >
-                                                    </div>
-
-                                                    <div class="flex justify-end space-x-2">
-                                                        <x-filament::button
-                                                            type="button"
-                                                            color="gray"
-                                                            @click="$dispatch('close-modal', { id: 'payment-modal-{{ $obligation->id }}' })"
-                                                        >
-                                                            Otkaži
-                                                        </x-filament::button>
-                                                        <x-filament::button
-                                                            type="button"
-                                                            @click="$wire.markObligationAsPaid({{ $obligation->id }}, isPaid, paidAt).then(() => { $dispatch('close-modal', { id: 'payment-modal-{{ $obligation->id }}' }) })"
-                                                        >
-                                                            Sačuvaj
-                                                        </x-filament::button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </x-filament::modal>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
+            @php
+                $months = ['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Avg','Sep','Okt','Nov','Dec'];
+                $groups = $obligations->groupBy(fn ($item) => (int) $item->month);
+                if ($groups->has(0)) {
+                    $months[-1] = 'Ostalo';
+                }
+                $selected = $year == now()->year && $groups->has(now()->month) ? now()->month : $groups->keys()->last();
+            @endphp
+            <section class="finance fin-card" wire:key="tax-year-{{ $year }}" x-data="{month:{{ (int)$selected }}}">
+                <div class="fin-row">
+                    <h2>Kalendar uplata · {{ $year }}</h2>
+                    <span>Plaćeno {{ $obligations->where('status','paid')->count() }} od {{ $obligations->count() }}</span>
+                </div>
+                <div class="fin-months">
+                    @foreach($months as $index => $name)
+                        @php $entries = $groups->get($index + 1, collect()); @endphp
+                        <button type="button" @disabled($entries->isEmpty()) @click="month={{ $index + 1 }}" :aria-pressed="month==={{ $index+1 }}">
+                            {{ $name }}
+                            <span>{{ $entries->isEmpty() ? '—' : ($entries->every('status','paid') ? '✓' : '○') }}</span>
+                        </button>
                     @endforeach
                 </div>
-            </div>
+                @foreach($groups as $number => $entries)
+                    <div x-show="month === {{ (int)$number }}" x-cloak>
+                        <h3>Za uplatu · {{ $months[$number-1] }} · {{ number_format($entries->where('status','!=','paid')->sum('amount'),2,',','.') }} RSD</h3>
+                        @foreach($entries as $obligation)
+                            @php
+                                $isPaid = $obligation->status === 'paid';
+                                $isOverdue = $obligation->status === 'overdue';
+                            @endphp
+                            <div class="fin-row fin-entry" wire:key="tax-row-{{ $obligation->id }}">
+                                <span>{{ $obligation->description ?: $obligation->type }}<small>Rok {{ $obligation->due_date?->format('d.m.Y.') }}</small></span>
+                                <b>{{ number_format($obligation->amount,2,',','.') }} RSD</b>
+                                <span>{{ $isPaid ? 'Plaćeno' : ($isOverdue ? 'Kasni' : 'Za uplatu') }}</span>
+                                <button type="button" class="fin-btn" @click="$dispatch('open-modal', { id: 'payment-modal-{{ $obligation->id }}' })">Pregled naloga ↗</button>
+                            </div>
+                            <x-filament::modal id="payment-modal-{{ $obligation->id }}" width="lg">
+                                <x-slot name="heading">
+                                    Detalji uplate - {{ $months[(int) $obligation->month - 1] }} {{ $year }}
+                                </x-slot>
+
+                                <div class="space-y-4">
+                                    <div class="grid grid-cols-2 gap-4 text-sm">
+                                        <div>
+                                            <p class="font-semibold">Tip:</p>
+                                            <p>{{ $obligation->description }}</p>
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold">Iznos:</p>
+                                            <p>{{ number_format($obligation->amount, 2, ',', '.') }} RSD</p>
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold">Rok plaćanja:</p>
+                                            <p>{{ $obligation->due_date?->format('d.m.Y') }}</p>
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold">Status:</p>
+                                            <p>
+                                                @if($isPaid)
+                                                    <span class="text-green-600 dark:text-green-400">Plaćeno</span>
+                                                @elseif($isOverdue)
+                                                    <span class="text-red-600 dark:text-red-400">Prekoračeno</span>
+                                                @else
+                                                    <span>Na čekanju</span>
+                                                @endif
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    @if($obligation->payment_code || $obligation->payment_recipient_account || $obligation->payment_reference)
+                                        <div class="border-t pt-4 space-y-4">
+                                            <div class="space-y-2">
+                                                <p class="font-semibold mb-3">Podaci za plaćanje:</p>
+                                                @if($obligation->payment_code)
+                                                    <div class="flex justify-between text-sm">
+                                                        <span class="font-medium">Šifra plaćanja:</span>
+                                                        <span class="font-medium">{{ $obligation->payment_code }}</span>
+                                                    </div>
+                                                @endif
+                                                @if($obligation->payment_recipient_account)
+                                                    <div class="flex justify-between text-sm">
+                                                        <span class="font-medium">Račun primaoca:</span>
+                                                        <span class="font-medium">{{ $obligation->payment_recipient_account }}</span>
+                                                    </div>
+                                                @endif
+                                                @if($obligation->payment_model)
+                                                    <div class="flex justify-between text-sm">
+                                                        <span class="font-medium">Model:</span>
+                                                        <span class="font-medium">{{ $obligation->payment_model }}</span>
+                                                    </div>
+                                                @endif
+                                                @if($obligation->payment_reference)
+                                                    <div class="flex justify-between text-sm">
+                                                        <span class="font-medium">Poziv na broj:</span>
+                                                        <span class="font-medium">{{ $obligation->payment_reference }}</span>
+                                                    </div>
+                                                @endif
+                                            </div>
+
+                                            @php
+                                                $qrCode = $this->generateQrCode($obligation->id);
+                                            @endphp
+
+                                            @if($qrCode)
+                                                <div class="flex flex-col items-center justify-center p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
+                                                    <p class="text-sm font-semibold mb-3">Skenirajte QR kod za plaćanje:</p>
+                                                    <div class="bg-white p-2 rounded shadow-sm">
+                                                        <img src="{{ $qrCode }}" alt="QR kod za plaćanje" class="w-64 h-64">
+                                                    </div>
+                                                    <p class="text-xs mt-2 text-center">NBS IPS QR kod</p>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endif
+
+                                    <div class="border-t pt-4 space-y-4" x-data="{ isPaid: {{ $isPaid ? 'true' : 'false' }}, paidAt: '{{ $obligation->paid_at?->format('Y-m-d') ?? now()->format('Y-m-d') }}' }">
+                                        <div>
+                                            <label class="flex items-center space-x-2">
+                                                <input
+                                                    type="checkbox"
+                                                    x-model="isPaid"
+                                                    class="rounded border-gray-300 text-primary-600 shadow-sm focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600"
+                                                >
+                                                <span class="text-sm font-medium">Označi kao plaćeno</span>
+                                            </label>
+                                        </div>
+
+                                        <div x-show="isPaid" x-cloak>
+                                            <label class="block text-sm font-medium mb-2">
+                                                Datum plaćanja
+                                            </label>
+                                            <input
+                                                type="date"
+                                                x-model="paidAt"
+                                                class="block w-full rounded-lg border-gray-300 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                            >
+                                        </div>
+
+                                        <div class="flex justify-end space-x-2">
+                                            <x-filament::button
+                                                type="button"
+                                                color="gray"
+                                                @click="$dispatch('close-modal', { id: 'payment-modal-{{ $obligation->id }}' })"
+                                            >
+                                                Otkaži
+                                            </x-filament::button>
+                                            <x-filament::button
+                                                type="button"
+                                                @click="$wire.markObligationAsPaid({{ $obligation->id }}, isPaid, paidAt).then(() => { $dispatch('close-modal', { id: 'payment-modal-{{ $obligation->id }}' }) })"
+                                            >
+                                                Sačuvaj
+                                            </x-filament::button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </x-filament::modal>
+                        @endforeach
+                    </div>
+                @endforeach
+            </section>
         @empty
             <div class="text-center py-12 rounded-lg shadow-sm fi-section">
                 <h3 class="text-sm font-medium">Nema poreskih obaveza</h3>

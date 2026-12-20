@@ -2,10 +2,14 @@
 
 namespace App\Filament\Resources\Clients\Tables;
 
+use App\Filament\Pages\CreateInvoicePage;
+use App\Models\Client;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -15,18 +19,29 @@ class ClientsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->where('user_id', Auth::id()))
+            ->modifyQueryUsing(fn (Builder $query) => $query->where('user_id', Auth::id())
+                ->withMax(['invoices as last_invoice_date' => fn (Builder $query) => $query
+                    ->where('user_id', Auth::id())
+                    ->where('invoice_document_type', 'faktura')
+                    ->countsTowardsPausalIncome()], 'issue_date'))
             ->columns([
                 TextColumn::make('company_name')
-                    ->label('Naziv kompanije')
-                    ->searchable()
+                    ->label('Klijent')
+                    ->wrap()
+                    ->weight('medium')
+                    ->description(fn (Client $record): ?string => $record->is_domestic
+                        ? ($record->tax_id ? 'PIB '.$record->tax_id : null)
+                        : ($record->vat_number ?: $record->country))
+                    ->searchable(['company_name', 'tax_id', 'vat_number', 'registration_number', 'phone'])
                     ->sortable(),
                 TextColumn::make('tax_id')
                     ->label('PIB')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('address')
                     ->label('Adresa')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable()
                     ->limit(50)
                     ->tooltip(function (TextColumn $column): ?string {
@@ -41,12 +56,12 @@ class ClientsTable
                     ->label('Grad')
                     ->searchable()
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('country')
                     ->label('Zemlja')
                     ->searchable()
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('client_type')
                     ->label('Tip klijenta')
                     ->badge()
@@ -62,7 +77,7 @@ class ClientsTable
                         'javno_preduzece' => 'Javno preduzeće',
                         default => $state,
                     })
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('is_domestic')
                     ->label('Lokacija')
                     ->badge()
@@ -74,30 +89,36 @@ class ClientsTable
                     ->badge()
                     ->color('gray')
                     ->toggleable()
-                    ->visible(fn ($record): bool => $record && $record->is_domestic == 0),
+                    ->placeholder('—'),
                 TextColumn::make('email')
                     ->label('Email')
                     ->searchable()
                     ->copyable()
                     ->toggleable(),
+                TextColumn::make('last_invoice_date')
+                    ->label('Poslednja faktura')
+                    ->date('d.m.Y.')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('phone')
                     ->label('Telefon')
                     ->searchable()
                     ->copyable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('registration_number')
                     ->label('Matični broj')
                     ->searchable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('vat_number')
                     ->label('VAT/EIB')
                     ->searchable()
-                    ->toggleable()
-                    ->visible(fn ($record): bool => $record && $record->is_domestic == 0),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->placeholder('—'),
                 TextColumn::make('default_place_of_sale')
                     ->label('Mesto prometa')
                     ->searchable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('notes')
                     ->label('Napomene')
                     ->limit(30)
@@ -122,9 +143,17 @@ class ClientsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                TernaryFilter::make('is_domestic')
+                    ->label('Lokacija')
+                    ->placeholder('Svi klijenti')
+                    ->trueLabel('Domaći')
+                    ->falseLabel('Strani'),
             ])
             ->recordActions([
+                Action::make('newInvoice')
+                    ->label('Nova faktura')
+                    ->icon('heroicon-o-document-plus')
+                    ->url(fn ($record) => CreateInvoicePage::getUrl(['client' => $record->id])),
                 EditAction::make()
                     ->label('Uredi'),
             ])

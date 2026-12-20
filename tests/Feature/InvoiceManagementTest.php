@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\CreateInvoicePage;
+use App\Filament\Resources\Clients\Pages\ListClients;
 use App\Filament\Resources\Invoices\Pages\EditInvoice;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Models\BankAccount;
@@ -51,6 +52,70 @@ class InvoiceManagementTest extends TestCase
 
         $this->actingAs($this->user);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
+    }
+
+    public function test_clients_list_searches_by_tax_id_and_shows_last_issued_invoice(): void
+    {
+        $client = $this->createClient();
+        $foreign = $this->createClient(['company_name' => 'Foreign', 'tax_id' => '987654321', 'is_domestic' => false]);
+        $this->createInvoice($client, ['issue_date' => '2025-08-01', 'status' => 'issued']);
+        $this->createInvoice($client, ['issue_date' => '2025-09-01', 'invoice_number' => '11/2026']);
+
+        Livewire::test(ListClients::class)
+            ->assertSee('01.08.2025.')
+            ->assertDontSee('01.09.2025.')
+            ->searchTable('123456789')
+            ->assertCanSeeTableRecords([$client])
+            ->assertCanNotSeeTableRecords([$foreign])
+            ->searchTable('')
+            ->filterTable('is_domestic', false)
+            ->assertCanSeeTableRecords([$foreign])
+            ->assertCanNotSeeTableRecords([$client]);
+    }
+
+    public function test_preview_renders_print_layout_without_issuing_an_invoice(): void
+    {
+        $description = str_repeat('Izrada i održavanje ', 18).'<test>';
+        $this->postJson(route('invoices.draft-preview'), [
+            'client_id' => $this->createClient()->id,
+            'bank_account_id' => $this->createBankAccount()->id,
+            'currency' => 'RSD',
+            'invoice_items' => ['row-id' => [
+                'description' => $description,
+                'quantity' => 2,
+                'unit_price' => 100,
+                'discount_type' => 'percent',
+                'discount_value' => 10,
+            ]],
+        ])->assertOk()->assertSee('invoice-header')->assertSee('Client Company')
+            ->assertSee($description)->assertSee('180.00')->assertSee('draft-qr')
+            ->assertDontSee('QR Code for Payment');
+
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('invoice_items', 0);
+    }
+
+    public function test_preview_accepts_empty_form_and_restores_locale_for_foreign_invoices(): void
+    {
+        app()->setLocale('sr');
+        $this->postJson(route('invoices.draft-preview'), [])->assertOk();
+        $this->postJson(route('invoices.draft-preview'), [
+            'invoice_type' => 'foreign',
+            'currency' => 'EUR',
+            'invoice_items' => [['description' => null, 'unit_price' => null]],
+        ])->assertOk()->assertSee('Invoice')->assertSee('EUR')->assertDontSee('draft-qr');
+        $this->assertSame('sr', app()->getLocale());
+    }
+
+    public function test_preview_rejects_another_users_client_and_bank_account(): void
+    {
+        $other = User::factory()->create();
+        $company = UserCompany::create(['user_id' => $other->id, 'company_name' => 'Other']);
+        $client = $this->createClient(['user_id' => $other->id]);
+        $account = $this->createBankAccount(['user_company_id' => $company->id]);
+
+        $this->postJson(route('invoices.draft-preview'), ['client_id' => $client->id])->assertNotFound();
+        $this->postJson(route('invoices.draft-preview'), ['bank_account_id' => $account->id])->assertNotFound();
     }
 
     public function test_create_invoice_page_preselects_primary_bank_account(): void
@@ -277,6 +342,38 @@ class InvoiceManagementTest extends TestCase
         ]);
 
         $this->assertSame(60000.0, (float) $invoice->refresh()->amount);
+    }
+
+    public function test_long_descriptions_and_discounted_totals_survive_invoice_creation(): void
+    {
+        $client = $this->createClient();
+        $bankAccount = $this->createBankAccount();
+
+        Livewire::test(CreateInvoicePage::class)
+            ->fillForm([
+                'client_id' => $client->id,
+                'bank_account_id' => $bankAccount->id,
+                'invoice_number' => 'ISSUED-001/2026',
+                'description' => 'Issued through the default action',
+                'invoice_items' => [[
+                    'type' => 'service',
+                    'description' => str_repeat('Razvoj portala ', 23).'Kraj opisa',
+                    'unit' => 'sat',
+                    'quantity' => 1,
+                    'unit_price' => 100,
+                    'discount_value' => 10,
+                    'discount_type' => 'percent',
+                    'total' => 100,
+                ]],
+            ])
+            ->call('create');
+
+        $invoice = Invoice::where('invoice_number', 'ISSUED-001/2026')->sole();
+        $item = $invoice->items()->sole();
+        $this->assertSame('90.00', $item->amount);
+        $this->assertSame(255, mb_strlen($item->title));
+        $this->assertStringEndsWith('Kraj opisa', $item->description);
+        $this->get(route('invoices.preview', $invoice))->assertOk()->assertSee('Kraj opisa');
     }
 
     public function test_create_invoice_page_issues_invoice_when_using_the_default_create_action(): void

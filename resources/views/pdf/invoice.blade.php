@@ -89,7 +89,9 @@
     $isForeignInvoice = !$isDomestic;
 
     // Generate QR code for domestic invoices with bank account
-    if ($paymentBankAccount && $isDomestic) {
+    $draftPreview = $draftPreview ?? false;
+    $draftQrSlot = $draftPreview && $paymentBankAccount && $isDomestic;
+    if (! $draftPreview && $paymentBankAccount && $isDomestic) {
         try {
             $qrCode = \App\Helpers\NbsQrCodeHelper::generateQrCodeBase64([
                 'recipient_account' => $paymentBankAccount->account_number,
@@ -391,9 +393,13 @@
             margin: 12mm;
         }
 
-        @media print {
+        @if ($draftQrSlot)
+            .draft-qr { display: grid; place-items: center; width: 120px; height: 120px; border: 1px dashed #aaa; color: #666; }
+        @endif
+
+        @media {{ $draftPreview ? 'all' : 'print' }} {
             body {
-                padding: 0;
+                padding: {{ $draftPreview ? "12mm" : "0" }};
             }
 
             .invoice-container {
@@ -558,7 +564,7 @@
                 $itemFinalTotal = $itemTotal - $itemDiscount;
             @endphp
             <tr>
-                <td>{{ $item->title }}</td>
+                <td style="white-space: pre-wrap; overflow-wrap: anywhere">{{ \App\Models\InvoiceItem::displayTitle($item->title, $item->description ?? null) }}</td>
                 <td>{{ $item->unit }}</td>
                 <td class="text-right">{{ number_format($item->quantity, 2) }}</td>
                 <td class="text-right">{{ number_format($item->unit_price, 2) }}</td>
@@ -570,8 +576,10 @@
     </table>
 
     <!-- Totals -->
-    <div class="totals-section {{ $qrCode ? 'with-qr' : '' }}">
-        @if($qrCode)
+    <div class="totals-section {{ ($qrCode || $draftQrSlot) ? 'with-qr' : '' }}">
+        @if($draftQrSlot)
+        <div class="qr-code-box"><div class="draft-qr">QR</div><p>Nakon izdavanja</p></div>
+        @elseif($qrCode)
         <div class="qr-code-box">
             <img src="{{ $qrCode }}" alt="QR Code for Payment">
             <p>NBS IPS QR</p>

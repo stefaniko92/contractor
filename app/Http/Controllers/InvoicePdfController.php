@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PreviewInvoiceRequest;
 use App\Models\Invoice;
+use App\Services\DraftInvoicePreview;
 use Gotenberg\Gotenberg;
 use Gotenberg\Stream;
 use GuzzleHttp\Client;
@@ -12,6 +14,12 @@ use Illuminate\Support\Facades\Auth;
 
 class InvoicePdfController extends Controller
 {
+    public function draftPreview(PreviewInvoiceRequest $request, DraftInvoicePreview $preview): Response
+    {
+        return response($preview->render($request->user(), $request->validated()))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     /**
      * Display the invoice HTML (for preview)
      */

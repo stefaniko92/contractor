@@ -2,11 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Widgets\CurrentYearIncomeGroup;
-use App\Filament\Widgets\PendingObligationsWidget;
-use App\Filament\Widgets\TwelveMonthIncomeGroup;
-use App\Filament\Widgets\UnpaidInvoicesWidget;
-use App\Filament\Widgets\WelcomeWidget;
+use App\Services\FinanceOverview;
 use Filament\Actions\Action;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Contracts\View\View;
@@ -22,7 +18,7 @@ class Dashboard extends BaseDashboard
 
     protected function getHeaderActions(): array
     {
-        return [$this->onboardingAction()];
+        return [$this->onboardingAction(), Action::make('createInvoice')->label('Nova faktura')->icon('heroicon-o-plus')->url(CreateInvoicePage::getUrl())];
     }
 
     public function onboardingAction(): Action
@@ -48,27 +44,17 @@ class Dashboard extends BaseDashboard
             ]));
     }
 
-    public function getColumns(): int|array
+    protected string $view = 'filament.pages.dashboard';
+
+    protected static ?string $navigationLabel = 'Pregled';
+
+    public function getTitle(): string
     {
-        return [
-            'md' => 2,
-            'xl' => 4,
-        ];
+        return 'Pregled finansija';
     }
 
-    public function getWidgets(): array
+    protected function getViewData(): array
     {
-        return [
-            // First row: Welcome + Neplaćene fakture + Obaveze za plaćanje
-            WelcomeWidget::class,
-            UnpaidInvoicesWidget::class,
-            PendingObligationsWidget::class,
-
-            // Second row: Left (50%) - Current year stats + chart
-            CurrentYearIncomeGroup::class,
-
-            // Second row: Right (50%) - 12-month stats + chart
-            TwelveMonthIncomeGroup::class,
-        ];
+        return app(FinanceOverview::class)->forUser(auth()->user());
     }
 }

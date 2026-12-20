@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Invoices\Schemas;
 
 use App\Models\BankAccount;
 use App\Models\Client;
+use App\Models\InvoiceItem;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
@@ -16,6 +17,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\Rule;
 
 class InvoiceForm
 {
@@ -34,6 +36,14 @@ class InvoiceForm
             ->value('id');
     }
 
+    private static function prepareItem(array $data): array
+    {
+        $data['description'] = $data['title'];
+        $data['title'] = mb_substr($data['title'], 0, 255);
+
+        return $data;
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -47,13 +57,15 @@ class InvoiceForm
                             ->schema([
                                 Select::make('client_id')
                                     ->label('Klijent')
+                                    ->rules([Rule::exists('clients', 'id')->where('user_id', Auth::id())])
                                     ->searchable()
-                                    ->getSearchResultsUsing(fn (string $search): array => Client::where('company_name', 'like', "%{$search}%")
-                                        ->orWhere('tax_id', 'like', "%{$search}%")
+                                    ->getSearchResultsUsing(fn (string $search): array => Auth::user()->clients()
+                                        ->where(fn ($query) => $query->where('company_name', 'like', "%{$search}%")
+                                            ->orWhere('tax_id', 'like', "%{$search}%"))
                                         ->limit(50)
                                         ->pluck('company_name', 'id')
                                         ->toArray())
-                                    ->getOptionLabelUsing(fn ($value): ?string => Client::find($value)?->company_name)
+                                    ->getOptionLabelUsing(fn ($value): ?string => Auth::user()->clients()->find($value)?->company_name)
                                     ->createOptionForm([
                                         TextInput::make('company_name')
                                             ->label('Naziv kompanije')
@@ -80,7 +92,7 @@ class InvoiceForm
                                     ->afterStateUpdated(function ($state, $set, $get) {
                                         // When client changes, update currency based on client type
                                         if ($state) {
-                                            $client = Client::find($state);
+                                            $client = Auth::user()->clients()->find($state);
                                             if ($client) {
                                                 $isDomestic = $client->is_domestic === 1 || $client->is_domestic === true || $client->is_domestic === '1';
 
@@ -157,7 +169,7 @@ class InvoiceForm
                                     ->helperText(function ($get) {
                                         $clientId = $get('client_id');
                                         if ($clientId) {
-                                            $client = Client::find($clientId);
+                                            $client = Auth::user()->clients()->find($clientId);
                                             if ($client) {
                                                 $isDomestic = $client->is_domestic === 1 || $client->is_domestic === true || $client->is_domestic === '1';
                                                 if (! $isDomestic) {
@@ -249,7 +261,7 @@ class InvoiceForm
                             ->visible(function ($get): bool {
                                 $clientId = $get('client_id');
 
-                                return filled($clientId) && filled(Client::find($clientId)?->jbkjs);
+                                return filled($clientId) && filled(Auth::user()->clients()->find($clientId)?->jbkjs);
                             })
                             ->schema([
                                 TextInput::make('order_reference')
@@ -285,6 +297,19 @@ class InvoiceForm
                                 Repeater::make('items')
                                     ->label('Stavke')
                                     ->relationship()
+                                    ->mutateRelationshipDataBeforeFillUsing(function (array $data): array {
+                                        $data['title'] = InvoiceItem::displayTitle($data['title'], $data['description'] ?? null);
+
+                                        return $data;
+                                    })
+                                    ->mutateRelationshipDataBeforeSaveUsing(function (array $data, $record): array {
+                                        if ($data['title'] === $record->title) {
+                                            return $data;
+                                        }
+
+                                        return self::prepareItem($data);
+                                    })
+                                    ->mutateRelationshipDataBeforeCreateUsing(self::prepareItem(...))
                                     ->schema([
                                         // Row 1: Type selection with radio buttons
                                         Radio::make('type')
@@ -299,10 +324,10 @@ class InvoiceForm
                                             ->columnSpanFull(),
 
                                         // Row 2: All other fields
-                                        TextInput::make('title')
+                                        Textarea::make('title')->rows(2)->autosize()
                                             ->label('Naziv')
                                             ->required()
-                                            ->columnSpan(4),
+                                            ->columnSpanFull(),
 
                                         Select::make('unit')
                                             ->label('Jedinica')
@@ -340,7 +365,7 @@ class InvoiceForm
                                             ->afterStateUpdated(function ($state, $get, $set) {
                                                 self::calculateItemTotal($get, $set);
                                             })
-                                            ->columnSpan(2),
+                                            ->columnSpan(1),
 
                                         TextInput::make('discount_value')
                                             ->label('Popust')
@@ -373,9 +398,9 @@ class InvoiceForm
                                             ->disabled()
                                             ->dehydrated()
                                             ->default(0)
-                                            ->columnSpan(2),
+                                            ->columnSpan(1),
                                     ])
-                                    ->columns(12)
+                                    ->columns(['sm' => 2, 'lg' => 3, '2xl' => 6])
                                     ->columnSpanFull()
                                     ->defaultItems(1),
 

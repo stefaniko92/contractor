@@ -18,6 +18,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/kpo/download/{year}', [KpoController::class, 'download'])->name('kpo.download');
 
     // Invoice PDF routes
+    Route::post('/invoices/draft-preview', [InvoicePdfController::class, 'draftPreview'])->name('invoices.draft-preview');
     Route::get('/invoices/{invoice}/preview', [InvoicePdfController::class, 'preview'])->name('invoices.preview');
     Route::get('/invoices/{invoice}/download', [InvoicePdfController::class, 'download'])->name('invoices.download');
     Route::get('/invoices/{invoice}/print', [InvoicePdfController::class, 'print'])->name('invoices.print');

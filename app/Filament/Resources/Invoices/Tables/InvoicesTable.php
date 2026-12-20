@@ -36,6 +36,16 @@ class InvoicesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->header(fn ($livewire) => view('filament.pages.invoice-summary', [
+                'totals' => $livewire->getFilteredTableQuery()
+                    ->countsTowardsPausalIncome()
+                    ->reorder()
+                    ->select('invoices.currency')
+                    ->selectRaw('SUM(invoices.amount) as billed')
+                    ->selectRaw("SUM(CASE WHEN invoices.status IN ('charged', 'paid') THEN invoices.amount ELSE 0 END) as collected")
+                    ->groupBy('invoices.currency')
+                    ->get(),
+            ]))
             ->columns([
                 // Default visible columns
                 TextColumn::make('client.company_name')
@@ -88,7 +98,7 @@ class InvoicesTable
                     ->numeric(2)
                     ->sortable()
                     ->formatStateUsing(function ($state, $record) {
-                        return number_format($state, 2).' '.$record->currency;
+                        return number_format($state, 2, ',', '.').' '.$record->currency;
                     }),
 
                 TextColumn::make('status')
@@ -241,6 +251,12 @@ class InvoicesTable
                     ->multiple()
                     ->searchable(),
 
+                SelectFilter::make('month')
+                    ->label('Mesec izdavanja')
+                    ->options(collect(range(1, 12))->mapWithKeys(fn (int $month) => [$month => now()->startOfYear()->month($month)->translatedFormat('F')]))
+                    ->query(function ($query, array $data) {
+                        return $query->when($data['value'] ?? null, fn ($query, $month) => $query->whereMonth('issue_date', (int) $month));
+                    }),
                 SelectFilter::make('year')
                     ->label('Godina')
                     ->options(function () {
