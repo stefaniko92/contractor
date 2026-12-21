@@ -27,6 +27,17 @@ class OnboardingGuideTest extends TestCase
         $this->get('/admin?guide=1')->assertViewHas('page', fn ($p) => $p['props']['guide']);
     }
 
+    public function test_chat_can_be_disabled_and_only_appears_in_the_signed_in_workspace(): void
+    {
+        $this->withoutVite();
+        config(['services.chatbase.agent_id' => 'test-agent']);
+        $this->get('/admin/login')->assertViewHas('page', fn ($page) => ! isset($page['props']['chatAgent']));
+        $this->actingAs(User::factory()->create());
+        $this->get('/admin')->assertViewHas('page', fn ($page) => $page['props']['chatAgent'] === 'test-agent');
+        config(['services.chatbase.agent_id' => '']);
+        $this->get('/admin')->assertViewHas('page', fn ($page) => ! $page['props']['chatAgent']);
+    }
+
     public function test_existing_user_is_not_interrupted(): void
     {
         $user = User::factory()->create(['onboarding_seen_at' => now()]);

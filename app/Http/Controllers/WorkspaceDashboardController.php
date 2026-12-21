@@ -23,7 +23,17 @@ class WorkspaceDashboardController extends Controller
         $taxes = $finance['taxes'];
         $unpaid = $taxes->where('status', '!=', 'paid');
 
-        return Inertia::render('Dashboard', ['guide' => ! $user->onboarding_seen_at || $request->boolean('guide'),
+        $needsFirstInvoice = $workspace->needsFirstInvoice($user);
+        $guide = $request->boolean('guide') || (! $user->onboarding_seen_at && $needsFirstInvoice);
+
+        return Inertia::render('Dashboard', [
+            'needsFirstInvoice' => $needsFirstInvoice,
+            'guide' => $guide,
+            'guideProgress' => $guide ? [
+                'company' => (bool) $user->userCompany,
+                'account' => $user->userCompany?->bankAccounts()->exists() ?? false,
+                'client' => $user->clients()->exists(),
+            ] : null,
 
             'today' => $today->toDateString(),
             'monthly' => $finance['monthly'],

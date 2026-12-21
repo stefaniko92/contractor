@@ -1,6 +1,8 @@
 <script setup>
 defineProps({ name: String, size: { type: Number, default: 18 } })
 const paths = {
+    book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    chat: 'M5 18l-2 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H5 M8 9h8M8 13h5',
     search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',
     download: 'M12 3v12m-5-5 5 5 5-5 M4 16v4h16v-4',
     copy: 'M8 8h12v13H8z M4 16H3V3h12v1',

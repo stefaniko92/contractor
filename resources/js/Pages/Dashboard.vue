@@ -11,6 +11,9 @@ import { state, date } from './invoiceDisplay'
 import './dashboard.css'
 const props = defineProps({
     viewerId: Number,
+    guide: Boolean,
+    guideProgress: Object,
+    needsFirstInvoice: Boolean,
     company: String,
     today: String,
     monthly: Array,
@@ -26,6 +29,24 @@ const props = defineProps({
     pending: Number,
     recent: Array,
 })
+const steps = computed(() => [
+    { name: 'Podaci firme', done: props.guideProgress?.company, url: '/admin/company-info' },
+    { name: 'Bankovni račun', done: props.guideProgress?.account, url: '/admin/bank-accounts' },
+    {
+        name: 'Klijent',
+        done: props.guideProgress?.client,
+        url: props.guideProgress?.client ? '/admin/clients' : '/admin/clients/create',
+    },
+    {
+        name: 'Prva faktura',
+        done: !props.needsFirstInvoice,
+        url: props.needsFirstInvoice
+            ? props.drafts
+                ? '/workspace/invoices?status=draft'
+                : '/workspace/invoices/new'
+            : '/workspace/invoices',
+    },
+])
 const [year, m, day] = props.today.split('-').map(Number)
 const monthName = 'januar februar mart april maj jun jul avgust septembar oktobar novembar decembar'.split(
     ' ',
@@ -156,16 +177,6 @@ function balance(v) {
 </script>
 <template>
     <Workspace title="Pregled finansija">
-        <section v-if="$page.props.guide" class="stack">
-            <h2>Prvi koraci</h2>
-            <div class="row">
-                <a class="action" href="/admin/company-info">1 · Podaci firme</a
-                ><a class="action" href="/admin/bank-accounts">2 · Račun</a
-                ><a class="action" href="/admin/clients/create">3 · Klijent</a
-                ><a class="action" href="/workspace/invoices/new">4 · Prva faktura</a
-                ><button @click="finishGuide">Zatvori vodič</button>
-            </div>
-        </section>
         <div class="dashboard">
             <header class="row dash-title">
                 <div>
@@ -179,6 +190,34 @@ function balance(v) {
                     >
                 </div>
             </header>
+            <section v-if="guide" class="dash-card first-guide">
+                <div class="row">
+                    <div>
+                        <h2>Vodič do prve fakture</h2>
+                        <small
+                            >Gotovo {{ steps.filter((step) => step.done).length }} od
+                            {{ steps.length }} koraka</small
+                        >
+                    </div>
+                    <button aria-label="Zatvori vodič" title="Zatvori vodič" @click="finishGuide">
+                        <UiIcon name="close" />
+                    </button>
+                </div>
+                <div class="guide-steps">
+                    <a
+                        v-for="(step, i) in steps"
+                        :key="step.url"
+                        :href="step.url"
+                        :class="{ complete: step.done }"
+                        :aria-current="steps.findIndex((item) => !item.done) === i ? 'step' : null"
+                        ><b
+                            ><UiIcon v-if="step.done" name="check" :size="15" /><template v-else>{{
+                                i + 1
+                            }}</template></b
+                        >{{ step.name }}<UiIcon name="arrow" :size="15"
+                    /></a>
+                </div>
+            </section>
             <div class="dashboard-grid">
                 <template v-for="key in visible" :key="key">
                     <RevenueChart v-if="key === 'graph'" :monthly="monthly" :year="year" :month="m - 1" />

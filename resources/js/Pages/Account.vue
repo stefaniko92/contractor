@@ -33,7 +33,9 @@ function submit() {
     <component :is="change ? Workspace : 'div'" :title="title" :class="{ 'auth-page': !change }">
         <Head :title="title" />
         <section class="stack">
-            <div class="auth-brand" v-if="!change">Paušalci</div>
+            <div class="auth-brand" v-if="!change">
+                <img :src="'/images/pausalci-small.png'" width="38" height="38" alt="" />Paušalci
+            </div>
             <h1>{{ title }}</h1>
             <div class="feedback" v-if="!change && $page.props.notice">{{ $page.props.notice }}</div>
             <form class="stack" @submit.prevent="submit">

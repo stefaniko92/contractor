@@ -554,3 +554,79 @@ body:has(.dash-dialog[open]) {
         border: none;
     }
 }
+.dashboard .first-guide {
+    border: 1px solid #d9d5f9;
+    background: linear-gradient(110deg, #efedff, #fafaff);
+    margin-bottom: 18px;
+    padding: 18px 21px;
+}
+.first-guide small {
+    display: block;
+    margin-top: 4px;
+}
+.dashboard .first-guide button {
+    background: transparent;
+    border: none;
+    padding: 6px;
+    color: #625e81;
+}
+.guide-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 15px;
+}
+.guide-steps a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 12px;
+    background: #fff;
+    border: 1px solid #e6e4f4;
+    border-radius: 10px;
+    color: #393753;
+    font-weight: 590;
+    font-size: 13px;
+}
+.guide-steps a:hover {
+    border-color: var(--accent);
+}
+.guide-steps a > svg {
+    margin-left: auto;
+}
+.guide-steps b {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: var(--accent);
+}
+.guide-steps .complete b {
+    background: #dcf8ed;
+    color: #14765a;
+}
+.guide-steps [aria-current='step'] {
+    background: var(--accent);
+    color: white;
+}
+@media (max-width: 1060px) {
+    .guide-steps {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+@media (max-width: 560px) {
+    .guide-steps {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+    .dashboard .first-guide {
+        padding: 14px;
+    }
+    .guide-steps a {
+        padding: 8px 11px;
+    }
+}

@@ -99,6 +99,17 @@ class FinanceDashboardTest extends TestCase
         $this->assertSame(1, $report['overdue_count']);
     }
 
+    public function test_guide_is_prominent_until_the_first_regular_invoice_is_issued(): void
+    {
+        $this->invoice(User::factory()->create(), 'OTHER', 'issued', 20);
+        $draft = $this->invoice(auth()->user(), 'DRAFT', 'in_preparation', 10);
+        $this->invoice(auth()->user(), 'PRO', 'issued', 20)->updateQuietly(['invoice_document_type' => 'profaktura']);
+        $this->get('/admin/clients')->assertViewHas('page', fn ($page) => $page['props']['needsFirstInvoice']);
+        $draft->updateQuietly(['status' => 'issued']);
+        $this->get('/admin')->assertViewHas('page', fn ($page) => ! $page['props']['needsFirstInvoice'] && ! $page['props']['guide']);
+        $this->get('/admin?guide=1')->assertViewHas('page', fn ($page) => $page['props']['guide'] && $page['props']['guideProgress']['client']);
+    }
+
     public function test_calendar_and_dashboard_use_the_same_unpaid_obligations(): void
     {
         $tax = TaxObligation::create(['user_id' => auth()->id(), 'year' => 2026, 'month' => 8, 'type' => 'pio', 'description' => 'Avgust PIO', 'due_date' => '2026-08-15', 'amount' => 1234.56, 'status' => 'pending']);

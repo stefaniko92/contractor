@@ -29,6 +29,8 @@ class WorkspaceNavigation extends Middleware
         }
 
         return [
+            'chatAgent' => config('services.chatbase.agent_id'),
+            'needsFirstInvoice' => fn () => app(InvoiceWorkspace::class)->needsFirstInvoice($user),
             'viewerId' => $user->id, 'language' => $user->language,
             'company' => $user->userCompany?->company_name ?: $user->name,
             'navigation' => [['links' => [

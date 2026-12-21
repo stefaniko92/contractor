@@ -14,6 +14,11 @@ class InvoiceWorkspace
         return $user->invoices()->where('invoice_document_type', 'faktura')->getQuery();
     }
 
+    public function needsFirstInvoice(User $user): bool
+    {
+        return $this->invoices($user)->where('status', '!=', 'in_preparation')->doesntExist();
+    }
+
     public function row(Invoice $invoice): array
     {
         return [

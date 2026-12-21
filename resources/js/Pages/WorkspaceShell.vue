@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3'
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import './workspace.css'
+import HelpChat from './HelpChat.vue'
 import UiIcon from './UiIcon.vue'
 
 const props = defineProps({
@@ -19,7 +20,6 @@ try {
         compact: localStorage.getItem('invoiceSidebar') === 'compact',
     }
 } catch {}
-const top = ref(saved.top ?? false)
 const compact = ref(!!saved.compact)
 const expanded = ref(Array.isArray(saved.expanded) ? saved.expanded : [])
 const popup = ref('')
@@ -120,17 +120,13 @@ const crumb = computed(() => {
     return props.title || all.find((l) => l.href === current.value)?.label || 'Pregled'
 })
 function toggle(label) {
-    if (label === 'top') top.value = !top.value
-    else if (label === 'compact') compact.value = !compact.value
+    if (label === 'compact') compact.value = !compact.value
     else
         expanded.value = expanded.value.includes(label)
             ? expanded.value.filter((x) => x !== label)
             : [...expanded.value, label]
     try {
-        localStorage.setItem(
-            key,
-            JSON.stringify({ top: top.value, compact: compact.value, expanded: expanded.value }),
-        )
+        localStorage.setItem(key, JSON.stringify({ compact: compact.value, expanded: expanded.value }))
     } catch {}
     popup.value = ''
 }
@@ -158,14 +154,15 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div
-        class="workspace"
-        :class="{ 'ws-horizontal': top, 'ws-narrow': compact && !top, 'ws-mobile': mobile }"
-    >
+    <div class="workspace" :class="{ 'ws-narrow': compact, 'ws-mobile': mobile }">
         <button v-if="mobile" class="ws-shade" aria-label="Zatvori meni" @click="close"></button>
         <nav class="ws-rail" aria-label="Glavna navigacija">
             <div class="ws-brandrow">
-                <Link class="ws-brand" href="/admin" aria-label="Paušalci"><i></i><span>Paušalci</span></Link>
+                <Link class="ws-brand" href="/admin" aria-label="Paušalci"
+                    ><img :src="'/images/pausalci-small.png'" alt="" width="36" height="36" /><span
+                        >Paušalci</span
+                    ></Link
+                >
                 <button class="ws-dismiss" aria-label="Zatvori meni" @click="close">
                     <UiIcon name="close" />
                 </button>
@@ -245,8 +242,12 @@ onUnmounted(() => {
                 >
                     <UiIcon name="more" :size="22" />
                 </button>
-                <Link href="/admin" class="ws-brand"><i></i><span>Paušalci</span></Link>
-                <div v-if="!top" class="ws-breadcrumb">
+                <Link href="/admin" class="ws-brand"
+                    ><img :src="'/images/pausalci-small.png'" alt="" width="36" height="36" /><span
+                        >Paušalci</span
+                    ></Link
+                >
+                <div class="ws-breadcrumb">
                     <button
                         :aria-label="compact ? 'Proširi meni' : 'Skupi meni'"
                         :title="compact ? 'Proširi meni' : 'Skupi meni'"
@@ -257,25 +258,16 @@ onUnmounted(() => {
                     <Link href="/admin">Radni prostor</Link><span>/</span
                     ><strong>{{ isHome ? 'Pregled' : crumb }}</strong>
                 </div>
-                <div v-else class="ws-links">
-                    <Link href="/admin" :class="{ active: isHome }">Pregled</Link>
-                    <div v-for="g in [...groups.main, ...groups.extra]" :key="g.label">
-                        <button @click="pop(g.label)" :aria-expanded="popup === g.label">
-                            {{ g.label }}<UiIcon name="down" :size="13" />
-                        </button>
-                        <div class="ws-pop" v-if="popup === g.label">
-                            <Link
-                                v-for="l in g.children.flatMap((x) => x.children || x)"
-                                :href="l.href"
-                                :key="l.href"
-                                >{{ l.label }}</Link
-                            >
-                        </div>
-                    </div>
+                <div class="ws-tools">
+                    <Link
+                        v-if="$page.props.needsFirstInvoice"
+                        href="/admin?guide=1"
+                        class="ws-guide"
+                        aria-label="Vodič za početak"
+                        ><UiIcon name="book" :size="16" />Vodič</Link
+                    >
+                    <HelpChat v-if="$page.props.chatAgent" :agent="$page.props.chatAgent" />
                 </div>
-                <button class="ws-mode" @click="toggle('top')">
-                    <UiIcon name="side" :size="16" />{{ top ? 'Bočni meni' : 'Gornji meni' }}
-                </button>
                 <div class="ws-profile">
                     <button
                         :aria-expanded="popup === 'profile'"
