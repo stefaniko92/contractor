@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\KpoController;
+use App\Http\Controllers\VueInvoiceController;
 use App\Http\Controllers\Webhooks\SefEfakturaWebhookController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Middleware;
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -16,6 +18,13 @@ Route::get('/', function () {
 // KPO Book routes - requires authentication
 Route::middleware(['auth'])->group(function () {
     Route::get('/kpo/download/{year}', [KpoController::class, 'download'])->name('kpo.download');
+
+    Route::prefix('workspace/invoices')->middleware(Middleware::class)->group(function () {
+        Route::get('/new', [VueInvoiceController::class, 'create'])->name('vue.invoice');
+        Route::post('/', [VueInvoiceController::class, 'store'])->name('vue.invoice.store');
+        Route::post('/clients', [VueInvoiceController::class, 'client']);
+        Route::post('/lookup', [VueInvoiceController::class, 'lookup'])->middleware('throttle:20,1');
+    });
 
     // Invoice PDF routes
     Route::post('/invoices/draft-preview', [InvoicePdfController::class, 'draftPreview'])->name('invoices.draft-preview');

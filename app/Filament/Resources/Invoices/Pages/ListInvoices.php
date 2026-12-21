@@ -26,6 +26,10 @@ class ListInvoices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('vue-create')
+                ->label('Nova faktura · Vue')
+                ->url(route('vue.invoice'))
+                ->color('gray'),
             Action::make('custom-create')
                 ->label('Nova faktura')
                 ->url(fn (): string => '/admin/create-invoice-page')

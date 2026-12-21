@@ -11,6 +11,7 @@
         "echolabsdev/prism": "^0.97.0",
         "filament/filament": "^4.0",
         "gotenberg/gotenberg-php": "^2.14",
+        "inertiajs/inertia-laravel": "^2.0",
         "laravel/cashier": "^16.0",
         "laravel/framework": "^12.0",
         "laravel/nightwatch": "^1.21",
