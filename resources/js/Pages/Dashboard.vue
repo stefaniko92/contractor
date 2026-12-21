@@ -1,4 +1,8 @@
 <script setup>
+import { router as guideRouter } from '@inertiajs/vue3'
+function finishGuide() {
+    guideRouter.post('/admin/preferences', { guide: true })
+}
 import { computed, ref, watch } from 'vue'
 import Workspace from './Workspace.vue'
 import RevenueChart from './RevenueChart.vue'
@@ -152,6 +156,16 @@ function balance(v) {
 </script>
 <template>
     <Workspace title="Pregled finansija">
+        <section v-if="$page.props.guide" class="stack">
+            <h2>Prvi koraci</h2>
+            <div class="row">
+                <a class="action" href="/admin/company-info">1 · Podaci firme</a
+                ><a class="action" href="/admin/bank-accounts">2 · Račun</a
+                ><a class="action" href="/admin/clients/create">3 · Klijent</a
+                ><a class="action" href="/workspace/invoices/new">4 · Prva faktura</a
+                ><button @click="finishGuide">Zatvori vodič</button>
+            </div>
+        </section>
         <div class="dashboard">
             <header class="row dash-title">
                 <div>
@@ -182,8 +196,7 @@ function balance(v) {
                             :class="{ over: used >= cap }"
                         >
                             <div class="row">
-                                <b>{{ name }}</b
-                                ><small>{{ format((used / cap) * 100) }}%</small>
+                                <b>{{ name }}</b><small>{{ format((used / cap) * 100) }}%</small>
                             </div>
                             <div class="meter">
                                 <i
@@ -345,7 +358,7 @@ function balance(v) {
                             <button v-else @click="show('limits')">Obračun limita</button>
                             <a class="action primary" href="/workspace/invoices/new">Nova faktura →</a>
                         </div>
-                        <a href="/admin/classic" class="text-btn">Projekcija za drugi datum ↗</a>
+                        <a href="/admin/analytics" class="text-btn">Projekcija za drugi datum ↗</a>
                     </template>
                 </div>
             </dialog>

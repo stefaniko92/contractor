@@ -6,6 +6,7 @@ import InvoicePreview from './InvoicePreview.vue'
 import Workspace from './Workspace.vue'
 
 const props = defineProps({
+    documentType: { type: String, default: 'faktura' },
     initial: Object,
     draftId: Number,
     revision: String,
@@ -48,8 +49,13 @@ const details = ref()
 const errorBox = ref()
 const docForm = ref()
 const confirmDelete = ref(false)
-const title = props.draftId ? 'Nacrt ' + props.initial.invoice_number : 'Nova faktura'
+const title = props.draftId
+    ? 'Nacrt ' + props.initial.invoice_number
+    : { profaktura: 'Nova profaktura', avansna_faktura: 'Nova avansna faktura', faktura: 'Nova faktura' }[
+          props.documentType
+      ]
 const form = useForm({
+    invoice_document_type: props.documentType,
     invoice_type: 'domestic',
     client_id: null,
     invoice_number: '',
@@ -230,10 +236,22 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
 </script>
 
 <template>
-    <Workspace :title="title">
+    <Workspace :title="title"
+        ><div v-if="$page.props.hasCompany === false" class="feedback">
+            <a href="/admin/company-info">Unesite podatke o kompaniji pre kreiranja fakture →</a>
+        </div>
         <header class="row">
             <div>
-                <a href="/workspace/invoices">← Sve fakture</a>
+                <a
+                    :href="
+                        documentType === 'profaktura'
+                            ? '/admin/profakturas'
+                            : documentType === 'avansna_faktura'
+                              ? '/admin/avansna-fakturas'
+                              : '/workspace/invoices'
+                    "
+                    >← Nazad na listu</a
+                >
                 <h1>{{ title }}</h1>
                 <small v-if="copyNumber">Kopija dokumenta {{ copyNumber }} · novi broj i datumi</small>
             </div>
@@ -564,7 +582,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                         :disabled="adding || form.processing"
                         @click="submit('issued')"
                     >
-                        Izdaj fakturu
+                        {{ documentType === 'profaktura' ? 'Izdaj profakturu' : 'Izdaj fakturu' }}
                     </button>
                 </footer>
             </div>

@@ -13,6 +13,7 @@ const page = usePage()
         :company-name="page.props.company"
         :navigation="page.props.navigation"
     >
+        <p v-if="page.props.notice" role="status" class="feedback">{{ page.props.notice }}</p>
         <slot />
     </WorkspaceShell>
 </template>

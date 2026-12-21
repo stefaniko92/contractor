@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import Workspace from './Workspace.vue'
 import InvoicePreview from './InvoicePreview.vue'
@@ -7,25 +7,49 @@ import { money, date, state } from './invoiceDisplay'
 const props = defineProps({ record: Object, today: String })
 const remaining = computed(() => (Math.round(props.record.amount * 100) - props.record.paid) / 100)
 const payment = useForm({ date: props.today, amount: remaining.value, paid: props.record.paid })
-const admin = '/admin/invoices/' + props.record.id + '/edit'
+const active = ref('')
+const action = useForm({ amount: null, reason: '', advances: [] })
+const label =
+    { profaktura: 'Profaktura', avansna_faktura: 'Avansna faktura', knjizno_odobrenje: 'Knjižno odobrenje' }[
+        props.record.invoice_document_type
+    ] || 'Faktura'
+function submit() {
+    action.post('/workspace/invoices/' + props.record.id + '/actions/' + active.value)
+}
 function save() {
     if (!payment.processing)
         payment.post('/workspace/invoices/' + props.record.id + '/payments', { preserveScroll: true })
 }
 </script>
 <template>
-    <Workspace :title="'Faktura ' + record.invoice_number">
+    <Workspace :title="label + ' ' + record.invoice_number">
         <header class="row">
             <div>
-                <Link href="/workspace/invoices">← Sve fakture</Link>
-                <h1>Faktura {{ record.invoice_number }}</h1>
+                <Link
+                    :href="
+                        record.invoice_document_type === 'profaktura'
+                            ? '/admin/profakturas'
+                            : record.invoice_document_type === 'avansna_faktura'
+                              ? '/admin/avansna-fakturas'
+                              : '/workspace/invoices'
+                    "
+                    >← Nazad na listu</Link
+                >
+                <h1>{{ label }} {{ record.invoice_number }}</h1>
             </div>
             <div class="row">
                 <Link
-                    v-if="!record.is_storno"
+                    v-if="
+                        !record.is_storno && ['profaktura', 'faktura'].includes(record.invoice_document_type)
+                    "
                     class="action"
-                    :href="'/workspace/invoices/new?copy_from_invoice=' + record.id"
-                    >Kopiraj</Link
+                    :href="
+                        '/workspace/invoices/new?copy_from_' +
+                        (record.invoice_document_type === 'profaktura' ? 'profaktura' : 'invoice') +
+                        '=' +
+                        record.id
+                    "
+                    >{{ record.invoice_document_type === 'profaktura' ? 'Kreiraj fakturu' : 'Kopiraj' }}</Link
                 >
                 <a class="action" :href="'/invoices/' + record.id + '/print'" target="_blank" rel="noopener"
                     >Štampaj</a
@@ -84,10 +108,35 @@ function save() {
                 <section class="advanced">
                     <h2>Rad sa dokumentom</h2>
                     <small v-if="record.sef">SEF · {{ record.sef }}</small>
-                    <a v-for="(label, key) in record.actions" :href="admin + '?action=' + key" :key="key"
-                        >{{ label }} ↗</a
-                    >
-                    <a :href="admin">Sve opcije u Filamentu ↗</a>
+
+                    <button v-for="(text, key) in record.actions" :key="key" @click="active = key">
+                        {{ text }}
+                    </button>
+                    <form class="stack" v-if="active" @submit.prevent="submit">
+                        <strong>{{ record.actions[active] }}</strong>
+                        <label v-if="['advance', 'create_credit_note'].includes(active)"
+                            >Iznos<input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                required
+                                v-model="action.amount"
+                        /></label>
+                        <label v-if="active === 'create_credit_note'"
+                            >Razlog<textarea required v-model="action.reason" />
+                        </label>
+                        <template v-if="active === 'final'"
+                            ><label v-for="a in record.advances" :key="a.id"
+                                ><input type="checkbox" v-model="action.advances" :value="a.id" />{{
+                                    a.invoice_number
+                                }}
+                                · {{ a.amount }}</label
+                            ></template
+                        >
+                        <p role="alert">{{ Object.values(action.errors).join(' ') }}</p>
+                        <button class="primary" :disabled="action.processing">Potvrdi</button
+                        ><button type="button" @click="active = ''">Odustani</button>
+                    </form>
                 </section>
             </div>
         </div>

@@ -21,6 +21,8 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class VueInvoiceController extends Controller
 {
+    private const TYPES = ['invoices' => 'faktura', 'profakturas' => 'profaktura', 'avansna-fakturas' => 'avansna_faktura', 'credits' => 'knjizno_odobrenje'];
+
     private const CLIENT_FIELDS = ['id', 'company_name', 'tax_id', 'currency', 'is_domestic', 'default_place_of_sale', 'address'];
 
     public function __construct(private InvoiceWorkspace $workspace) {}
@@ -32,7 +34,8 @@ class VueInvoiceController extends Controller
         $status = (string) $request->string('status');
         $currency = (string) $request->string('currency');
         $month = $request->string('month')->toString();
-        $query = $this->workspace->invoices($user)->with(['client' => fn ($q) => $q->where('user_id', $user->id)->select('id', 'company_name')]);
+        $kind = $request->route('kind') ?? 'invoices';
+        $query = $user->invoices()->when(isset(self::TYPES[$kind]), fn ($q) => $q->where('invoice_document_type', self::TYPES[$kind]))->with(['client' => fn ($q) => $q->where('user_id', $user->id)->select('id', 'company_name')]);
         if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
             $query->whereYear('issue_date', substr($month, 0, 4))->whereMonth('issue_date', substr($month, 5));
         }
@@ -57,8 +60,8 @@ class VueInvoiceController extends Controller
         $rows = $query->orderByDesc('issue_date')->orderByDesc('id')->paginate(20)->withQueryString();
 
         return Inertia::render('InvoiceList', [
-            ...$this->workspace->navigation($user),
-            'filters' => compact('q', 'status', 'currency', 'month'),
+
+            'kind' => $kind, 'filters' => compact('q', 'status', 'currency', 'month'),
             'totals' => $totals,
             'rows' => $rows->through(fn ($invoice) => $this->workspace->row($invoice)),
         ]);
@@ -68,12 +71,12 @@ class VueInvoiceController extends Controller
     {
         $user = $request->user();
         $company = $user->userCompany;
-        $common = [...$this->workspace->navigation($user), 'today' => today()->toDateString()];
+        $common = ['today' => today()->toDateString()];
         $initial = [];
         $invoice = null;
         $copy = null;
         if ($id) {
-            $invoice = $this->workspace->invoices($user)->findOrFail($id);
+            $invoice = $user->invoices()->findOrFail($id);
             if (! $this->workspace->canEdit($invoice)) {
                 return Inertia::render('InvoiceDetails', [...$common, 'record' => $this->workspace->details($invoice)]);
             }
@@ -93,7 +96,7 @@ class VueInvoiceController extends Controller
 
         return Inertia::render('InvoiceEditor', [
             ...$common,
-            'draftId' => $id,
+            'documentType' => $invoice?->invoice_document_type ?? (self::TYPES[$request->string('kind')->toString()] ?? 'faktura'), 'draftId' => $id,
             'revision' => $invoice ? $this->workspace->revision($invoice) : null,
             'copyNumber' => $copy?->invoice_number,
             'initial' => $initial,
@@ -103,7 +106,7 @@ class VueInvoiceController extends Controller
             'today' => today()->toDateString(),
             'due' => today()->addDays(30)->toDateString(),
             'limits' => $overview->income($user)['limits'],
-            'allowed' => $id !== null || $user->canCreateInvoice(),
+            'hasCompany' => (bool) $company, 'allowed' => $id !== null || in_array($request->query('kind'), ['profakturas', 'avansna-fakturas'], true) || $user->canCreateInvoice(),
         ]);
     }
 
@@ -113,7 +116,10 @@ class VueInvoiceController extends Controller
             $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
             $data = $request->validated();
             $draft = $id ? $this->lockedDraft($request, $id) : null;
-            if (! $draft && ! $user->canCreateInvoice()) {
+            if ($draft) {
+                abort_unless($draft->invoice_document_type === ($data['invoice_document_type'] ?? 'faktura'), 403);
+            }
+            if (! $draft && ($data['invoice_document_type'] ?? 'faktura') === 'faktura' && ! $user->canCreateInvoice()) {
                 throw ValidationException::withMessages(['limit' => 'Dostigli ste mesečni limit faktura.']);
             }
             $client = $user->clients()->findOrFail($data['client_id']);
@@ -127,7 +133,7 @@ class VueInvoiceController extends Controller
 
     private function lockedDraft(Request $request, int $id): Invoice
     {
-        $draft = $this->workspace->invoices($request->user())->lockForUpdate()->findOrFail($id);
+        $draft = $request->user()->invoices()->lockForUpdate()->findOrFail($id);
         if (! $this->workspace->canEdit($draft) || $this->workspace->revision($draft) !== $request->input('revision')) {
             throw ValidationException::withMessages(['revision' => 'Faktura je već izmenjena. Osveži stranicu pre nastavka.']);
         }
@@ -145,7 +151,7 @@ class VueInvoiceController extends Controller
     public function payment(RecordInvoicePaymentRequest $request, int $id): HttpResponse
     {
         DB::transaction(function () use ($request, $id) {
-            $invoice = $this->workspace->invoices($request->user())->lockForUpdate()->findOrFail($id);
+            $invoice = $request->user()->invoices()->lockForUpdate()->findOrFail($id);
             $paid = (int) round($invoice->incomes()->sum('amount') * 100);
             $total = (int) round($invoice->amount * 100);
             $amount = (int) round($request->float('amount') * 100);
@@ -167,7 +173,7 @@ class VueInvoiceController extends Controller
     private function authorizeClientEntry(Request $request): void
     {
         if (! $request->user()->canCreateInvoice()) {
-            $draft = $this->workspace->invoices($request->user())->find($request->integer('draft_id'));
+            $draft = $request->user()->invoices()->find($request->integer('draft_id'));
             abort_unless($draft && $this->workspace->canEdit($draft), 403);
         }
     }
@@ -181,13 +187,15 @@ class VueInvoiceController extends Controller
 
     public function lookup(Request $request, PibLookupService $lookup): JsonResponse
     {
-        $this->authorizeClientEntry($request);
         $data = $request->validate(['tax_id' => 'required|digits:9']);
         $result = $lookup->fetchByPib($data['tax_id']);
         if (! $result['success']) {
             throw ValidationException::withMessages(['tax_id' => 'Podaci nisu dostupni. Proverite PIB ili unesite podatke ručno.']);
         }
 
-        return response()->json(Arr::only($lookup->transformToClientData($result), ['company_name', 'registration_number', 'address']));
+        return response()->json([
+            ...Arr::only($lookup->transformToClientData($result), ['company_name', 'registration_number', 'address', 'default_place_of_sale']),
+            'company_status' => $result['data']['status'] ?? null,
+        ]);
     }
 }

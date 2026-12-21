@@ -4,8 +4,6 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -13,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Cashier\Billable;
 
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use Billable, HasFactory, Notifiable;
@@ -65,16 +63,6 @@ class User extends Authenticatable implements FilamentUser
             'is_grandfathered' => 'boolean',
             'is_admin' => 'boolean',
         ];
-    }
-
-    /**
-     * Determine if the user can access the Filament admin panel
-     */
-    public function canAccessPanel(Panel $panel): bool
-    {
-        // Allow all registered users to access the admin panel
-        // This is a multi-tenant app where each user manages their own data
-        return true;
     }
 
     /**

@@ -19,7 +19,7 @@ class FinanceOverview
         $monthly = array_fill(0, 12, 0);
         $daily = Invoice::query()
             ->where('invoices.user_id', $user->id)
-            ->countsTowardsPausalIncome()
+            ->whereIn('invoice_document_type', ['faktura', 'knjizno_odobrenje'])->countsTowardsPausalIncome()
             ->join('clients', 'invoices.client_id', '=', 'clients.id')
             ->where('clients.is_domestic', true)
             ->whereYear('invoices.issue_date', $year)

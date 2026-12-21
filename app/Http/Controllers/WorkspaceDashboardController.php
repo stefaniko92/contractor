@@ -23,8 +23,8 @@ class WorkspaceDashboardController extends Controller
         $taxes = $finance['taxes'];
         $unpaid = $taxes->where('status', '!=', 'paid');
 
-        return Inertia::render('Dashboard', [
-            ...$workspace->navigation($user),
+        return Inertia::render('Dashboard', ['guide' => ! $user->onboarding_seen_at || $request->boolean('guide'),
+
             'today' => $today->toDateString(),
             'monthly' => $finance['monthly'],
             'limits' => $finance['limits'],

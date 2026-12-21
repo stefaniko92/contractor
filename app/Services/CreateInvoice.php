@@ -25,7 +25,7 @@ class CreateInvoice
                 'client_id' => $data['client_id'],
                 'bank_account_id' => $data['bank_account_id'] ?? null,
                 'invoice_type' => $data['invoice_type'],
-                'invoice_document_type' => 'faktura',
+                'invoice_document_type' => $data['invoice_document_type'] ?? 'faktura',
                 'issue_date' => $data['issue_date'],
                 'delivery_date' => $data['delivery_date'],
                 'due_date' => $data['due_date'],

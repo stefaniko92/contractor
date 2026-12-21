@@ -1,4 +1,5 @@
 <script setup>
+import { Link, router } from '@inertiajs/vue3'
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import './workspace.css'
 import UiIcon from './UiIcon.vue'
@@ -8,10 +9,9 @@ const props = defineProps({
     viewerId: Number,
     companyName: String,
     navigation: Array,
-    filament: Boolean,
     activePath: String,
 })
-const token = document.querySelector('meta[name="csrf-token"]')?.content
+
 const key = 'pausal-nav-' + props.viewerId
 let saved = {}
 try {
@@ -36,8 +36,10 @@ const initials = computed(() =>
 )
 
 const current = computed(() => {
-    const path = props.filament ? location.pathname : props.activePath
-    if (path === '/admin' || path === '/admin/classic') return '/admin'
+    const path = props.activePath
+    if (path === '/admin/kpo-entries') return '/admin/kpo-books'
+    if (path === '/admin/credits') return '/workspace/invoices'
+    if (path === '/admin') return '/admin'
     if (
         path.startsWith('/workspace/invoices') ||
         path.startsWith('/admin/invoices') ||
@@ -163,30 +165,30 @@ onUnmounted(() => {
         <button v-if="mobile" class="ws-shade" aria-label="Zatvori meni" @click="close"></button>
         <nav class="ws-rail" aria-label="Glavna navigacija">
             <div class="ws-brandrow">
-                <a class="ws-brand" href="/admin" aria-label="Paušalci"><i></i><span>Paušalci</span></a>
+                <Link class="ws-brand" href="/admin" aria-label="Paušalci"><i></i><span>Paušalci</span></Link>
                 <button class="ws-dismiss" aria-label="Zatvori meni" @click="close">
                     <UiIcon name="close" />
                 </button>
             </div>
-            <a
+            <Link
                 class="ws-link"
                 href="/admin"
                 :class="{ active: isHome }"
                 :aria-current="isHome ? 'page' : null"
                 title="Pregled"
-                ><UiIcon name="home" /><span>Pregled</span></a
+                ><UiIcon name="home" /><span>Pregled</span></Link
             >
             <div v-for="g in groups.main" :key="g.label">
                 <div class="ws-caption">{{ g.label }}</div>
                 <template v-for="l in g.children" :key="l.label">
-                    <a
+                    <Link
                         v-if="l.href"
                         class="ws-link"
                         :href="l.href"
                         :title="l.label"
                         :class="{ active: l.href === current }"
                         :aria-current="l.href === current ? 'page' : null"
-                        ><UiIcon :name="l.icon" /><span>{{ l.label }}</span></a
+                        ><UiIcon :name="l.icon" /><span>{{ l.label }}</span></Link
                     >
                     <template v-else>
                         <button
@@ -199,12 +201,12 @@ onUnmounted(() => {
                             ><UiIcon name="down" :size="14" />
                         </button>
                         <div class="ws-sub" v-if="expanded.includes(l.label)">
-                            <a
+                            <Link
                                 v-for="child in l.children"
                                 :key="child.href"
                                 :class="{ active: child.href === current }"
                                 :href="child.href"
-                                >{{ child.label }}</a
+                                >{{ child.label }}</Link
                             >
                         </div>
                     </template>
@@ -222,12 +224,12 @@ onUnmounted(() => {
                         ><UiIcon name="down" :size="14" />
                     </button>
                     <div v-if="expanded.includes(g.label)" class="ws-sub">
-                        <a
+                        <Link
                             v-for="l in g.children"
                             :key="l.href"
                             :class="{ active: l.href === current }"
                             :href="l.href"
-                            >{{ l.label }}</a
+                            >{{ l.label }}</Link
                         >
                     </div>
                 </div>
@@ -243,7 +245,7 @@ onUnmounted(() => {
                 >
                     <UiIcon name="more" :size="22" />
                 </button>
-                <a href="/admin" class="ws-brand"><i></i><span>Paušalci</span></a>
+                <Link href="/admin" class="ws-brand"><i></i><span>Paušalci</span></Link>
                 <div v-if="!top" class="ws-breadcrumb">
                     <button
                         :aria-label="compact ? 'Proširi meni' : 'Skupi meni'"
@@ -252,21 +254,21 @@ onUnmounted(() => {
                     >
                         <UiIcon name="side" />
                     </button>
-                    <a href="/admin">Radni prostor</a><span>/</span
+                    <Link href="/admin">Radni prostor</Link><span>/</span
                     ><strong>{{ isHome ? 'Pregled' : crumb }}</strong>
                 </div>
                 <div v-else class="ws-links">
-                    <a href="/admin" :class="{ active: isHome }">Pregled</a>
+                    <Link href="/admin" :class="{ active: isHome }">Pregled</Link>
                     <div v-for="g in [...groups.main, ...groups.extra]" :key="g.label">
                         <button @click="pop(g.label)" :aria-expanded="popup === g.label">
                             {{ g.label }}<UiIcon name="down" :size="13" />
                         </button>
                         <div class="ws-pop" v-if="popup === g.label">
-                            <a
+                            <Link
                                 v-for="l in g.children.flatMap((x) => x.children || x)"
                                 :href="l.href"
                                 :key="l.href"
-                                >{{ l.label }}</a
+                                >{{ l.label }}</Link
                             >
                         </div>
                     </div>
@@ -274,30 +276,38 @@ onUnmounted(() => {
                 <button class="ws-mode" @click="toggle('top')">
                     <UiIcon name="side" :size="16" />{{ top ? 'Bočni meni' : 'Gornji meni' }}
                 </button>
-                <div v-if="!filament" class="ws-profile">
+                <div class="ws-profile">
                     <button
                         :aria-expanded="popup === 'profile'"
                         aria-label="Moj nalog"
                         @click="pop('profile')"
                     >
-                        <span>{{ company }}</span
-                        ><b>{{ initials }}</b
+                        <span>{{ company }}</span><b>{{ initials }}</b
                         ><UiIcon name="down" :size="14" />
                     </button>
                     <div v-if="popup === 'profile'" class="ws-pop">
                         <strong>{{ company }}</strong>
-                        <a href="/admin/classic">Klasični pregled i vodič</a>
-                        <a href="/admin/subscription-management">Pretplata</a>
-                        <a href="/admin/change-password">Promena lozinke</a>
-                        <form method="post" action="/admin/logout">
-                            <input type="hidden" name="_token" :value="token" /><button>
-                                <UiIcon name="logout" :size="16" />Odjavi se
-                            </button>
+                        <Link href="/admin?guide=1">Vodič za početak</Link
+                        ><Link href="/admin/rates">Kursna lista</Link>
+                        <Link href="/admin/subscription-management">Pretplata</Link>
+                        <Link href="/admin/change-password">Promena lozinke</Link>
+                        <label
+                            >Jezik dokumenata<select
+                                :value="$page.props.language"
+                                @change="router.post('/admin/preferences', { language: $event.target.value })"
+                            >
+                                <option value="sr">Srpski</option>
+                                <option value="en">English</option>
+                                <option value="ru">Русский</option>
+                            </select></label
+                        >
+                        <form @submit.prevent="router.post('/admin/logout')">
+                            <button><UiIcon name="logout" :size="16" />Odjavi se</button>
                         </form>
                     </div>
                 </div>
             </div>
-            <main v-if="!filament"><slot /></main>
+            <main><slot /></main>
         </div>
     </div>
 </template>

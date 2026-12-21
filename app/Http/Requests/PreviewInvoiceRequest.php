@@ -25,7 +25,7 @@ class PreviewInvoiceRequest extends FormRequest
         return [
             'client_id' => 'nullable|integer',
             'bank_account_id' => 'nullable|integer',
-            'invoice_number' => 'nullable|string',
+            'invoice_document_type' => 'sometimes|required|in:faktura,profaktura,avansna_faktura', 'invoice_number' => 'nullable|string',
             'invoice_type' => 'nullable|in:domestic,foreign',
             'currency' => 'nullable|string|size:3',
             'issue_date' => 'nullable|date',

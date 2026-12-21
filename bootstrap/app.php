@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/admin/login');
+        $middleware->redirectUsersTo('/admin');
 
         $middleware->validateCsrfTokens(except: [
             'stripe/*',

@@ -3,26 +3,49 @@ import { reactive } from 'vue'
 import { router, Link } from '@inertiajs/vue3'
 import Workspace from './Workspace.vue'
 import { money, date, state } from './invoiceDisplay'
-const props = defineProps({ rows: Object, filters: Object, totals: Array })
+const props = defineProps({
+    kind: { type: String, default: 'invoices' },
+    rows: Object,
+    filters: Object,
+    totals: Array,
+})
+const title = {
+    invoices: 'Fakture',
+    profakturas: 'Profakture',
+    'avansna-fakturas': 'Avansne fakture',
+    credits: 'Knjižna odobrenja',
+    'invoices-overview': 'Svi dokumenti',
+}[props.kind]
+const path = props.kind === 'invoices' ? '/workspace/invoices' : '/admin/' + props.kind
 const filter = reactive({ ...props.filters })
 const tabs = { '': 'Sve', open: 'Nenaplaćene', late: 'Kasne', paid: 'Naplaćene', draft: 'Nacrti' }
 function apply(status = filter.status) {
     filter.status = status
-    router.get('/workspace/invoices', { ...filter }, { replace: true })
+    router.get(path, { ...filter }, { replace: true })
 }
 </script>
 <template>
-    <Workspace title="Fakture">
+    <Workspace :title="title">
         <header class="row">
             <div>
                 <small>Fakturisanje</small>
                 <h1>
-                    Fakture <span class="count">{{ rows.total }}</span>
+                    {{ title }} <span class="count">{{ rows.total }}</span>
                 </h1>
             </div>
             <div class="row">
-                <a href="/admin/invoices">Sve vrste dokumenata ↗</a
-                ><Link class="action primary" href="/workspace/invoices/new">+ Nova faktura</Link>
+                <Link href="/admin/credits">Odobrenja</Link
+                ><Link href="/admin/invoices-overview">Svi dokumenti</Link
+                ><Link class="action primary" :href="'/workspace/invoices/new?kind=' + kind"
+                    >+
+                    {{
+                        kind === 'profakturas'
+                            ? 'Nova profaktura'
+                            : kind === 'avansna-fakturas'
+                              ? 'Nova avansna faktura'
+                              : 'Nova faktura'
+                    }}</Link
+                >
             </div>
         </header>
         <section class="register">
@@ -75,7 +98,15 @@ function apply(status = filter.status) {
                     :href="'/workspace/invoices/' + row.id"
                 >
                     <div>
-                        <strong>{{ row.invoice_number }}</strong><small>{{ row.client }}</small>
+                        <strong>{{ row.invoice_number }}</strong><small v-if="kind === 'invoices-overview'">{{
+                            {
+                                faktura: 'Faktura',
+                                profaktura: 'Profaktura',
+                                avansna_faktura: 'Avansna faktura',
+                                knjizno_odobrenje: 'Knjižno odobrenje',
+                            }[row.invoice_document_type]
+                        }}</small
+                        ><small>{{ row.client }}</small>
                     </div>
                     <span>{{ date(row.issue_date) }}</span>
                     <span :class="{ late: row.late }">{{ date(row.due_date) }}</span>
@@ -87,7 +118,7 @@ function apply(status = filter.status) {
             </div>
             <div class="empty" v-if="!rows.total">
                 <h2>Nema faktura za ovaj izbor</h2>
-                <Link href="/workspace/invoices">Prikaži sve fakture</Link>
+                <Link :href="path">Prikaži sve</Link>
             </div>
             <div v-if="rows.total" class="row pager">
                 <span>{{ rows.from }}–{{ rows.to }} od {{ rows.total }}</span>

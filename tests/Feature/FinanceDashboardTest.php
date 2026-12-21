@@ -2,18 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\CreateInvoicePage;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\TaxObligations;
-use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\TaxObligation;
 use App\Models\User;
 use App\Services\FinanceOverview;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class FinanceDashboardTest extends TestCase
@@ -24,7 +18,7 @@ class FinanceDashboardTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(now()->setDate(2026, 8, 18));
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->withoutVite();
         $this->actingAs(User::factory()->create(['onboarding_seen_at' => now()]));
     }
 
@@ -48,10 +42,12 @@ class FinanceDashboardTest extends TestCase
         $this->assertSame(12345, $overview['monthly'][7]);
         $this->assertSame(12345, $overview['limits'][1][3]);
         $this->assertSame(2, $overview['late']);
-        Livewire::test(Dashboard::class)->assertSee('123,45 RSD')->assertSee('75,00 EUR')->assertDontSee('PRIVATE');
-        Livewire::test(ListInvoices::class)->set('activeTab', 'late')
-            ->assertCanSeeTableRecords([$late])->assertCanNotSeeTableRecords([$draft, $other])
-            ->set('activeTab', 'drafts')->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$late, $other]);
+        $this->get('/admin')->assertDontSee('PRIVATE')->assertViewHas('page', fn ($p) => $p['props']['outstanding']['EUR'] == 75 && $p['props']['outstanding']['RSD'] == 123.45);
+        $rows = fn ($status) => array_column($this->get('/workspace/invoices?status='.$status)->viewData('page')['props']['rows']['data'], 'id');
+        $this->assertContains($late->id, $rows('late'));
+        $this->assertNotContains($other->id, $rows('late'));
+        $this->assertNotContains($draft->id, $rows('late'));
+        $this->assertSame([$draft->id], $rows('draft'));
     }
 
     public function test_vue_dashboard_shows_only_own_totals_tasks_and_navigation(): void
@@ -79,31 +75,27 @@ class FinanceDashboardTest extends TestCase
     public function test_clients_share_the_workspace_navigation_and_guests_cannot_open_the_dashboard(): void
     {
         $this->withoutVite();
-        $response = $this->get('/admin/clients')->assertOk()->assertSee('panel-navigation')->assertDontSee('operations-overview');
-        $this->get('/admin/classic')->assertOk()->assertSee('Promet');
+        $this->get('/admin/clients')->assertOk()->assertSee('Directory')->assertDontSee('operations-overview');
+        $this->get('/admin/classic')->assertRedirect('/admin?guide=1');
         auth()->logout();
         $this->get('/admin')->assertRedirect('/admin/login');
     }
 
     public function test_inline_client_creation_preserves_invoice_and_rejects_duplicates(): void
     {
-        $page = Livewire::test(CreateInvoicePage::class)
-            ->set('data.description', 'Sačuvaj opis')
-            ->call('beginClient')->assertSee('Dodaj klijenta i nastavi');
-        $fields = ['tax_id' => '100111222', 'company_name' => 'Studio PR', 'address' => 'Niš', 'currency' => 'RSD'];
-        $page->set('newClient', $fields)->call('saveClient')->assertHasNoErrors()
-            ->assertSet('addingClient', false)->assertSet('data.description', 'Sačuvaj opis')
-            ->assertSet('data.client_id', auth()->user()->clients()->sole()->id);
-        $page->call('beginClient')->set('newClient', $fields)->call('saveClient')->assertHasErrors(['newClient.tax_id']);
+        $fields = ['tax_id' => '100111222', 'company_name' => 'Studio PR', 'address' => 'Niš', 'currency' => 'RSD', 'is_domestic' => true];
+        $this->postJson('/workspace/invoices/clients', $fields)->assertCreated();
+        $this->postJson('/workspace/invoices/clients', $fields)->assertJsonValidationErrors('tax_id');
         $this->assertSame(1, auth()->user()->clients()->count());
     }
 
     public function test_calendar_and_dashboard_use_the_same_unpaid_obligations(): void
     {
         $tax = TaxObligation::create(['user_id' => auth()->id(), 'year' => 2026, 'month' => 8, 'type' => 'pio', 'description' => 'Avgust PIO', 'amount' => 1234.56, 'status' => 'pending']);
-        Livewire::test(Dashboard::class)->assertSee('1.234,56 RSD');
-        Livewire::test(TaxObligations::class)->assertSee('Avgust PIO')->call('markObligationAsPaid', $tax->id, true)->assertSee('Plaćeno 1 od 1');
-        Livewire::test(Dashboard::class)->assertDontSee('1.234,56 RSD');
+        $this->assertEquals(1234.56, $this->get('/admin')->viewData('page')['props']['tax']['due']['RSD']);
+        $this->get('/admin/tax-obligations')->assertSee('Avgust PIO');
+        $this->post('/admin/tax-obligations/'.$tax->id, ['paid' => true])->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->get('/admin')->viewData('page')['props']['tax']['paid']);
     }
 
     private function invoice(User $user, string $number, string $status, float $amount, string $currency = 'RSD'): Invoice

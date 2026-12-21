@@ -5,35 +5,10 @@ namespace App\Services;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 
 class InvoiceWorkspace
 {
-    public function navigation(User $user): array
-    {
-        $panel = Filament::getPanel('admin');
-        Filament::setCurrentPanel($panel);
-        $groups = collect($panel->getNavigation())->map(fn ($group) => [
-            'label' => $group->getLabel(),
-            'links' => collect($group->getItems())->map(function ($item) {
-                $url = $item->getUrl();
-                $path = parse_url($url ?? '', PHP_URL_PATH);
-
-                return [
-                    'label' => $item->getLabel(),
-                    'href' => match ($path) {
-                        '/admin/invoices' => '/workspace/invoices',
-                        '/admin/create-invoice-page' => '/workspace/invoices/new',
-                        default => $url,
-                    },
-                ];
-            })->filter(fn ($link) => filled($link['href']))->values(),
-        ])->values();
-
-        return ['viewerId' => $user->id, 'company' => $user->userCompany?->company_name ?: $user->name, 'navigation' => $groups];
-    }
-
     public function invoices(User $user): Builder
     {
         return $user->invoices()->where('invoice_document_type', 'faktura')->getQuery();
@@ -42,7 +17,7 @@ class InvoiceWorkspace
     public function row(Invoice $invoice): array
     {
         return [
-            ...$invoice->only(['id', 'invoice_number', 'status', 'currency', 'amount', 'is_storno']),
+            ...$invoice->only(['id', 'invoice_document_type', 'invoice_number', 'status', 'currency', 'amount', 'is_storno']),
             'client' => $invoice->client?->company_name,
             'issue_date' => $invoice->issue_date?->toDateString(),
             'due_date' => $invoice->due_date?->toDateString(),
@@ -88,9 +63,9 @@ class InvoiceWorkspace
 
     public function canPay(Invoice $invoice): bool
     {
-        return in_array($invoice->status, ['issued', 'sent', 'uncharged', 'unpaid'], true)
+        return in_array($invoice->invoice_document_type, ['faktura', 'avansna_faktura']) && in_array($invoice->status, ['issued', 'sent', 'uncharged', 'unpaid'], true)
             && ! $invoice->is_storno && $invoice->amount > 0 && ! $invoice->stornoInvoices()->exists()
-            && ! $invoice->creditNotes()->exists() && ! $invoice->advanceApplications()->exists();
+            && ! $invoice->creditNotes()->exists();
     }
 
     public function details(Invoice $invoice): array
@@ -98,8 +73,23 @@ class InvoiceWorkspace
         $payments = $invoice->incomes()->where('user_id', $invoice->user_id)->orderByDesc('date')->get();
         $sef = $invoice->efakturaInvoice?->status;
         $sent = in_array($sef, ['sent', 'delivered', 'accepted'], true);
-        $normal = ! $invoice->is_storno && $invoice->status !== 'in_preparation';
+        $normal = $invoice->invoice_document_type === 'faktura' && ! $invoice->is_storno && $invoice->status !== 'in_preparation';
         $actions = [];
+        $advances = [];
+        if ($invoice->status === 'in_preparation' && $invoice->source_profaktura_id) {
+            $actions['issue'] = 'Izdaj dokument';
+        }
+        if ($invoice->invoice_document_type === 'profaktura' && ! $invoice->is_storno && $invoice->status !== 'in_preparation') {
+            $flow = app(InvoiceDocumentFlowService::class);
+            if ($flow->remainingProformaAmount($invoice) > 0) {
+                $actions['advance'] = 'Novi avans';
+            }
+            $advances = $invoice->advanceInvoices()->where('user_id', $invoice->user_id)->where('status', 'charged')->get()->filter(fn ($a) => $flow->availableAdvanceAmount($a) > 0)->map->only(['id', 'invoice_number', 'amount'])->values();
+            if ($advances->isNotEmpty()) {
+                $actions['final'] = 'Konačna faktura';
+            }
+        }
+
         if ($normal && $invoice->client?->is_domestic && (! $sef || $sef === 'failed')) {
             $actions['send_to_efaktura'] = 'Pošalji na eFakturu';
         }
@@ -116,7 +106,7 @@ class InvoiceWorkspace
         return [
             ...$this->row($invoice),
             'sef' => $sef,
-            'actions' => $actions,
+            'advances' => $advances, 'actions' => $actions,
             'description' => $invoice->description,
             'canPay' => $this->canPay($invoice),
             'paid' => (int) round($payments->sum('amount') * 100),

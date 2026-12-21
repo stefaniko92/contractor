@@ -9,7 +9,6 @@
         "php": "^8.2",
         "barryvdh/laravel-dompdf": "^3.1",
         "echolabsdev/prism": "^0.97.0",
-        "filament/filament": "^4.0",
         "gotenberg/gotenberg-php": "^2.14",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/cashier": "^16.0",
@@ -49,8 +48,7 @@
     "scripts": {
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
-            "@php artisan package:discover --ansi",
-            "@php artisan filament:upgrade"
+            "@php artisan package:discover --ansi"
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"

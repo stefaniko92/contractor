@@ -2,18 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\Clients\Pages\EditClient;
 use App\Models\Client;
 use App\Models\SefEfakturaSetting;
 use App\Models\User;
 use App\Services\Sef\RecipientResolver;
 use App\Services\Sef\VatProfileResolver;
 use App\Services\SefService;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -50,7 +47,7 @@ class SefServiceTest extends TestCase
     public function test_client_verification_screen_does_not_overwrite_api_errors_as_not_found(): void
     {
         $this->actingAs($this->user);
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->withoutVite();
         SefEfakturaSetting::factory()->create([
             'user_id' => $this->user->id, 'is_enabled' => true, 'api_key' => 'test-api-key',
         ]);
@@ -60,8 +57,7 @@ class SefServiceTest extends TestCase
         ]);
         Http::fake(['*' => Http::response(['unexpected' => true])]);
 
-        Livewire::test(EditClient::class, ['record' => $client->getRouteKey()])
-            ->callAction('verify_efaktura');
+        $this->post('/admin/clients/'.$client->id.'/verify')->assertRedirect();
 
         $this->assertSame('error', $client->refresh()->efaktura_status);
         $this->assertStringContainsString('neočekivan odgovor', $client->efaktura_verification_error);

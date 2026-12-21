@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Invoice;
 use App\Models\User;
 use App\Services\FinanceOverview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,5 +129,31 @@ class VueInvoiceTest extends TestCase
         $this->actingAs($invoice->user);
         $this->delete($url, $data)->assertSessionHasNoErrors();
         $this->assertDatabaseCount('invoices', 0);
+    }
+
+    public function test_proforma_advance_payment_and_final_invoice_use_one_workspace(): void
+    {
+        [$draft,$url,$data] = $this->draft();
+        unset($data['revision'],$data['invoice_number']);
+        $data['invoice_document_type'] = 'profaktura';
+        $data['status'] = 'issued';
+        $this->post('/workspace/invoices', $data)->assertSessionHasNoErrors();
+        $proforma = Invoice::where('invoice_document_type', 'profaktura')->sole();
+        $this->assertEquals(0, array_sum($this->get('/admin')->viewData('page')['props']['monthly']));
+        $this->assertEquals(1, $this->get('/admin/profakturas')->viewData('page')['props']['rows']['total']);
+        $path = '/workspace/invoices/'.$proforma->id.'/actions/';
+        $this->post($path.'advance', ['amount' => 250])->assertSessionHasErrors('amount');
+        $this->post($path.'advance', ['amount' => 75])->assertSessionHasNoErrors();
+        $advance = $proforma->advanceInvoices()->sole();
+        $base = '/workspace/invoices/'.$advance->id;
+        $this->post($base.'/actions/issue')->assertSessionHasNoErrors();
+        $this->post($base.'/payments', ['amount' => 75, 'date' => today()->toDateString(), 'paid' => 0])->assertSessionHasNoErrors();
+        $this->assertSame('charged', $advance->fresh()->status);
+        $this->post($path.'final', ['advances' => [$advance->id]])->assertSessionHasNoErrors();
+        $final = Invoice::where('source_profaktura_id', $proforma->id)->where('invoice_document_type', 'faktura')->sole();
+        $this->assertEquals(125, $final->amount);
+        $this->post('/workspace/invoices/'.$final->id.'/actions/issue')->assertSessionHasNoErrors();
+        $this->assertSame('issued', $final->fresh()->status);
+        $this->actingAs(User::factory()->create())->post($path.'advance', ['amount' => 30])->assertNotFound();
     }
 }
