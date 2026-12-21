@@ -1,0 +1,508 @@
+.composer {
+    max-width: 1360px;
+    margin: auto;
+}
+.composer-heading,
+.composer h2,
+.composer button,
+.composer .action {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+}
+.composer-heading {
+    gap: 14px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.composer-heading small {
+    margin-top: 5px;
+    font-size: 13px;
+}
+.composer-heading .action {
+    padding: 10px;
+}
+.composer header button {
+    border-radius: 8px;
+    padding: 10px 14px;
+}
+.composer-layout {
+    max-width: none;
+}
+.composer-layout.split {
+    grid-template-columns: minmax(0, 1fr) clamp(255px, 21vw, 320px);
+    gap: 18px;
+}
+.composer .editor {
+    container-type: inline-size;
+    grid-template-columns: 100%;
+    gap: 16px;
+}
+.composer section:not(.expanded),
+.composer footer {
+    border-radius: 14px;
+    box-shadow: 0 2px 6px #18204104;
+}
+.composer .editor section {
+    padding: 17px 21px;
+}
+.composer h2 {
+    font-size: 17px;
+    letter-spacing: -0.46px;
+}
+.composer h2 svg {
+    color: var(--accent);
+}
+.composer h2 span {
+    background: var(--tint);
+    color: var(--accent);
+    padding: 2px 7px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+.composer .tabs {
+    background: #f3f4f9;
+    padding: 3px;
+}
+.composer .tabs button {
+    font-size: 12px;
+    color: var(--muted);
+}
+.composer .tabs [aria-pressed='true'] {
+    background: #fff;
+    box-shadow: 0 1px 4px #22274b1f;
+    color: var(--accent);
+}
+.composer .search {
+    margin: 11px 0 10px;
+}
+.find-client {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+.find-client svg {
+    position: absolute;
+    color: var(--muted);
+    left: 12px;
+    top: 11px;
+}
+.find-client input {
+    padding-left: 38px;
+    height: 40px;
+}
+.composer .search button,
+.composer .add-item {
+    color: var(--accent);
+    border: 1px solid #d9d6f8;
+    background: #f7f6ff;
+    height: 40px;
+}
+.composer .results.suggested {
+    display: flex;
+    gap: 7px;
+}
+.composer .results button {
+    justify-content: space-between;
+}
+.composer .suggested button {
+    width: auto;
+    min-width: 0;
+    padding: 5px 10px;
+    background: #f6f7fb;
+    color: #555971;
+    font-size: 12px;
+}
+.composer .results b {
+    font-weight: 530;
+}
+.composer .suggested b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.composer .results button:is(:hover, [aria-selected='true']) {
+    background: var(--tint);
+    color: var(--accent);
+}
+.composer .chosen {
+    background: #f7f7fc;
+    border-radius: 9px;
+    padding: 14px 15px;
+    margin: 12px 0 0;
+}
+.composer .chosen small {
+    margin-top: 3px;
+}
+.composer :is(input, select, textarea) {
+    font-size: 13px;
+    border-radius: 8px;
+    min-height: 38px;
+    font-weight: 480;
+    scroll-margin-bottom: 140px;
+}
+.composer .fields {
+    margin: 13px 0;
+    gap: 12px;
+}
+.composer .term button {
+    padding: 5px 10px;
+}
+.composer .term [aria-pressed='true'] {
+    background: var(--tint);
+    color: var(--accent);
+}
+.composer summary {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 550;
+}
+.composer details {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    margin-top: 13px;
+}
+.composer article {
+    margin: 12px 0 16px;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #fafbfe;
+}
+.composer article:focus-within {
+    border-color: #c5c1f0;
+}
+.composer article button {
+    background: transparent;
+    gap: 5px;
+    font-size: 12px;
+}
+.composer article button[aria-expanded] {
+    background: var(--tint);
+}
+.composer article [aria-expanded='false'] svg {
+    transform: rotate(-90deg);
+}
+.composer article button[title='Ukloni']:hover {
+    color: #ad283e;
+    background: #ffeded;
+}
+.composer article select[aria-label] {
+    min-height: 29px;
+    font-size: 12px;
+}
+.composer article textarea {
+    field-sizing: content;
+    min-height: 68px;
+    margin: 11px 0;
+    line-height: 1.55;
+    padding: 11px 13px;
+    overflow-wrap: anywhere;
+}
+.composer .numbers {
+    grid-template-columns:
+        minmax(76px, 1fr) minmax(72px, 1fr) minmax(102px, 1.65fr) minmax(75px, 1fr) minmax(72px, 0.9fr)
+        minmax(100px, 1.5fr);
+    gap: 10px;
+}
+.composer .numbers strong {
+    font-size: 16px;
+    letter-spacing: -0.4px;
+    padding: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+.composer .numbers small {
+    font-weight: 500;
+    margin-bottom: 10px;
+    letter-spacing: 0;
+}
+.composer .numbers input {
+    appearance: textfield;
+}
+.composer .numbers input::-webkit-inner-spin-button {
+    appearance: none;
+}
+.composer footer {
+    box-shadow:
+        0 -4px 20px #1d1d4310,
+        0 3px 8px #13172a08;
+    padding: 14px 20px;
+    bottom: 12px;
+}
+.composer footer button {
+    min-height: 40px;
+    justify-content: center;
+}
+.composer footer kbd {
+    font:
+        500 11px/1.1 'Inter Variable',
+        sans-serif;
+    color: var(--muted);
+}
+.composer footer b {
+    overflow-wrap: anywhere;
+}
+.composer aside {
+    grid-template-columns: 100%;
+    gap: 15px;
+    top: 14px;
+    max-height: calc(100dvh - 28px);
+}
+.document-summary {
+    background: linear-gradient(115deg, #16192e, #342c69);
+    border: 0;
+    color: #fff;
+    padding: 19px 20px;
+}
+.document-summary span,
+.document-summary em {
+    font-size: 13px;
+    color: #d6d5f8;
+    font-style: normal;
+    letter-spacing: 0;
+}
+.document-summary strong {
+    display: block;
+    font-size: clamp(24px, 2vw, 30px);
+    font-weight: 630;
+    letter-spacing: -1px;
+    margin: 4px 0 12px;
+    overflow-wrap: anywhere;
+}
+.document-summary .row:last-child {
+    padding-top: 12px;
+    border-top: 1px solid #ffffff24;
+    font-size: 12px;
+}
+.document-summary b {
+    font-weight: 550;
+}
+.composer .proof:not(.expanded) {
+    background: #edeef6;
+    padding: 14px;
+}
+.composer .proof strong {
+    font-size: 13px;
+}
+.composer .proof button {
+    border: 0;
+    background: none;
+    font-size: 12px;
+    padding: 3px;
+    color: var(--accent);
+}
+.composer .proof small {
+    font-size: 11px;
+    text-align: center;
+}
+.composer .sheet {
+    border-radius: 4px;
+    box-shadow: 0 2px 8px #1a254617;
+}
+.after-issue progress {
+    display: block;
+    width: 100%;
+    height: 7px;
+    accent-color: var(--accent);
+    margin: 6px 0;
+}
+.after-issue b {
+    font-size: 13px;
+}
+@container (min-width:760px) {
+    .composer .invoice-data > .fields {
+        grid-template-columns: 1fr 1fr 1fr 0.64fr 1.55fr;
+    }
+    .invoice-data .double {
+        grid-column: span 1;
+    }
+}
+@container (max-width:680px) {
+    .composer .numbers {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .composer article button span,
+    .composer footer kbd {
+        display: none;
+    }
+    .composer .editor section {
+        padding: 15px;
+    }
+    .composer .editor footer {
+        padding: 12px;
+    }
+}
+@container (max-width:530px) {
+    .composer .fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .composer .double {
+        grid-column: 1/-1;
+    }
+    .composer .search button {
+        font-size: 12px;
+        padding: 7px;
+    }
+    .composer .find-client {
+        flex-basis: 100%;
+    }
+    .composer .search {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .composer .results.suggested {
+        flex-wrap: wrap;
+    }
+    .composer .term {
+        gap: 4px;
+    }
+    .composer .term small {
+        width: 100%;
+    }
+    .composer .term button {
+        padding: 5px 6px;
+    }
+    .composer article {
+        padding: 10px;
+    }
+    .composer article .row {
+        gap: 3px;
+    }
+    .composer .numbers {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .composer footer div {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .composer footer button {
+        flex: 1;
+        padding: 8px;
+        font-size: 12px;
+    }
+    .composer footer {
+        bottom: 4px;
+        gap: 7px;
+    }
+    .composer :is(input, select, textarea) {
+        font-size: 16px;
+    }
+}
+@media (max-width: 1120px) {
+    .composer-layout.split {
+        grid-template-columns: 100%;
+    }
+    .composer aside {
+        position: static;
+        max-height: none;
+    }
+    .composer .document-summary,
+    .composer .after-issue {
+        display: none;
+    }
+    .composer .proof:not(.expanded) .sheet {
+        max-width: 210px;
+    }
+}
+.composer .account-label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.composer .account-full {
+    overflow-wrap: anywhere;
+    margin: 0 0 12px;
+}
+.composer .invoice-data input[type='date'] {
+    min-width: 0;
+    padding-inline: 7px;
+}
+.composer .numbers input {
+    font-variant-numeric: tabular-nums;
+}
+.composer .after-issue progress {
+    appearance: none;
+    background: #eaebf6;
+    border: none;
+    height: 6px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.composer progress::-webkit-progress-bar {
+    background: #eaebf6;
+}
+.composer progress::-webkit-progress-value {
+    background: var(--accent);
+    border-radius: 8px;
+}
+.composer .limit:last-child progress::-webkit-progress-value {
+    background: #978bea;
+}
+@media (max-width: 530px) {
+    .composer header button {
+        width: 100%;
+        justify-content: center;
+        padding: 8px;
+    }
+    .composer .chosen {
+        padding: 11px;
+    }
+    .composer .editor .invoice-data input[type='date'] {
+        font-size: 14px;
+    }
+}
+@container (max-width:350px) {
+    .composer .invoice-data .fields {
+        grid-template-columns: 1fr;
+    }
+    .composer section h2 {
+        font-size: 15px;
+    }
+    .composer .editor section {
+        padding: 12px;
+    }
+    .composer .search button {
+        width: 100%;
+        justify-content: center;
+    }
+    .composer .suggested button {
+        max-width: 100%;
+    }
+    .composer .editor article button {
+        padding: 5px 3px;
+    }
+    .composer footer button {
+        padding-inline: 4px;
+    }
+}
+@container (max-width:530px) {
+    .composer .term {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+    }
+    .composer .term small {
+        grid-column: 1/-1;
+    }
+    .composer .term button {
+        justify-content: center;
+        min-height: 32px;
+    }
+    .composer .editor .line-items .row > small {
+        display: none;
+    }
+    .composer .chosen {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+    }
+    .composer .chosen button {
+        padding: 8px 10px;
+    }
+    .composer .chosen small {
+        line-height: 1.5;
+    }
+}

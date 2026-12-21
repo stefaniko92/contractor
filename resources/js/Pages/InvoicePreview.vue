@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
+import UiIcon from './UiIcon.vue'
 
 const props = defineProps({ data: Object, invoiceId: Number })
 const html = ref(''),
@@ -66,18 +67,32 @@ watch(
 </script>
 
 <template>
-    <section class="proof" :class="{ expanded }">
+    <section
+        class="proof"
+        :class="{ expanded }"
+        :role="expanded ? 'dialog' : undefined"
+        aria-label="Pregled dokumenta"
+    >
         <div class="row">
             <strong aria-live="polite">{{ busy ? 'Osvežavam…' : 'Pregled fakture' }}</strong>
-            <button type="button" @click="expanded = !expanded">
-                {{ expanded ? 'Zatvori ×' : 'Uvećaj ↗' }}
+            <button type="button" :aria-expanded="expanded" @click="expanded = !expanded">
+                <UiIcon :name="expanded ? 'close' : 'expand'" :size="14" />
+                {{ expanded ? 'Zatvori' : 'Uvećaj' }}
             </button>
         </div>
         <p v-if="error" role="alert">
             Pregled nije dostupan. <button type="button" @click="retry++">Pokušaj ponovo</button>
         </p>
         <div ref="sheet" class="sheet" :style="{ height: (height * width) / 794 + 'px' }">
+            <button
+                v-if="!expanded"
+                class="zoom-document"
+                type="button"
+                aria-label="Uvećaj dokument"
+                @click="expanded = true"
+            ></button>
             <iframe
+                :tabindex="expanded ? 0 : -1"
                 ref="frame"
                 title="Pregled fakture"
                 sandbox="allow-same-origin"

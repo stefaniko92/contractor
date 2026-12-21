@@ -439,7 +439,7 @@ aside {
     scrollbar-width: thin;
 }
 .proof.expanded {
-    z-index: 10;
+    z-index: 14;
 }
 .action {
     display: inline-flex;
@@ -463,71 +463,6 @@ aside {
 }
 .action.primary:hover {
     background: #5032bb;
-}
-/* Register */
-.count {
-    border-radius: 7px;
-    display: inline-block;
-    padding: 3px 8px;
-    vertical-align: middle;
-    font-size: 14px;
-    letter-spacing: 0;
-    background: #ebe8ff;
-    color: var(--accent);
-}
-.register .tabs {
-    justify-content: flex-start;
-    background: white;
-    gap: 4px;
-}
-.register .search {
-    max-width: none;
-    margin: 16px auto 20px;
-}
-.register .search select {
-    width: auto;
-}
-.entry {
-    display: grid;
-    grid-template-columns: minmax(150px, 1.65fr) 1fr 1fr 1fr minmax(150px, 1fr);
-    align-items: center;
-    gap: 15px;
-    padding: 16px 10px;
-    border-bottom: 1px solid #edeef4;
-    color: #23243a;
-    font-size: 13px;
-}
-.entry small {
-    margin-top: 3px;
-    overflow-wrap: anywhere;
-}
-.entry strong {
-    overflow-wrap: anywhere;
-}
-.entry > :last-child {
-    text-align: right;
-}
-.entry.headings {
-    font-size: 12px;
-    color: var(--muted);
-    background: #f7f8fb;
-    border-radius: 6px;
-    padding: 11px 10px;
-}
-a.entry:hover {
-    background: #faf9ff;
-}
-.empty {
-    text-align: center;
-    padding: 60px 0;
-}
-.empty h2 {
-    margin-bottom: 14px;
-}
-.pager {
-    margin-top: 18px;
-    color: var(--muted);
-    font-size: 13px;
 }
 .pill {
     display: inline-block;
@@ -598,12 +533,6 @@ a.entry:hover {
 .info form button {
     margin-top: 5px;
 }
-@media (max-width: 1230px) {
-    .entry {
-        grid-template-columns: minmax(124px, 1fr) 105px 105px 110px minmax(116px, 1fr);
-        gap: 6px;
-    }
-}
 @media (max-width: 1000px) {
     .detailgrid {
         grid-template-columns: 100%;
@@ -612,86 +541,27 @@ a.entry:hover {
         grid-row: 1;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     }
-    .entry {
-        grid-template-columns: 1fr 1fr;
-        gap: 7px;
-    }
-    .entry.headings {
-        display: none;
-    }
-    .entry > :first-child {
-        grid-column: 1;
-    }
-    .entry > :nth-child(2) {
-        display: none;
-    }
-    .entry > :nth-child(3) {
-        grid-column: 1;
-        grid-row: 2;
-        font-size: 12px;
-    }
-    .entry > :nth-child(3):before {
-        content: 'Dospeće · ';
-    }
-    .entry > :nth-child(4) {
-        grid-column: 2;
-        grid-row: 2;
-        text-align: right;
-    }
-    .entry > :last-child {
-        grid-row: 1;
-        grid-column: 2;
-    }
 }
-@media (max-width: 850px) {
-    .register .search input {
-        flex: 1 0 100%;
-    }
-    .register .search {
-        flex-wrap: wrap;
-    }
-    .register .search select {
-        flex: 1;
-    }
+.proof .row button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
-.register .search input[type='month'] {
-    width: auto;
-    flex: 0 1 auto;
+.proof .sheet button.zoom-document {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    cursor: zoom-in;
+    border: none;
+    background: transparent;
 }
-.amounts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: 14px 0;
+.proof .sheet button.zoom-document:focus-visible {
+    outline-offset: -3px;
 }
-.amounts > div {
-    background: #f7f8fc;
-    border-radius: 8px;
-    padding: 13px;
+aside:has(.proof.expanded) {
+    z-index: 14;
 }
-.amounts > div:last-child {
-    background: #f1edff;
-    color: var(--accent);
-}
-.amounts b {
-    display: block;
-    margin-top: 5px;
-    font-size: clamp(14px, 1.4vw, 20px);
-    overflow-wrap: anywhere;
-}
-@media (max-width: 650px) {
-    .amounts {
-        grid-template-columns: 1fr;
-    }
-    .amounts > div {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .amounts b {
-        margin: 0;
-    }
-    .register .search input[type='month'] {
-        flex: 1 1 120px;
-    }
+html:has(.proof.expanded) {
+    overflow: hidden;
 }

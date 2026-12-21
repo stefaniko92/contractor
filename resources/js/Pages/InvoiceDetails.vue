@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import Workspace from './Workspace.vue'
+import UiIcon from './UiIcon.vue'
 import InvoicePreview from './InvoicePreview.vue'
 import { money, date, state } from './invoiceDisplay'
 const props = defineProps({ record: Object, today: String })
@@ -23,7 +24,7 @@ function save() {
 </script>
 <template>
     <Workspace :title="label + ' ' + record.invoice_number">
-        <header class="row">
+        <header class="row document-heading">
             <div>
                 <Link
                     :href="
@@ -33,7 +34,7 @@ function save() {
                               ? '/admin/avansna-fakturas'
                               : '/workspace/invoices'
                     "
-                    >← Nazad na listu</Link
+                    ><UiIcon name="back" :size="14" /> Nazad na listu</Link
                 >
                 <h1>{{ label }} {{ record.invoice_number }}</h1>
             </div>
@@ -49,7 +50,9 @@ function save() {
                         '=' +
                         record.id
                     "
-                    >{{ record.invoice_document_type === 'profaktura' ? 'Kreiraj fakturu' : 'Kopiraj' }}</Link
+                    ><UiIcon name="copy" :size="16" />{{
+                        record.invoice_document_type === 'profaktura' ? 'Kreiraj fakturu' : 'Kopiraj'
+                    }}</Link
                 >
                 <a class="action" :href="'/invoices/' + record.id + '/print'" target="_blank" rel="noopener"
                     >Štampaj</a
@@ -59,7 +62,7 @@ function save() {
                     :href="'/invoices/' + record.id + '/download'"
                     target="_blank"
                     rel="noopener"
-                    >Preuzmi PDF ↓</a
+                    ><UiIcon name="download" :size="16" />Preuzmi PDF</a
                 >
             </div>
         </header>
@@ -78,7 +81,7 @@ function save() {
                     <p v-if="record.description" class="note">{{ record.description }}</p>
                 </section>
                 <section v-if="record.canPay || record.payments.length">
-                    <h2>Uplate</h2>
+                    <h2><UiIcon name="wallet" /> Uplate</h2>
                     <div class="payrow row" v-for="p in record.payments" :key="p.id">
                         <small>{{ date(p.date) }}</small><b>{{ money(p.amount) }} {{ record.currency }}</b>
                     </div>
@@ -105,7 +108,7 @@ function save() {
                         <button class="primary" :disabled="payment.processing">Evidentiraj uplatu</button>
                     </form>
                 </section>
-                <section class="advanced">
+                <section class="advanced" v-if="record.sef || Object.keys(record.actions).length">
                     <h2>Rad sa dokumentom</h2>
                     <small v-if="record.sef">SEF · {{ record.sef }}</small>
 

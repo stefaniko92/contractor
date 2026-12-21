@@ -156,4 +156,35 @@ class VueInvoiceTest extends TestCase
         $this->assertSame('issued', $final->fresh()->status);
         $this->actingAs(User::factory()->create())->post($path.'advance', ['amount' => 30])->assertNotFound();
     }
+
+    public function test_register_counts_and_sort_use_the_filtered_workspace_before_pagination(): void
+    {
+        [$draft, ,$payload] = $this->draft();
+        unset($payload['revision'], $payload['invoice_number']);
+        $payload['status'] = 'issued';
+        $payload['issue_date'] = today()->subDays(3)->toDateString();
+        $payload['due_date'] = today()->subDay()->toDateString();
+        $this->post(route('vue.invoice.store'), $payload)->assertSessionHasNoErrors();
+        $overdue = Invoice::where('status', 'issued')->sole();
+        $payload['invoice_items'][0]['quantity'] = 5;
+        $payload['due_date'] = today()->toDateString();
+        $this->post(route('vue.invoice.store'), $payload)->assertSessionHasNoErrors();
+        $largest = Invoice::latest('id')->firstOrFail();
+        $other = User::factory()->create();
+        $client = $other->clients()->create(['company_name' => 'Studio Private', 'tax_id' => '123456780', 'address' => 'Niš', 'is_domestic' => true]);
+        $other->invoices()->save($draft->replicate()->fill(['client_id' => $client->id, 'invoice_number' => 'PRIVATE']));
+        $load = fn ($filters) => $this->get(route('vue.invoices', $filters))->assertOk()->viewData('page')['props'];
+        $open = $load(['status' => 'open', 'sort' => 'highest', 'q' => 'Studio']);
+        $this->assertEquals(['all' => 3, 'draft' => 1, 'open' => 2, 'late' => 1, 'paid' => 0], $open['counts']);
+        $this->assertSame([$largest->id, $overdue->id], array_column($open['rows']['data'], 'id'));
+        $this->assertSame($overdue->id, $load(['sort' => 'due'])['rows']['data'][0]['id']);
+        $this->assertSame(1, $load(['status' => 'late'])['rows']['total']);
+        $this->assertSame(0, $load(['currency' => 'USD'])['counts']['all']);
+        foreach (range(1, 20) as $number) {
+            $draft->replicate()->fill(['invoice_number' => 'COPY-'.$number])->save();
+        }
+        $next = $load(['page' => 2, 'sort' => 'oldest']);
+        $this->assertSame(23, $next['counts']['all']);
+        $this->assertCount(3, $next['rows']['data']);
+    }
 }

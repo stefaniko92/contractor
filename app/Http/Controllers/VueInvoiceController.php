@@ -46,22 +46,43 @@ class VueInvoiceController extends Controller
         if ($currency) {
             $query->where('currency', $currency);
         }
-        if (in_array($status, ['late', 'open'], true)) {
-            $query->whereIn('status', ['issued', 'sent', 'unpaid', 'uncharged']);
-            if ($status === 'late') {
-                $query->whereDate('due_date', '<', today());
-            }
-        } elseif ($status === 'paid') {
-            $query->whereIn('status', ['charged', 'paid']);
-        } elseif ($status === 'draft') {
-            $query->where('status', 'in_preparation');
+        // All tabs share the same search, period and currency.
+        $groups = [
+            'open' => ['issued', 'sent', 'unpaid', 'uncharged'],
+            'paid' => ['charged', 'paid'],
+            'draft' => ['in_preparation'],
+        ];
+        $today = today()->toDateString();
+        $breakdown = (clone $query)->without('client')->select('status')
+            ->selectRaw('COUNT(*) as records, SUM(CASE WHEN due_date < ? THEN 1 ELSE 0 END) as overdue', [$today])
+            ->groupBy('status')->get();
+        $counts = ['all' => $breakdown->sum('records')];
+        foreach ($groups as $name => $statuses) {
+            $counts[$name] = $breakdown->whereIn('status', $statuses)->sum('records');
         }
-        $totals = (clone $query)->without('client')->totalsByCurrency($user->id)->get()->map->only(['currency', 'billed', 'collected']);
-        $rows = $query->orderByDesc('issue_date')->orderByDesc('id')->paginate(20)->withQueryString();
+        $counts['late'] = $breakdown->whereIn('status', $groups['open'])->sum('overdue');
+        if ($status === 'late') {
+            $query->whereIn('status', $groups['open'])->where('due_date', '<', $today);
+        } elseif (isset($groups[$status])) {
+            $query->whereIn('status', $groups[$status]);
+        } else {
+            $status = '';
+        }
+        $sort = $request->string('sort')->toString();
+        [$column, $direction] = match ($sort) {
+            'oldest' => ['issue_date', 'asc'],
+            'due' => ['due_date', 'asc'],
+            'highest' => ['amount', 'desc'],
+            default => ['issue_date', 'desc'],
+        };
+        $totals = (clone $query)->without('client')->totalsByCurrency($user->id)
+            ->orderBy('invoices.currency')->get()->map->only(['currency', 'billed', 'collected']);
+        $rows = $query->orderBy($column, $direction)->orderBy('id', $direction)->paginate(20)->withQueryString();
 
         return Inertia::render('InvoiceList', [
-
-            'kind' => $kind, 'filters' => compact('q', 'status', 'currency', 'month'),
+            'kind' => $kind,
+            'counts' => $counts,
+            'filters' => compact('q', 'status', 'currency', 'month', 'sort'),
             'totals' => $totals,
             'rows' => $rows->through(fn ($invoice) => $this->workspace->row($invoice)),
         ]);
