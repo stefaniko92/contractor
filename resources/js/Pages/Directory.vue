@@ -3,6 +3,10 @@ import { computed, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import axios from 'axios'
 import Workspace from './Workspace.vue'
+import BusinessForm from './BusinessForm.vue'
+import ClientBook from './ClientBook.vue'
+import UiIcon from './UiIcon.vue'
+import './business.css'
 const p = defineProps({
     area: String,
     fields: Object,
@@ -23,6 +27,9 @@ const title = {
     'sef-efaktura-settings': 'SEF / eFaktura',
     'kpo-entries': 'KPO stavke',
 }[area]
+const company = area === 'company-info'
+const contacts = area === 'clients'
+const loading = ref(false)
 const path = '/admin/' + area
 const single = ['company-info', 'owner-info', 'sef-efaktura-settings'].includes(area)
 const defaults = {
@@ -50,26 +57,31 @@ const options = {
     account_type: { domestic: 'Domaći', foreign: 'Devizni' },
     client_type: { pravno_lice: 'Pravno lice', fizicko_lice: 'Fizičko lice', preduzetnik: 'Preduzetnik' },
 }
-const form = useForm({
+const emptyRecord = {
     id: null,
     ...Object.fromEntries(Object.keys(p.fields).map((k) => [k, defaults[k] ?? null])),
-})
+}
+const form = useForm({ ...emptyRecord })
 const editing = ref(false),
     q = ref(''),
     page = ref(1)
-const cols = Object.keys(p.fields).slice(0, area === 'clients' ? 4 : area === 'kpo-entries' ? 6 : 5)
-const domestic = ref('')
+const cols = Object.keys(p.fields).slice(0, area === 'kpo-entries' ? 6 : 5)
+
 const filtered = computed(() =>
-    p.rows.filter(
-        (row) =>
-            (domestic.value === '' || Number(row.is_domestic) === Number(domestic.value)) &&
-            Object.values(row).join(' ').toLowerCase().includes(q.value.toLowerCase()),
-    ),
+    p.rows.filter((row) => Object.values(row).join(' ').toLowerCase().includes(q.value.toLowerCase())),
 )
 function edit(row) {
+    form.defaults(emptyRecord)
     form.reset()
     form.clearErrors()
-    if (row) for (const k of Object.keys(form.data())) if (k in row) form[k] = row[k] ?? defaults[k] ?? null
+    if (row)
+        for (const k of Object.keys(form.data()))
+            if (k in row)
+                form[k] =
+                    typeof defaults[k] === 'boolean'
+                        ? Boolean(Number(row[k] ?? defaults[k]))
+                        : (row[k] ?? defaults[k] ?? null)
+    form.defaults(form.data())
     editing.value = true
     window.scrollTo(0, 0)
 }
@@ -83,10 +95,12 @@ function save() {
     })
 }
 function remove(row) {
-    if (confirm('Obrisati izabrani zapis?'))
+    if (confirm(contacts ? 'Obrisati klijenta ' + row.company_name + '?' : 'Obrisati izabrani zapis?'))
         router.delete(path + '/' + row.id, { onSuccess: () => (page.value = 1) })
 }
 async function lookup() {
+    if (loading.value || !String(form.tax_id || form.company_tax_id || '').trim()) return
+    loading.value = true
     try {
         const { data } = await axios.post('/workspace/invoices/lookup', {
             tax_id: form.tax_id || form.company_tax_id,
@@ -106,7 +120,9 @@ async function lookup() {
             form.company_registry_number = data.registration_number
         }
     } catch {
-        form.setError('tax_id', 'Proveri PIB ili unesi podatke ručno.')
+        form.setError(company ? 'company_tax_id' : 'tax_id', 'Proveri PIB ili unesi podatke ručno.')
+    } finally {
+        loading.value = false
     }
 }
 function pickBank() {
@@ -125,154 +141,153 @@ function inputType(k) {
 <template>
     <Workspace :title="title"
         ><div class="stack">
-            <header class="row">
-                <h1>
-                    {{ title }} <small v-if="!single">{{ rows.length }}</small>
-                </h1>
+            <header class="row business-heading">
+                <div>
+                    <h1>
+                        {{ contacts && editing ? (form.id ? 'Izmena klijenta' : 'Novi klijent') : title }}
+                        <small v-if="!single && !contacts">{{ rows.length }}</small>
+                    </h1>
+                    <small v-if="company">Registracija, kontakt i podaci za fakture</small
+                    ><small v-else-if="contacts">{{
+                        editing
+                            ? 'Unesi podatke ručno ili ih preuzmi po PIB-u.'
+                            : 'Kontakti, SEF i istorija fakturisanja'
+                    }}</small>
+                </div>
                 <button
                     class="primary"
                     v-if="!single && !editing && !needsCompany && area !== 'kpo-entries'"
                     @click="edit()"
                 >
-                    + {{ area === 'clients' ? 'Novi klijent' : 'Dodaj' }}
+                    <UiIcon name="plus" />{{ contacts ? 'Novi klijent' : 'Dodaj' }}
                 </button>
             </header>
-            <section v-if="needsCompany">
-                <a href="/admin/company-info">Prvo unesi podatke firme →</a>
-            </section>
-            <section v-else-if="editing" class="stack">
-                <div v-if="!single" class="row">
-                    <h2>{{ form.id ? 'Izmena' : 'Novi unos' }}</h2>
-                    <button @click="editing = false">Zatvori</button>
-                </div>
-                <form class="stack" @submit.prevent="save">
-                    <div class="fields">
-                        <label
-                            v-for="(text, k) in fields"
-                            :key="k"
-                            :class="{ check: typeof defaults[k] === 'boolean' }"
-                        >
-                            {{ text }}
-                            <input
-                                v-if="typeof defaults[k] === 'boolean'"
-                                type="checkbox"
-                                v-model="form[k]"
-                            />
-                            <select v-else-if="k === 'bank_id'" v-model="form.bank_id" @change="pickBank">
-                                <option :value="null">Ručni unos</option>
-                                <option v-for="b in banks" :key="b.id" :value="b.id">{{ b.name }}</option>
-                            </select>
-                            <select v-else-if="options[k]" v-model="form[k]">
-                                <option v-if="k === 'gender'" :value="null">—</option>
-                                <option v-for="(label, id) in options[k]" :key="id" :value="id">
-                                    {{ label }}
-                                </option>
-                            </select>
-                            <input
-                                v-else-if="k === 'logo'"
-                                type="file"
-                                accept="image/*"
-                                @change="form.logo = $event.target.files[0]"
-                            />
-                            <textarea
-                                v-else-if="k.includes('note') || k.includes('description')"
-                                rows="3"
-                                v-model="form[k]"
-                            />
-                            <div v-else>
+            <BusinessForm
+                v-if="company || (contacts && editing)"
+                :form="form"
+                :fields="fields"
+                :company="company"
+                :options="options"
+                :loading="loading"
+                @lookup="lookup"
+                @save="save"
+                @reset="edit(rows[0])"
+                @close="editing = false"
+            />
+            <ClientBook v-show="!editing" v-if="contacts" :rows="rows" @edit="edit" @remove="remove" />
+            <template v-if="!company && !contacts">
+                <section v-if="needsCompany">
+                    <a href="/admin/company-info">Prvo unesi podatke firme →</a>
+                </section>
+                <section v-else-if="editing" class="stack">
+                    <div v-if="!single" class="row">
+                        <h2>{{ form.id ? 'Izmena' : 'Novi unos' }}</h2>
+                        <button @click="editing = false">Zatvori</button>
+                    </div>
+                    <form class="stack" @submit.prevent="save">
+                        <div class="fields">
+                            <label
+                                v-for="(text, k) in fields"
+                                :key="k"
+                                :class="{ check: typeof defaults[k] === 'boolean' }"
+                            >
+                                {{ text }}
                                 <input
-                                    :type="inputType(k)"
-                                    step="any"
+                                    v-if="typeof defaults[k] === 'boolean'"
+                                    type="checkbox"
                                     v-model="form[k]"
-                                    :placeholder="
-                                        k === 'api_key' && webhook ? 'Ostavi prazno da zadržiš ključ' : ''
-                                    "
                                 />
-                                <button
-                                    type="button"
-                                    v-if="['tax_id', 'company_tax_id'].includes(k)"
-                                    @click="lookup"
-                                >
-                                    Popuni po PIB-u
-                                </button>
-                            </div>
-                        </label>
+                                <select v-else-if="k === 'bank_id'" v-model="form.bank_id" @change="pickBank">
+                                    <option :value="null">Ručni unos</option>
+                                    <option v-for="b in banks" :key="b.id" :value="b.id">{{ b.name }}</option>
+                                </select>
+                                <select v-else-if="options[k]" v-model="form[k]">
+                                    <option v-if="k === 'gender'" :value="null">—</option>
+                                    <option v-for="(label, id) in options[k]" :key="id" :value="id">
+                                        {{ label }}
+                                    </option>
+                                </select>
+                                <textarea
+                                    v-else-if="k.includes('note') || k.includes('description')"
+                                    rows="3"
+                                    v-model="form[k]"
+                                />
+                                <div v-else>
+                                    <input
+                                        :type="inputType(k)"
+                                        step="any"
+                                        v-model="form[k]"
+                                        :placeholder="
+                                            k === 'api_key' && webhook ? 'Ostavi prazno da zadržiš ključ' : ''
+                                        "
+                                    />
+                                </div>
+                            </label>
+                        </div>
+                        <div role="alert" v-if="form.hasErrors">
+                            {{ Object.values(form.errors).join(' ') }}
+                        </div>
+                        <div class="actions">
+                            <button class="primary" :disabled="form.processing">Sačuvaj</button>
+                        </div>
+                    </form>
+                    <div class="wrap" v-if="webhook">
+                        Webhook · {{ webhook }}
+                        <button @click="router.post(path + '/connect')">Aktiviraj obaveštenja</button>
                     </div>
-                    <div role="alert" v-if="form.hasErrors">{{ Object.values(form.errors).join(' ') }}</div>
-                    <div class="actions">
-                        <button class="primary" :disabled="form.processing">Sačuvaj</button>
+                </section>
+                <section class="stack" v-if="!single && !needsCompany">
+                    <div class="row">
+                        <input
+                            type="search"
+                            v-model="q"
+                            @input="page = 1"
+                            aria-label="Pretraga"
+                            placeholder="Pretraži zapise…"
+                        /><small>{{ filtered.length }} rezultata</small>
                     </div>
-                </form>
-                <div class="wrap" v-if="webhook">
-                    Webhook · {{ webhook }}
-                    <button @click="router.post(path + '/connect')">Aktiviraj obaveštenja</button>
-                </div>
-            </section>
-            <section class="stack" v-if="!single && !needsCompany">
-                <div class="row">
-                    <input
-                        type="search"
-                        v-model="q"
-                        @input="page = 1"
-                        aria-label="Pretraga"
-                        placeholder="Pretraži zapise…"
-                    /><select v-if="area === 'clients'" v-model="domestic" @change="page = 1">
-                        <option value="">Svi klijenti</option>
-                        <option value="1">Domaći</option>
-                        <option value="0">Strani</option></select
-                    ><small>{{ filtered.length }} rezultata</small>
-                </div>
-                <div class="data-grid" v-if="filtered.length">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th v-for="k in cols" :key="k">{{ fields[k] }}</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="row in filtered.slice((page - 1) * 25, page * 25)" :key="row.id">
-                                <td v-for="k in cols" :key="k">
-                                    {{ options[k]?.[row[k]] ?? row[k] ?? '—' }}
-                                    {{ k === 'amount' ? row.currency || 'RSD' : '' }}
-                                    <div class="muted" v-if="k === 'company_name' && row.last_invoice">
-                                        Poslednja faktura · {{ row.last_invoice }}
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="actions">
-                                        <template v-if="area === 'clients'"
-                                            ><a :href="'/workspace/invoices/new?client=' + row.id"
-                                                >+ Faktura</a
-                                            ><button
-                                                v-if="row.tax_id"
-                                                @click="router.post(path + '/' + row.id + '/verify')"
+                    <div class="data-grid" v-if="filtered.length">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th v-for="k in cols" :key="k">{{ fields[k] }}</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="row in filtered.slice((page - 1) * 25, page * 25)" :key="row.id">
+                                    <td v-for="k in cols" :key="k">
+                                        {{ options[k]?.[row[k]] ?? row[k] ?? '—' }}
+                                        {{ k === 'amount' ? row.currency || 'RSD' : '' }}
+                                        <div class="muted" v-if="k === 'company_name' && row.last_invoice">
+                                            Poslednja faktura · {{ row.last_invoice }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="actions">
+                                            <a
+                                                v-if="row.invoice_id"
+                                                :href="'/workspace/invoices/' + row.invoice_id"
+                                                >Faktura ↗</a
                                             >
-                                                SEF {{ row.verification }}
-                                            </button></template
-                                        >
-                                        <a
-                                            v-if="row.invoice_id"
-                                            :href="'/workspace/invoices/' + row.invoice_id"
-                                            >Faktura ↗</a
-                                        >
-                                        <template v-else
-                                            ><button @click="edit(row)">Izmeni</button
-                                            ><button @click="remove(row)">Obriši</button></template
-                                        >
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="empty" v-else>{{ q ? 'Nema rezultata pretrage.' : 'Još nema zapisa.' }}</div>
-                <div class="actions" v-if="filtered.length > 25">
-                    <button :disabled="page === 1" @click="page--">←</button>{{ page }} /
-                    {{ Math.ceil(filtered.length / 25)
-                    }}<button :disabled="page * 25 >= filtered.length" @click="page++">→</button>
-                </div>
-            </section>
+                                            <template v-else
+                                                ><button @click="edit(row)">Izmeni</button
+                                                ><button @click="remove(row)">Obriši</button></template
+                                            >
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="empty" v-else>{{ q ? 'Nema rezultata pretrage.' : 'Još nema zapisa.' }}</div>
+                    <div class="actions" v-if="filtered.length > 25">
+                        <button :disabled="page === 1" @click="page--">←</button>{{ page }} /
+                        {{ Math.ceil(filtered.length / 25)
+                        }}<button :disabled="page * 25 >= filtered.length" @click="page++">→</button>
+                    </div>
+                </section>
+            </template>
         </div></Workspace
     >
 </template>

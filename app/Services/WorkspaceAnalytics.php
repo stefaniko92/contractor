@@ -54,15 +54,17 @@ class WorkspaceAnalytics
 
         $invoices = Invoice::query()
             ->with('client:id,company_name')
+            ->withSum(['incomes as received' => fn ($query) => $query->where('user_id', auth()->id())], 'amount')
             ->where('user_id', auth()->id())
             ->whereIn('invoice_document_type', ['faktura', 'knjizno_odobrenje'])->countsTowardsPausalIncome()
             ->whereBetween('issue_date', [$period['start'], $period['end']])
             ->orderBy('issue_date')
             ->get();
 
-        $paidInvoices = $invoices->whereIn('status', ['charged', 'paid']);
+        $paidInvoices = $invoices->filter(fn (Invoice $invoice) => in_array($invoice->status, ['charged', 'paid']) || $invoice->received);
+        $remaining = fn (Invoice $invoice) => $invoice->amount - $invoice->received;
         $outstandingInvoices = $invoices->whereIn('status', ['issued', 'sent', 'uncharged', 'unpaid']);
-        $overdueInvoices = $outstandingInvoices->filter(fn (Invoice $invoice): bool => $invoice->due_date?->isPast() ?? false);
+        $overdueInvoices = $outstandingInvoices->filter(fn (Invoice $invoice): bool => $invoice->due_date?->lt(today()) ?? false);
         $currencyTotals = $this->currencyTotals($invoices);
 
         $clients = $invoices
@@ -90,13 +92,13 @@ class WorkspaceAnalytics
         $pausal8m = app(PausalIncomeAnalytics::class)->forDate(auth()->id(), now());
 
         return [
-            'period' => $period,
+            'period' => $period, 'from' => $period['start']->toDateString(), 'to' => $period['end']->toDateString(),
             'invoiced' => $this->formatCurrencyTotals($currencyTotals),
-            'paid' => $this->formatCurrencyTotals($this->currencyTotals($paidInvoices)),
-            'outstanding' => $this->formatCurrencyTotals($this->currencyTotals($outstandingInvoices)),
+            'paid' => $this->formatCurrencyTotals($this->currencyTotals($paidInvoices, fn (Invoice $invoice) => in_array($invoice->status, ['charged', 'paid']) ? $invoice->amount : $invoice->received)),
+            'outstanding' => $this->formatCurrencyTotals($this->currencyTotals($outstandingInvoices, $remaining)),
             'invoice_count' => $invoices->count(),
             'overdue_count' => $overdueInvoices->count(),
-            'overdue' => $this->formatCurrencyTotals($this->currencyTotals($overdueInvoices)),
+            'overdue' => $this->formatCurrencyTotals($this->currencyTotals($overdueInvoices, $remaining)),
             'currencies' => $currencyTotals->sortByDesc('amount')->values(),
             'clients' => $clients,
             'pausal_6m' => [
@@ -116,13 +118,13 @@ class WorkspaceAnalytics
      * @param  Collection<int, Invoice>  $invoices
      * @return Collection<int, array{currency: string, amount: float, invoices: int}>
      */
-    private function currencyTotals(Collection $invoices): Collection
+    private function currencyTotals(Collection $invoices, ?callable $amount = null): Collection
     {
         return $invoices
             ->groupBy('currency')
             ->map(fn (Collection $currencyInvoices, string $currency): array => [
                 'currency' => $currency,
-                'amount' => (float) $currencyInvoices->sum('amount'),
+                'amount' => (float) $currencyInvoices->sum($amount ?? 'amount'),
                 'invoices' => $currencyInvoices->count(),
             ])
             ->values();
@@ -139,7 +141,7 @@ class WorkspaceAnalytics
 
         return $totals
             ->sortByDesc('amount')
-            ->map(fn (array $total): string => number_format($total['amount'], 0, ',', '.').' '.$total['currency'])
+            ->map(fn (array $total): string => number_format($total['amount'], round($total['amount'], 2) == round($total['amount']) ? 0 : 2, ',', '.').' '.$total['currency'])
             ->implode(' · ');
     }
 }

@@ -89,6 +89,9 @@ class VueInvoiceTest extends TestCase
         $page = $this->get(route('vue.invoices', ['month' => today()->format('Y-m')]))->assertOk()->viewData('page');
         $this->assertEquals(125, $page['props']['totals'][0]['collected']);
         $this->postJson($url.'/payments', $payment)->assertJsonValidationErrors('amount');
+        $report = $this->get('/admin/analytics')->assertOk()->viewData('page')['props']['report'];
+        $this->assertSame('125 RSD', $report['paid']);
+        $this->assertSame('175 RSD', $report['outstanding']);
         $payment['paid'] = 12500;
         $payment['amount'] = 176;
         $this->postJson($url.'/payments', $payment)->assertJsonValidationErrors('amount');

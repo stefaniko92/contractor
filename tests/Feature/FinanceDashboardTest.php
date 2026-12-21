@@ -89,11 +89,22 @@ class FinanceDashboardTest extends TestCase
         $this->assertSame(1, auth()->user()->clients()->count());
     }
 
+    public function test_analytics_preserves_decimals_and_excludes_invoices_due_today_from_overdue_amount(): void
+    {
+        $this->invoice(auth()->user(), 'TODAY', 'issued', 12.50)->updateQuietly(['due_date' => today()]);
+        $this->invoice(auth()->user(), 'LATE', 'issued', 20.05);
+        $report = $this->get('/admin/analytics')->assertOk()->viewData('page')['props']['report'];
+        $this->assertSame('32,55 RSD', $report['outstanding']);
+        $this->assertSame('20,05 RSD', $report['overdue']);
+        $this->assertSame(1, $report['overdue_count']);
+    }
+
     public function test_calendar_and_dashboard_use_the_same_unpaid_obligations(): void
     {
-        $tax = TaxObligation::create(['user_id' => auth()->id(), 'year' => 2026, 'month' => 8, 'type' => 'pio', 'description' => 'Avgust PIO', 'amount' => 1234.56, 'status' => 'pending']);
+        $tax = TaxObligation::create(['user_id' => auth()->id(), 'year' => 2026, 'month' => 8, 'type' => 'pio', 'description' => 'Avgust PIO', 'due_date' => '2026-08-15', 'amount' => 1234.56, 'status' => 'pending']);
         $this->assertEquals(1234.56, $this->get('/admin')->viewData('page')['props']['tax']['due']['RSD']);
-        $this->get('/admin/tax-obligations')->assertSee('Avgust PIO');
+        $calendar = $this->get('/admin/tax-obligations')->assertSee('Avgust PIO')->viewData('page');
+        $this->assertSame('2026-08-15', $calendar['props']['taxes'][0]['due_date']);
         $this->post('/admin/tax-obligations/'.$tax->id, ['paid' => true])->assertSessionHasNoErrors();
         $this->assertSame(1, $this->get('/admin')->viewData('page')['props']['tax']['paid']);
     }

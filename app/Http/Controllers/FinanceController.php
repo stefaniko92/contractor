@@ -20,8 +20,9 @@ class FinanceController extends Controller
         $year = $request->integer('year', today()->year);
         $user = $request->user();
 
-        return Inertia::render('Finance', ['year' => $year,
-            'taxes' => TaxObligation::where('user_id', $user->id)->where('year', $year)->orderBy('due_date')->get(),
+        return Inertia::render('Finance', ['year' => $year, 'today' => today()->toDateString(),
+            'taxes' => TaxObligation::where('user_id', $user->id)->where('year', $year)->orderBy('due_date')->get()
+                ->map(fn (TaxObligation $tax) => [...$tax->only(['id', 'type', 'month', 'amount', 'status', 'description', 'payment_recipient_account', 'payment_code', 'payment_model', 'payment_reference']), 'due_date' => $tax->due_date?->toDateString(), 'paid_at' => $tax->paid_at?->toDateString()]),
             'files' => TaxResolution::where('user_id', $user->id)->where('year', $year)->latest()->get(['id', 'type', 'file_name', 'status'])]);
     }
 
@@ -43,7 +44,7 @@ class FinanceController extends Controller
         $request->validate(['date' => 'nullable|date_format:Y-m-d']);
         $date = $request->date('date') ?? today();
 
-        return Inertia::render('Finance', ['report' => app(WorkspaceAnalytics::class)->getAnalytics(WorkspaceAnalytics::periodBounds($request->string('period')->toString(), $request->string('dateFrom')->toString(), $request->string('dateTo')->toString())), 'date' => $date->toDateString(), 'projection' => [...$analytics->forDate($request->user()->id, $date), 'period_start' => $date->copy()->subDays(364)->toDateString()], ...$finance->income($request->user())]);
+        return Inertia::render('Finance', ['today' => today()->toDateString(), 'report' => app(WorkspaceAnalytics::class)->getAnalytics(WorkspaceAnalytics::periodBounds($request->string('period')->toString(), $request->string('dateFrom')->toString(), $request->string('dateTo')->toString())), 'date' => $date->toDateString(), 'projection' => [...$analytics->forDate($request->user()->id, $date), 'period_start' => $date->copy()->subDays(364)->toDateString()], ...$finance->income($request->user())]);
     }
 
     public function rates(ExchangeRateService $service)
