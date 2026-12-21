@@ -28,6 +28,15 @@ class FinanceDashboardTest extends TestCase
         $this->actingAs(User::factory()->create(['onboarding_seen_at' => now()]));
     }
 
+    public function test_regular_user_can_open_dashboard_outside_local_environment_but_not_admin_operations(): void
+    {
+        config(['app.env' => 'staging']);
+        $this->withoutVite();
+
+        $this->get('/admin')->assertOk();
+        $this->get('/admin/operations-overview')->assertForbidden();
+    }
+
     public function test_summary_is_scoped_and_separates_currencies_drafts_and_tax_periods(): void
     {
         $user = auth()->user();
