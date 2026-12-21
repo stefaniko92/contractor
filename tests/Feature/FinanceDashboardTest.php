@@ -54,6 +54,37 @@ class FinanceDashboardTest extends TestCase
             ->set('activeTab', 'drafts')->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$late, $other]);
     }
 
+    public function test_vue_dashboard_shows_only_own_totals_tasks_and_navigation(): void
+    {
+        $this->withoutVite();
+        $user = auth()->user();
+        $invoice = $this->invoice($user, 'DOM', 'issued', 123.45);
+        $this->invoice($user, 'EUR', 'charged', 75, 'EUR');
+        $this->invoice($user, 'DRAFT', 'in_preparation', 80);
+        $this->invoice(User::factory()->create(), 'PRIVATE', 'issued', 999);
+        TaxObligation::create(['user_id' => $user->id, 'year' => 2026, 'month' => 8, 'type' => 'pio', 'description' => 'PIO', 'amount' => 1200, 'status' => 'pending']);
+        $page = $this->get('/admin')->assertOk()->assertDontSee('PRIVATE')->assertDontSee('operations-overview')->viewData('page');
+        $this->assertSame('Dashboard', $page['component']);
+        $props = json_decode(json_encode($page['props']), true);
+        $this->assertSame(12345, $props['monthly'][7]);
+        $this->assertEquals(75, $props['billed']['EUR']);
+        $this->assertEquals(123.45, $props['outstanding']['RSD']);
+        $this->assertEquals(1200, $props['tax']['due']['RSD']);
+        $this->assertSame(1, $props['drafts']);
+        $this->assertSame(1, $props['late']);
+        $this->assertContains('/workspace/invoices/'.$invoice->id, array_column($props['recent'], 'url'));
+        $this->assertContains('/workspace/invoices', collect($props['navigation'])->pluck('links')->flatten(1)->pluck('href')->all());
+    }
+
+    public function test_clients_share_the_workspace_navigation_and_guests_cannot_open_the_dashboard(): void
+    {
+        $this->withoutVite();
+        $response = $this->get('/admin/clients')->assertOk()->assertSee('panel-navigation')->assertDontSee('operations-overview');
+        $this->get('/admin/classic')->assertOk()->assertSee('Promet');
+        auth()->logout();
+        $this->get('/admin')->assertRedirect('/admin/login');
+    }
+
     public function test_inline_client_creation_preserves_invoice_and_rejects_duplicates(): void
     {
         $page = Livewire::test(CreateInvoicePage::class)

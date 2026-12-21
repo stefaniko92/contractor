@@ -31,7 +31,7 @@ class InvoiceWorkspace
             })->filter(fn ($link) => filled($link['href']))->values(),
         ])->values();
 
-        return ['company' => $user->userCompany?->company_name ?: $user->name, 'navigation' => $groups];
+        return ['viewerId' => $user->id, 'company' => $user->userCompany?->company_name ?: $user->name, 'navigation' => $groups];
     }
 
     public function invoices(User $user): Builder

@@ -98,6 +98,10 @@ class AdminPanelProvider extends PanelProvider
                     ->icon('heroicon-o-credit-card'),
                 'logout' => fn (Action $action) => $action->label('Odjavi se'),
             ])
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_START,
+                fn () => view('filament.components.workspace-navigation'),
+            )
             ->sidebarWidth('15rem')
             ->maxContentWidth('full')
             ->sidebarCollapsibleOnDesktop()

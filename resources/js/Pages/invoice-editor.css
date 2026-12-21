@@ -7,7 +7,7 @@
         sans-serif;
     color: #202136;
     background: #f7f8fb;
-    --accent: #6441de;
+    --accent: #5249b8;
     --line: #e1e3ec;
     --muted: #676c81;
     font-variant-numeric: tabular-nums;
@@ -29,54 +29,9 @@ a:hover,
 summary:hover {
     color: var(--accent);
 }
-.workspace {
-    display: grid;
-    grid-template-columns: 205px minmax(0, 1fr);
-}
-nav {
-    height: 100vh;
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    background: white;
-    border-right: 1px solid var(--line);
-    padding: 25px 14px;
-}
-nav a {
-    padding: 10px 14px;
-    border-radius: 7px;
-    font-weight: 550;
-}
-nav .active,
-nav a:hover,
 .tabs [aria-pressed='true'] {
     color: var(--accent);
     background: #f0edff;
-}
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 20px;
-    letter-spacing: -0.6px;
-    color: #1b1b2b;
-    margin-bottom: 30px;
-}
-.brand i {
-    width: 30px;
-    line-height: 30px;
-    border-radius: 8px;
-    color: white;
-    background: var(--accent);
-    text-align: center;
-}
-nav small {
-    margin-top: auto;
-    border-top: 1px solid var(--line);
-    padding: 18px 12px;
-    overflow-wrap: anywhere;
 }
 main {
     width: 100%;
@@ -367,12 +322,6 @@ iframe {
     .numbers {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .workspace {
-        grid-template-columns: 178px minmax(0, 1fr);
-    }
-    nav {
-        padding: 18px 8px;
-    }
 }
 @media (max-width: 1120px) {
     .split {
@@ -388,24 +337,6 @@ iframe {
     }
 }
 @media (max-width: 850px) {
-    .workspace {
-        display: block;
-    }
-    nav {
-        position: static;
-        flex-direction: row;
-        height: auto;
-        overflow: auto;
-        white-space: nowrap;
-        align-items: center;
-        padding: 8px;
-    }
-    nav small {
-        display: none;
-    }
-    .brand {
-        margin: 0;
-    }
     main {
         padding: 16px;
     }
@@ -453,66 +384,6 @@ iframe {
     }
 }
 
-/* Navigation */
-.mobilebar {
-    display: none;
-}
-.workspace {
-    grid-template-columns: 232px minmax(0, 1fr);
-}
-nav {
-    overflow: auto;
-    padding: 18px 12px;
-    z-index: 3;
-}
-.brandbar {
-    flex-wrap: nowrap;
-    margin-bottom: 14px;
-}
-.brand {
-    margin: 0;
-    padding: 5px 8px;
-}
-.fold {
-    border: 0;
-    font-size: 21px;
-    padding: 3px 9px;
-    color: var(--muted);
-}
-.sections a {
-    display: block;
-    font-size: 13px;
-    padding: 9px 12px;
-    margin-bottom: 2px;
-}
-.group {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    padding: 10px 10px 6px;
-    margin-top: 12px;
-    border: none;
-    color: var(--muted);
-    font-size: 11px;
-    letter-spacing: 0.065em;
-    text-transform: uppercase;
-    white-space: normal;
-    text-align: left;
-}
-nav small {
-    font-weight: 600;
-}
-.workspace main {
-    margin: 0 auto;
-}
-@media (min-width: 851px) {
-    .workspace.compact {
-        grid-template-columns: 56px minmax(0, 1fr);
-    }
-    .compact nav :is(.brand, .sections, small) {
-        display: none;
-    }
-}
 /* Editor */
 .term {
     display: flex;
@@ -728,9 +599,6 @@ a.entry:hover {
     margin-top: 5px;
 }
 @media (max-width: 1230px) {
-    .workspace {
-        grid-template-columns: 194px minmax(0, 1fr);
-    }
     .entry {
         grid-template-columns: minmax(124px, 1fr) 105px 105px 110px minmax(116px, 1fr);
         gap: 6px;
@@ -776,41 +644,6 @@ a.entry:hover {
     }
 }
 @media (max-width: 850px) {
-    .mobilebar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-weight: 700;
-        padding: 9px 16px;
-        background: white;
-        border-bottom: 1px solid var(--line);
-        position: sticky;
-        top: 0;
-        z-index: 4;
-    }
-    .mobilebar a {
-        color: var(--accent);
-    }
-    .workspace nav {
-        display: none;
-    }
-    .workspace nav.open {
-        display: flex;
-        position: fixed;
-        inset: 57px 0 auto;
-        height: auto;
-        max-height: calc(100dvh - 57px);
-        align-items: stretch;
-        flex-direction: column;
-        box-shadow: 0 14px 32px #17143520;
-        white-space: normal;
-    }
-    .brandbar {
-        display: none;
-    }
-    nav small {
-        display: block;
-    }
     .register .search input {
         flex: 1 0 100%;
     }

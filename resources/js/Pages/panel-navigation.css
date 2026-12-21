@@ -1,0 +1,90 @@
+/* Leave Filament's native menu intact if the workspace cannot mount. */
+.fi-body:has(#panel-navigation[data-v-app]) {
+    --panel-offset: 228px;
+}
+.fi-body:has(#panel-navigation .ws-narrow) {
+    --panel-offset: 66px;
+}
+.fi-body:has(#panel-navigation .ws-horizontal) {
+    --panel-offset: 0px;
+}
+.fi-body:has(#panel-navigation[data-v-app]) .fi-main-sidebar,
+.fi-body:has(#panel-navigation[data-v-app]) .fi-sidebar-close-overlay,
+.fi-topbar:has(#panel-navigation[data-v-app])
+    > :is(.fi-topbar-start, .fi-topbar-open-sidebar-btn, .fi-topbar-close-sidebar-btn) {
+    display: none !important;
+}
+.fi-body:has(#panel-navigation[data-v-app]) .fi-layout {
+    padding-inline-start: var(--panel-offset);
+}
+.fi-body:has(#panel-navigation[data-v-app]) .fi-main-ctn {
+    min-width: 0;
+    width: 100%;
+}
+.fi-topbar-ctn:has(#panel-navigation[data-v-app]) {
+    overflow: visible;
+}
+.fi-topbar:has(#panel-navigation[data-v-app]) {
+    padding-inline-start: 0;
+    box-shadow: 0 1px 0 #e4e6ef;
+}
+#panel-navigation[data-v-app] {
+    flex: 1;
+    min-width: 0;
+}
+#panel-navigation .workspace {
+    min-height: 0;
+    background: transparent;
+    --gutter: 24px;
+}
+#panel-navigation .ws-top {
+    border: none;
+}
+#panel-navigation button {
+    cursor: pointer;
+    white-space: nowrap;
+}
+#panel-navigation .ws-rail button:hover,
+#panel-navigation .ws-top button:hover,
+#panel-navigation .ws-sub .active {
+    background: var(--tint);
+    color: var(--accent);
+}
+.dark #panel-navigation .workspace {
+    --accent: #ada6fa;
+    --muted: #b3b5cf;
+    --tint: #363458;
+    --line: #343447;
+    color: #eeeefa;
+}
+.dark #panel-navigation :is(.ws-rail, .ws-top, .ws-pop) {
+    background: #181821;
+}
+.dark #panel-navigation :is(.ws-brand, .ws-link, .ws-link svg, .ws-breadcrumb strong, .ws-pop a, .ws-mode) {
+    color: #dedff2;
+}
+.dark #panel-navigation .ws-link.active,
+.dark #panel-navigation .ws-link.active svg {
+    background: var(--tint);
+}
+.dark #panel-navigation .ws-rail a:hover,
+.dark #panel-navigation .ws-pop a:hover {
+    background: #302e47;
+}
+@media (max-width: 980px) {
+    .fi-body:has(#panel-navigation[data-v-app]) .fi-layout {
+        padding-inline-start: 0;
+    }
+    #panel-navigation .workspace {
+        --gutter: 14px;
+    }
+}
+@media (max-width: 1250px) {
+    #panel-navigation .ws-horizontal .ws-top .ws-brand span,
+    #panel-navigation .ws-horizontal .ws-links button svg {
+        display: none;
+    }
+    #panel-navigation .ws-horizontal .ws-links {
+        flex-wrap: wrap;
+    }
+}

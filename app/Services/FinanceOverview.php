@@ -43,11 +43,11 @@ class FinanceOverview
         ];
     }
 
-    public function forUser(User $user): array
+    public function forUser(User $user, bool $invoicesOnly = false): array
     {
         $today = now();
         $year = $today->year;
-        $invoices = $user->invoices()->whereIn('invoice_document_type', ['faktura', 'knjizno_odobrenje']);
+        $invoices = $user->invoices()->whereIn('invoice_document_type', $invoicesOnly ? ['faktura'] : ['faktura', 'knjizno_odobrenje']);
         $open = (clone $invoices)->whereIn('status', ['issued', 'sent', 'uncharged', 'unpaid']);
         $taxes = TaxObligation::query()->where('user_id', $user->id)
             ->where('year', $year)->where('month', $today->month)->get();

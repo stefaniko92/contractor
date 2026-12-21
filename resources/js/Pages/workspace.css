@@ -1,0 +1,411 @@
+.workspace {
+    --accent: #5249b8;
+    --tint: #eeecff;
+    --line: #e4e6ef;
+    --muted: #686d84;
+    --ink: #20213a;
+    font-family:
+        'Inter Variable',
+        -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        sans-serif;
+    color: var(--ink);
+    background: #f7f8fc;
+}
+.workspace {
+    --rail: 228px;
+    --gutter: clamp(22px, 2.65vw, 50px);
+    --bar: 64px;
+    padding-left: var(--rail);
+    min-height: 100dvh;
+}
+.workspace svg {
+    flex-shrink: 0;
+}
+.workspace main {
+    padding: 25px var(--gutter) 38px;
+    max-width: 1470px;
+}
+.workspace h1 {
+    font-size: 29px;
+    font-weight: 660;
+    line-height: 1.26;
+    letter-spacing: -1.1px;
+    margin: 0;
+}
+.workspace h2 {
+    font-weight: 630;
+}
+.ws-top,
+.ws-rail {
+    background: #fff;
+    font-size: 13px;
+}
+.ws-top button,
+.ws-rail button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 0;
+    background: none;
+}
+.ws-rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    scrollbar-width: thin;
+    z-index: 6;
+    border-right: 1px solid var(--line);
+    padding: 0 12px 18px;
+}
+.ws-brandrow {
+    min-height: var(--bar);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding: 0 11px;
+}
+.ws-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #201e36;
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -1px;
+}
+.ws-brand i {
+    display: grid;
+    place-items: center;
+    width: 31px;
+    height: 31px;
+    border-radius: 7px;
+    background: var(--accent);
+}
+.ws-brand i:before {
+    content: '';
+    width: 6px;
+    height: 17px;
+    transform: skew(-17deg);
+    background: white;
+    box-shadow: 9px 0 white;
+    margin-right: 8px;
+}
+.ws-rail .ws-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 10px 12px;
+    margin: 1px 0;
+    color: #424659;
+    text-align: left;
+    font-weight: 490;
+    border-radius: 8px;
+    line-height: 20px;
+    white-space: nowrap;
+}
+.ws-link > svg:first-child {
+    color: #656a80;
+}
+.ws-link > svg:last-child {
+    margin-left: auto;
+}
+.ws-link[aria-expanded='true'] > svg:last-child {
+    transform: rotate(180deg);
+}
+.ws-rail .ws-link.active,
+.ws-rail .ws-link.active svg {
+    background: var(--tint);
+    color: #44389e;
+    font-weight: 620;
+}
+.ws-sub {
+    display: grid;
+    margin: 2px 0 8px 21px;
+    padding-left: 7px;
+    border-left: 1px solid var(--line);
+}
+.ws-sub a {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    border-radius: 6px;
+}
+.ws-rail a:not(.ws-brand):hover,
+.ws-top .ws-pop a:hover {
+    background: #f3f2fc;
+    color: var(--accent);
+}
+.ws-caption {
+    margin: 23px 12px 8px;
+    color: #777d92;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.35px;
+    font-weight: 650;
+}
+.ws-utilities {
+    margin-top: auto;
+    padding-top: 36px;
+}
+.ws-utilities:before {
+    content: '';
+    display: block;
+    border-top: 1px solid var(--line);
+    margin: 0 10px 12px;
+}
+.ws-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: var(--bar);
+    padding: 0 var(--gutter);
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    z-index: 5;
+}
+.ws-top .ws-brand,
+.ws-rail .ws-dismiss,
+.ws-top .ws-mobilebtn,
+.ws-shade {
+    display: none;
+}
+.ws-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    min-width: 0;
+    white-space: nowrap;
+}
+.ws-breadcrumb button {
+    padding: 7px;
+    margin-left: -7px;
+}
+.ws-breadcrumb span {
+    color: #bbbfd0;
+}
+.ws-breadcrumb strong {
+    color: #4c5067;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ws-top .ws-mode {
+    margin-left: auto;
+    color: #5c6075;
+    border: 1px solid var(--line);
+    font-size: 12px;
+    padding: 7px 10px;
+}
+.ws-profile,
+.ws-links > div {
+    position: relative;
+}
+.ws-profile > button {
+    padding: 3px;
+    gap: 11px;
+    color: #45495e;
+}
+.ws-profile > button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: min(19vw, 240px);
+}
+.ws-profile b {
+    font-size: 12px;
+    font-weight: 670;
+    width: 33px;
+    height: 33px;
+    display: grid;
+    place-items: center;
+    background: var(--tint);
+    color: #443a9b;
+    border-radius: 50%;
+}
+.ws-pop {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    border-radius: 11px;
+    box-shadow: 0 8px 32px #22243f18;
+    padding: 7px;
+    min-width: 214px;
+    background: #fff;
+    border: 1px solid var(--line);
+    display: grid;
+}
+.ws-pop a,
+.ws-pop strong,
+.ws-pop form button {
+    display: flex;
+    padding: 10px 11px;
+    align-items: center;
+    border-radius: 7px;
+    color: #35384c;
+    overflow-wrap: anywhere;
+}
+.ws-pop form {
+    margin: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+}
+.ws-pop form button {
+    width: 100%;
+}
+.ws-narrow {
+    --rail: 66px;
+}
+.ws-horizontal {
+    padding-left: 0;
+}
+.ws-horizontal .ws-top .ws-brand {
+    display: inline-flex;
+    margin-right: 16px;
+}
+.ws-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ws-links button {
+    padding: 9px 7px;
+}
+.ws-links .active {
+    color: var(--accent);
+    font-weight: 600;
+}
+.ws-links .ws-pop {
+    left: 0;
+    right: auto;
+}
+@media (min-width: 981px) {
+    .ws-horizontal .ws-rail {
+        display: none;
+    }
+    .ws-narrow .ws-rail {
+        padding-inline: 11px;
+    }
+    .ws-narrow .ws-rail:is(:hover, :focus-within) {
+        width: 228px;
+        box-shadow: 12px 0 24px #19153310;
+    }
+    .ws-narrow .ws-rail:not(:hover, :focus-within) :is(span, .ws-sub, .ws-link svg:last-child) {
+        display: none;
+    }
+    .ws-narrow .ws-rail:not(:hover, :focus-within) .ws-caption {
+        font-size: 0;
+        border-top: 1px solid var(--line);
+        margin: 14px 5px;
+    }
+    .ws-narrow .ws-rail:not(:hover, :focus-within) .ws-brandrow {
+        padding-left: 6px;
+    }
+}
+@media (max-width: 1400px) {
+    .ws-horizontal .ws-profile > button span {
+        display: none;
+    }
+    .ws-horizontal .ws-links {
+        gap: 1px;
+    }
+    .ws-horizontal .ws-top {
+        gap: 8px;
+    }
+}
+@media (max-width: 1190px) {
+    .ws-horizontal .ws-top .ws-brand span,
+    .ws-horizontal .ws-links button svg {
+        display: none;
+    }
+    .ws-horizontal .ws-top .ws-brand {
+        margin-right: 3px;
+    }
+    .ws-horizontal .ws-links button {
+        font-size: 12px;
+    }
+    .ws-horizontal .ws-links > div:nth-last-child(-n + 2) .ws-pop {
+        right: 0;
+        left: auto;
+    }
+}
+@media (max-width: 980px) {
+    .workspace {
+        padding: 0;
+        --bar: 58px;
+        --gutter: 20px;
+    }
+    .ws-top .ws-mode,
+    .ws-links,
+    .ws-breadcrumb,
+    .ws-rail {
+        display: none;
+    }
+    .ws-top .ws-mobilebtn,
+    .ws-rail .ws-dismiss,
+    .ws-top .ws-brand,
+    .ws-mobile .ws-rail {
+        display: flex;
+    }
+    .ws-top .ws-mobilebtn {
+        padding: 6px;
+        margin-left: -6px;
+    }
+    .ws-mobile .ws-rail {
+        width: min(285px, 86vw);
+        z-index: 12;
+    }
+    .ws-mobile .ws-shade {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 11;
+        background: #17193566;
+        border: none;
+        border-radius: 0;
+    }
+    .ws-top {
+        gap: 10px;
+    }
+    .ws-profile {
+        margin-left: auto;
+    }
+    .ws-profile > button span {
+        display: none;
+    }
+    .ws-brand {
+        font-size: 19px;
+        gap: 8px;
+    }
+    .ws-brand i {
+        width: 28px;
+        height: 28px;
+    }
+}
+@media (max-width: 600px) {
+    .workspace {
+        --gutter: 14px;
+    }
+    .workspace main {
+        padding-top: 19px;
+    }
+    .workspace h1 {
+        font-size: 24px;
+    }
+}
+.ws-top button,
+.ws-rail button {
+    border-radius: 7px;
+}
+.ws-top .ws-pop a.active,
+.ws-rail .ws-sub a.active {
+    color: var(--accent);
+    background: var(--tint);
+}

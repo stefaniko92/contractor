@@ -2,13 +2,27 @@
 
 namespace App\Filament\Pages;
 
+use App\Http\Controllers\WorkspaceDashboardController;
 use App\Services\FinanceOverview;
 use Filament\Actions\Action;
 use Filament\Pages\Dashboard as BaseDashboard;
+use Filament\Pages\PageConfiguration;
+use Filament\Panel;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Route;
+use Inertia\Middleware;
 
 class Dashboard extends BaseDashboard
 {
+    public static function routes(Panel $panel, ?PageConfiguration $configuration = null): void
+    {
+        // Keep the panel's authenticated entry point and the original Livewire guide.
+        Route::get('/', WorkspaceDashboardController::class)
+            ->middleware([...static::getRouteMiddleware($panel), Middleware::class])
+            ->name(static::getRelativeRouteName($panel));
+        Route::get('/classic', static::class)->middleware(static::getRouteMiddleware($panel))->name('classic');
+    }
+
     public function mount(): void
     {
         if (auth()->user()->onboarding_seen_at === null) {
