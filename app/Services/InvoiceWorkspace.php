@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Builder;
+
+class InvoiceWorkspace
+{
+    public function navigation(User $user): array
+    {
+        $panel = Filament::getPanel('admin');
+        Filament::setCurrentPanel($panel);
+        $groups = collect($panel->getNavigation())->map(fn ($group) => [
+            'label' => $group->getLabel(),
+            'links' => collect($group->getItems())->map(function ($item) {
+                $url = $item->getUrl();
+                $path = parse_url($url ?? '', PHP_URL_PATH);
+
+                return [
+                    'label' => $item->getLabel(),
+                    'href' => match ($path) {
+                        '/admin/invoices' => '/workspace/invoices',
+                        '/admin/create-invoice-page' => '/workspace/invoices/new',
+                        default => $url,
+                    },
+                ];
+            })->filter(fn ($link) => filled($link['href']))->values(),
+        ])->values();
+
+        return ['company' => $user->userCompany?->company_name ?: $user->name, 'navigation' => $groups];
+    }
+
+    public function invoices(User $user): Builder
+    {
+        return $user->invoices()->where('invoice_document_type', 'faktura')->getQuery();
+    }
+
+    public function row(Invoice $invoice): array
+    {
+        return [
+            ...$invoice->only(['id', 'invoice_number', 'status', 'currency', 'amount', 'is_storno']),
+            'client' => $invoice->client?->company_name,
+            'issue_date' => $invoice->issue_date?->toDateString(),
+            'due_date' => $invoice->due_date?->toDateString(),
+            'late' => in_array($invoice->status, ['issued', 'sent', 'uncharged', 'unpaid'], true) && $invoice->due_date?->lt(today()),
+        ];
+    }
+
+    public function revision(Invoice $invoice): string
+    {
+        return hash('sha256', serialize([$invoice->getAttributes(), $invoice->items->map->getAttributes()->all()]));
+    }
+
+    public function fields(Invoice $invoice, bool $copy): array
+    {
+        $fields = $invoice->only(['client_id', 'bank_account_id', 'currency', 'invoice_type', 'description', 'trading_place', 'order_reference', 'contract_reference', 'lot_reference']);
+        if (! $copy) {
+            $fields['invoice_number'] = $invoice->invoice_number;
+            foreach (['issue_date', 'delivery_date', 'due_date'] as $field) {
+                if ($invoice->$field) {
+                    $fields[$field] = $invoice->$field->toDateString();
+                }
+            }
+        }
+
+        $fields['invoice_items'] = $invoice->items->map(fn (InvoiceItem $item) => [
+            'description' => InvoiceItem::displayTitle($item->title, $item->description),
+            'quantity' => $item->quantity,
+            'unit_price' => $item->unit_price,
+            'unit' => $item->unit ?: 'kom',
+            'type' => $item->type ?: 'service',
+            'discount_type' => $item->discount_type ?: 'percent',
+            'discount_value' => $item->discount_value ?? 0,
+        ])->values();
+
+        return $fields;
+    }
+
+    public function canEdit(Invoice $invoice): bool
+    {
+        return $invoice->status === 'in_preparation' && ! $invoice->is_storno && ! $invoice->source_profaktura_id
+            && ! $invoice->efakturaInvoice && ! $invoice->incomes()->exists() && ! $invoice->advanceApplications()->exists();
+    }
+
+    public function canPay(Invoice $invoice): bool
+    {
+        return in_array($invoice->status, ['issued', 'sent', 'uncharged', 'unpaid'], true)
+            && ! $invoice->is_storno && $invoice->amount > 0 && ! $invoice->stornoInvoices()->exists()
+            && ! $invoice->creditNotes()->exists() && ! $invoice->advanceApplications()->exists();
+    }
+
+    public function details(Invoice $invoice): array
+    {
+        $payments = $invoice->incomes()->where('user_id', $invoice->user_id)->orderByDesc('date')->get();
+        $sef = $invoice->efakturaInvoice?->status;
+        $sent = in_array($sef, ['sent', 'delivered', 'accepted'], true);
+        $normal = ! $invoice->is_storno && $invoice->status !== 'in_preparation';
+        $actions = [];
+        if ($normal && $invoice->client?->is_domestic && (! $sef || $sef === 'failed')) {
+            $actions['send_to_efaktura'] = 'Pošalji na eFakturu';
+        }
+        if ($sef) {
+            $actions['refresh_efaktura_status'] = 'Proveri SEF status';
+        }
+        if ($normal && ! $sent && ! $invoice->stornoInvoices()->exists()) {
+            $actions['storno'] = 'Storniraj';
+        }
+        if ($normal && $sent && app(InvoiceDocumentFlowService::class)->availableCreditAmount($invoice) > 0) {
+            $actions['create_credit_note'] = 'Knjižno odobrenje';
+        }
+
+        return [
+            ...$this->row($invoice),
+            'sef' => $sef,
+            'actions' => $actions,
+            'description' => $invoice->description,
+            'canPay' => $this->canPay($invoice),
+            'paid' => (int) round($payments->sum('amount') * 100),
+            'payments' => $payments->map(fn ($payment) => ['id' => $payment->id, 'date' => $payment->date->toDateString(), 'amount' => $payment->amount]),
+        ];
+    }
+}

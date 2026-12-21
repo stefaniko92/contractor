@@ -38,12 +38,7 @@ class InvoicesTable
         return $table
             ->header(fn ($livewire) => view('filament.pages.invoice-summary', [
                 'totals' => $livewire->getFilteredTableQuery()
-                    ->countsTowardsPausalIncome()
-                    ->reorder()
-                    ->select('invoices.currency')
-                    ->selectRaw('SUM(invoices.amount) as billed')
-                    ->selectRaw("SUM(CASE WHEN invoices.status IN ('charged', 'paid') THEN invoices.amount ELSE 0 END) as collected")
-                    ->groupBy('invoices.currency')
+                    ->totalsByCurrency(auth()->id())
                     ->get(),
             ]))
             ->columns([

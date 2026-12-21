@@ -20,6 +20,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/kpo/download/{year}', [KpoController::class, 'download'])->name('kpo.download');
 
     Route::prefix('workspace/invoices')->middleware(Middleware::class)->group(function () {
+        Route::get('/', [VueInvoiceController::class, 'index'])->name('vue.invoices');
+        Route::get('/{id}', [VueInvoiceController::class, 'create'])->whereNumber('id')->name('vue.invoice.show');
+        Route::put('/{id}', [VueInvoiceController::class, 'store'])->whereNumber('id');
+        Route::delete('/{id}', [VueInvoiceController::class, 'destroy'])->whereNumber('id');
+        Route::post('/{id}/payments', [VueInvoiceController::class, 'payment'])->whereNumber('id');
         Route::get('/new', [VueInvoiceController::class, 'create'])->name('vue.invoice');
         Route::post('/', [VueInvoiceController::class, 'store'])->name('vue.invoice.store');
         Route::post('/clients', [VueInvoiceController::class, 'client']);

@@ -18,7 +18,7 @@ class Dashboard extends BaseDashboard
 
     protected function getHeaderActions(): array
     {
-        return [$this->onboardingAction(), Action::make('createInvoice')->label('Nova faktura')->icon('heroicon-o-plus')->url(CreateInvoicePage::getUrl())];
+        return [$this->onboardingAction(), Action::make('createInvoice')->label('Nova faktura')->icon('heroicon-o-plus')->url(route('vue.invoice'))];
     }
 
     public function onboardingAction(): Action

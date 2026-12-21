@@ -118,9 +118,9 @@
                 </a>
             </div>
             <section class="fin-card" x-show="!hidden.includes('recent')" :style="{order:rank('recent')}">
-                <div class="fin-row"><h2>Poslednje fakture</h2><a href="{{ $invoiceUrl() }}">Sve fakture →</a></div>
+                <div class="fin-row"><h2>Poslednje fakture</h2><a href="{{ route('vue.invoices') }}">Sve fakture →</a></div>
                 @forelse($recent as $invoice)
-                    <a class="fin-row fin-entry" href="{{ $invoiceUrl(['search'=>$invoice->invoice_number]) }}">
+                    <a class="fin-row fin-entry" href="{{ $invoice->invoice_document_type === 'faktura' ? route('vue.invoice.show',$invoice->id) : $invoiceUrl(['search'=>$invoice->invoice_number]) }}">
                         <span>{{ $invoice->client?->company_name }}<small>{{ $invoice->invoice_number }} · {{ $statuses[$invoice->status] ?? $invoice->status }}</small></span>
                         <b>{{ $money($invoice->amount) }} {{ $invoice->currency }}</b>
                     </a>

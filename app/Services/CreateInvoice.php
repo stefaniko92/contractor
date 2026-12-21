@@ -17,9 +17,9 @@ class CreateInvoice
         return max(0, round($base - (($item['discount_type'] ?? 'percent') === 'fixed' ? $discount : $base * $discount / 100), 2));
     }
 
-    public function handle(User $user, array $data, string $status): Invoice
+    public function handle(User $user, array $data, string $status, ?Invoice $draft = null): Invoice
     {
-        return DB::transaction(function () use ($user, $data, $status): Invoice {
+        return DB::transaction(function () use ($user, $data, $status, $draft): Invoice {
             $invoiceData = [
                 'user_id' => $user->id,
                 'client_id' => $data['client_id'],
@@ -44,7 +44,14 @@ class CreateInvoice
                 $invoiceData['invoice_number'] = $data['invoice_number'];
             }
 
-            $invoice = Invoice::create($invoiceData);
+            if ($draft) {
+                abort_unless($draft->user_id === $user->id && $draft->status === 'in_preparation', 409);
+                $draft->update($invoiceData);
+                $draft->items()->delete();
+                $invoice = $draft;
+            } else {
+                $invoice = Invoice::create($invoiceData);
+            }
 
             // Create invoice items
             if (isset($data['invoice_items'])) {
@@ -57,6 +64,7 @@ class CreateInvoice
                         'unit' => $item['unit'],
                         'quantity' => $item['quantity'],
                         'unit_price' => $item['unit_price'],
+                        'currency' => $data['currency'],
                         'discount_value' => $item['discount_value'] ?? 0,
                         'discount_type' => $item['discount_type'] ?? 'percent',
                         'amount' => self::lineTotal($item),

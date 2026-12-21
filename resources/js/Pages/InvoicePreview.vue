@@ -2,7 +2,7 @@
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 
-const props = defineProps({ data: Object })
+const props = defineProps({ data: Object, invoiceId: Number })
 const html = ref(''),
     busy = ref(false),
     error = ref(false),
@@ -35,20 +35,27 @@ watch(
         busy.value = true
         error.value = false
         const controller = new AbortController()
-        const timer = setTimeout(async () => {
-            try {
-                const response = await axios.post('/invoices/draft-preview', props.data, {
-                    signal: controller.signal,
-                    headers: { Accept: 'application/json' },
-                })
-                if (!response.data.includes('invoice-container')) throw new Error()
-                html.value = response.data
-            } catch {
-                if (!controller.signal.aborted) error.value = true
-            } finally {
-                if (!controller.signal.aborted) busy.value = false
-            }
-        }, 420)
+        const timer = setTimeout(
+            async () => {
+                try {
+                    const response = props.invoiceId
+                        ? await axios.get('/invoices/' + props.invoiceId + '/preview', {
+                              signal: controller.signal,
+                          })
+                        : await axios.post('/invoices/draft-preview', props.data, {
+                              signal: controller.signal,
+                              headers: { Accept: 'application/json' },
+                          })
+                    if (!response.data.includes('invoice-container')) throw new Error()
+                    html.value = response.data
+                } catch {
+                    if (!controller.signal.aborted) error.value = true
+                } finally {
+                    if (!controller.signal.aborted) busy.value = false
+                }
+            },
+            props.invoiceId ? 0 : 420,
+        )
         cleanup(() => {
             clearTimeout(timer)
             controller.abort()

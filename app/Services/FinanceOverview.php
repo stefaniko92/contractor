@@ -56,7 +56,7 @@ class FinanceOverview
             ...$this->income($user),
             'recent' => (clone $invoices)->with(['client' => fn ($query) => $query->where('user_id', $user->id)])
                 ->latest('issue_date')->latest('id')->limit(4)->get(),
-            'open' => $open->select('currency')->selectRaw('SUM(amount) as outstanding')->groupBy('currency')->pluck('outstanding', 'currency'),
+            'open' => $open->totalsByCurrency($user->id)->get()->mapWithKeys(fn (Invoice $row) => [$row->currency => round($row->billed - $row->collected, 2)]),
             'late' => (clone $invoices)->whereIn('status', ['issued', 'sent', 'uncharged', 'unpaid'])->whereDate('due_date', '<', $today)->count(),
             'drafts' => (clone $invoices)->where('status', 'in_preparation')->count(),
             'taxes' => $taxes,

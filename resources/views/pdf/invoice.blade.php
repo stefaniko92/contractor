@@ -31,6 +31,13 @@
 
     $total = $subtotal - $discountAmount;
 
+    // Ordinary invoices are stored as a sum of individually rounded lines.
+    if ($invoice->invoice_document_type === 'faktura' && ! $invoice->is_storno) {
+        $subtotal = $invoice->items->sum(fn ($item) => round($item->quantity * $item->unit_price, 2));
+        $total = $invoice->items->sum(fn ($item) => \App\Services\CreateInvoice::lineTotal($item->getAttributes()));
+        $discountAmount = round($subtotal - $total, 2);
+    }
+
     // Get logo or initials
     $companyName = $company?->company_name ?? $user->company_name ?? $user->name;
 

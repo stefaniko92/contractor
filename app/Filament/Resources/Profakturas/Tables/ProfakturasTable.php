@@ -213,7 +213,7 @@ class ProfakturasTable
                     ->action(function ($record) {
                         // Redirect to invoice creation form with prepopulated data
                         return redirect()->to(
-                            '/admin/create-invoice-page?'.http_build_query([
+                            '/workspace/invoices/new?'.http_build_query([
                                 'copy_from_profaktura' => $record->id,
                             ])
                         );

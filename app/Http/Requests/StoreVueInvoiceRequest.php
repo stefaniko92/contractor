@@ -16,7 +16,8 @@ class StoreVueInvoiceRequest extends FormRequest
         return [
             'client_id' => ['required', 'integer', Rule::exists('clients', 'id')->where('user_id', $user->id)],
             'bank_account_id' => ['nullable', 'integer', Rule::exists('bank_accounts', 'id')->where('user_company_id', $user->userCompany?->id ?? -1)->where('currency', is_string($this->currency) ? $this->currency : '')],
-            'invoice_number' => ['nullable', 'string', 'max:255', Rule::unique('invoices')->where('user_id', $user->id)->where('invoice_document_type', 'faktura')],
+            'revision' => $this->route('id') ? 'required|string|size:64' : 'nullable',
+            'invoice_number' => ['nullable', 'string', 'max:255', Rule::unique('invoices')->ignore((int) $this->route('id'))->where('user_id', $user->id)->where('invoice_document_type', 'faktura')],
             'issue_date' => 'required|date_format:Y-m-d',
             'delivery_date' => 'required|date_format:Y-m-d',
             'due_date' => 'required|date_format:Y-m-d|after_or_equal:issue_date',

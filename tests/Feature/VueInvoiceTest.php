@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\FinanceOverview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,5 +45,88 @@ class VueInvoiceTest extends TestCase
             $this->assertEquals(180, $invoice->amount);
             $this->assertSame($payload['invoice_items'][0]['description'], $invoice->items()->sole()->description);
         }
+    }
+
+    private function draft(): array
+    {
+        $user = User::factory()->create(['is_grandfathered' => true]);
+        $this->actingAs($user)->withoutVite();
+        $client = $user->clients()->create(['company_name' => 'Studio Niš', 'tax_id' => '123456789', 'address' => 'Niš', 'currency' => 'RSD', 'is_domestic' => true]);
+        $data = [
+            'client_id' => $client->id, 'issue_date' => today()->toDateString(), 'delivery_date' => today()->toDateString(),
+            'due_date' => today()->toDateString(), 'trading_place' => 'Niš', 'currency' => 'RSD', 'status' => 'in_preparation',
+            'invoice_items' => [['description' => 'Razvoj', 'unit' => 'sat', 'type' => 'service', 'quantity' => 2, 'unit_price' => 100, 'discount_value' => 0, 'discount_type' => 'percent']],
+        ];
+        $this->post(route('vue.invoice.store'), $data)->assertSessionHasNoErrors();
+        $invoice = $user->invoices()->sole();
+        $url = route('vue.invoice.show', $invoice->id);
+        $page = $this->get($url)->assertOk()->viewData('page');
+        $this->assertSame('InvoiceEditor', $page['component']);
+        $this->assertNotEmpty($page['props']['navigation']);
+
+        return [$invoice, $url, $data + ['revision' => $page['props']['revision'], 'invoice_number' => $invoice->invoice_number]];
+    }
+
+    public function test_draft_updates_in_place_rejects_stale_updates_and_can_be_issued_and_paid(): void
+    {
+        [$invoice,$url,$data] = $this->draft();
+        $data['invoice_items'][0]['quantity'] = 3;
+        $this->put($url, $data)->assertSessionHasNoErrors();
+        $this->assertEquals(300, $invoice->refresh()->amount);
+        $this->putJson($url, $data)->assertJsonValidationErrors('revision');
+        $data['revision'] = $this->get($url)->viewData('page')['props']['revision'];
+        $data['status'] = 'issued';
+        $this->put($url, $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('invoice_items', 1);
+        $this->get($url)->assertOk()->assertSee('InvoiceDetails');
+        $this->deleteJson($url, $data)->assertJsonValidationErrors('revision');
+        $payment = ['date' => today()->toDateString(), 'amount' => 125, 'paid' => 0];
+        $this->post($url.'/payments', $payment)->assertSessionHasNoErrors();
+        $this->assertSame('uncharged', $invoice->refresh()->status);
+        $this->assertEquals(175, app(FinanceOverview::class)->forUser($invoice->user)['open']['RSD']);
+        $page = $this->get(route('vue.invoices', ['month' => today()->format('Y-m')]))->assertOk()->viewData('page');
+        $this->assertEquals(125, $page['props']['totals'][0]['collected']);
+        $this->postJson($url.'/payments', $payment)->assertJsonValidationErrors('amount');
+        $payment['paid'] = 12500;
+        $payment['amount'] = 176;
+        $this->postJson($url.'/payments', $payment)->assertJsonValidationErrors('amount');
+        $payment['amount'] = 175;
+        $this->post($url.'/payments', $payment)->assertSessionHasNoErrors();
+        $this->assertSame('charged', $invoice->refresh()->status);
+        $this->assertEquals(300, $invoice->incomes()->sum('amount'));
+        $this->postJson($url.'/payments', $payment)->assertJsonValidationErrors('amount');
+    }
+
+    public function test_foreign_currency_and_rounding_match_the_print_template(): void
+    {
+        [$invoice, $url, $data] = $this->draft();
+        $data['currency'] = 'EUR';
+        $line = array_merge($data['invoice_items'][0], ['quantity' => 1, 'unit_price' => 0.05, 'discount_value' => 10]);
+        $data['invoice_items'] = [$line, $line];
+        $this->put($url, $data)->assertSessionHasNoErrors();
+        $this->assertSame('0.10', $invoice->refresh()->amount);
+        $this->assertSame(['EUR', 'EUR'], $invoice->items->pluck('currency')->all());
+        $this->get(route('invoices.preview', $invoice))->assertOk()->assertSee('<span>0.10</span>', false);
+        $this->postJson(route('invoices.draft-preview'), $data)->assertOk()->assertSee('<span>0.10</span>', false);
+    }
+
+    public function test_invoice_search_copy_and_delete_are_scoped_to_the_owner(): void
+    {
+        [$invoice,$url,$data] = $this->draft();
+        $copy = route('vue.invoice', ['copy_from_invoice' => $invoice->id]);
+        $this->get(route('vue.invoices', ['q' => '123456789', 'status' => 'draft']))->assertOk()->assertSee('Studio');
+        $this->get(route('vue.invoices', ['status' => 'paid']))->assertDontSee('Studio');
+        $fields = $this->get($copy)->assertOk()->viewData('page')['props']['initial'];
+        $this->assertArrayNotHasKey('invoice_number', $fields);
+        $this->assertSame('Razvoj', $fields['invoice_items'][0]['description']);
+        $this->actingAs(User::factory()->create());
+        $this->get($copy)->assertNotFound();
+        $this->get($url)->assertNotFound();
+        $this->get(route('vue.invoices'))->assertDontSee('Studio');
+        $this->deleteJson($url, $data)->assertNotFound();
+        $this->actingAs($invoice->user);
+        $this->delete($url, $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('invoices', 0);
     }
 }
