@@ -89,6 +89,15 @@ function save() {
                         record.invoice_document_type === 'profaktura' ? 'Kreiraj fakturu' : 'Kopiraj'
                     }}</Link
                 >
+                <Link
+                    v-if="
+                        !record.is_storno &&
+                        ['avansna_faktura', 'profaktura'].includes(record.invoice_document_type)
+                    "
+                    class="action"
+                    :href="'/workspace/invoices/new?duplicate=' + record.id"
+                    ><UiIcon name="copy" :size="16" />Kopiraj</Link
+                >
                 <a class="action" :href="'/invoices/' + record.id + '/print'" target="_blank" rel="noopener"
                     >Štampaj</a
                 >

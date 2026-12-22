@@ -13,6 +13,9 @@ Nazivi su sa ekrana prijavljenog korisnika. Na telefonu otvori meni gore levo. N
 
 - Fakture → Nova faktura za unos. Za nastavak rada izaberi Fakture → Nacrti.
 - Fakture → Otvorene za nenaplaćene, Kasne za prekoračen rok, Naplaćene za završene.
+- Fakture → Dodatni filteri za više statusa i valuta. Za godišnji pregled izaberi godinu.
+- Fakture → Grupna naplata za više primljenih uplata istog dana koje zatvaraju preostali dug.
+- Fakture → Brisanje nacrta za uklanjanje izabranih nacrta na trenutnoj strani.
 - Detalji fakture → Uplate → Evidentiraj uplatu za potpunu ili delimičnu naplatu.
 - Detalji → Preuzmi PDF za dokument. Rad sa dokumentom prikazuje dostupne akcije za odabranu fakturu.
 - Klijenti → Novi klijent za unos. Klik na ime otvara izmenu. Dugme „+ Faktura“ u redu bira tog klijenta.

@@ -6,13 +6,13 @@
 - **Language**: PHP 8.2+
 - **Framework**: Laravel 12.x
 - **API Architecture**: RESTful with Laravel Resource Controllers
-- **Authentication**: Laravel's built-in authentication with Filament guards
+- **Authentication**: Laravel session authentication
 
 ### Admin Panel
-- **Framework**: Filament v4.0 Beta
+- **Framework**: Vue 3 and Inertia.js 2
 - **Components**: Forms, Tables, Actions, Widgets, Notifications
 - **Localization**: Full Serbian language support
-- **Theme**: Custom Amber color scheme
+- **Theme**: Custom workspace styles
 
 ### Database
 - **Primary**: SQLite (development default)
@@ -24,8 +24,8 @@
 ### Frontend
 - **Build Tool**: Vite 6.2.4
 - **CSS Framework**: Tailwind CSS 4.0.0
-- **JavaScript Framework**: Alpine.js (bundled with Livewire/Filament)
-- **Component Framework**: Livewire v3 (integrated with Filament)
+- **JavaScript Framework**: Vue 3
+- **Laravel integration**: Inertia.js 2
 
 ## Third-Party Integrations
 
@@ -79,8 +79,8 @@
 ## Architecture Patterns
 
 ### Application Structure
-- **Pattern**: Domain-driven design with Filament resources
-- **Resources**: Filament resource pattern for CRUD operations
+- **Pattern**: Laravel controllers serving Inertia pages
+- **Resources**: Vue forms and Laravel request validation
 - **Services**: Service layer for business logic
 - **Repositories**: Eloquent models as repositories
 - **Helpers**: Custom helper classes for utilities
@@ -88,22 +88,14 @@
 ### File Organization
 ```
 app/
-├── Filament/
-│   ├── Resources/       # Filament CRUD resources
-│   │   └── [Entity]/
-│   │       ├── Pages/   # List, Create, Edit pages
-│   │       ├── Schemas/ # Form schemas
-│   │       └── Tables/  # Table configurations
-│   ├── Pages/          # Custom Filament pages
-│   └── Widgets/        # Dashboard widgets
 ├── Models/             # Eloquent models
 ├── Services/           # Business logic services
 ├── Http/
 │   ├── Controllers/    # API/Web controllers
 │   └── Middleware/     # Custom middleware
 ├── Helpers/           # Utility classes
-├── Livewire/          # Livewire components
 └── Console/Commands/  # Artisan commands
+resources/js/Pages/    # Vue workspace pages and styles
 ```
 
 ### Database Design
@@ -176,7 +168,6 @@ app/
 
 ### Upgrades Path
 - **Laravel**: Keep within LTS versions
-- **Filament**: Stable v4 release migration plan
 - **PHP**: PHP 8.3+ compatibility maintained
 - **Dependencies**: Regular security updates
 

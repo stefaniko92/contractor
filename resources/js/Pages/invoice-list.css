@@ -539,3 +539,70 @@
         font-size: 12px;
     }
 }
+.ledger .batch {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 0 20px 14px;
+    font-size: 13px;
+}
+.ledger .batch label {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+.ledger .batch button,
+.ledger .batch input[type='date'] {
+    width: auto;
+    font-size: 12px;
+    min-height: 32px;
+    padding: 6px 10px;
+}
+.ledger .batch input[type='checkbox'],
+.ledger .pick {
+    width: 16px;
+    height: 16px;
+    accent-color: #6947dd;
+}
+.ledger .pick {
+    margin: 0 0 0 16px;
+    flex-shrink: 0;
+}
+.ledger .ledger-head.picking {
+    padding-left: calc(var(--side) + 32px);
+}
+.ledger .ledger-row:has(.pick:checked) {
+    background: #f5f2ff;
+}
+.ledger .batch .danger {
+    color: #b73728;
+}
+.ledger .ledger-tools {
+    flex-wrap: wrap;
+}
+@container (max-width: 580px) {
+    .ledger .ledger-tools {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ledger .ledger-tools .ledger-find {
+        grid-column: 1/-1;
+    }
+    .ledger .ledger-tools select {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+.ledger .batch-currencies {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+}
+.ledger .batch button[aria-expanded='true'] {
+    color: var(--accent);
+    background: var(--tint);
+}

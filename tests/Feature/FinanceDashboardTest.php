@@ -170,6 +170,131 @@ class FinanceDashboardTest extends TestCase
         $this->assertNull($obligation->refresh()->payment_date);
     }
 
+    public function test_bulk_payment_records_only_outstanding_balances_and_rejects_replays(): void
+    {
+        $user = auth()->user();
+        $a = $this->invoice($user, 'A', 'issued', 125.25);
+        $b = $this->invoice($user, 'B', 'issued', 35, 'EUR');
+        $b->updateQuietly(['invoice_document_type' => 'avansna_faktura']);
+        $a->incomes()->create(['user_id' => $user->id, 'amount' => 25, 'date' => today(), 'description' => 'Partial']);
+        $this->get('/workspace/invoices?year=2025')->assertViewHas('page', fn ($page) => $page['props']['rows']['total'] === 0);
+        $rows = collect($this->get('/admin/invoices-overview?year=2026')->assertOk()->viewData('page')['props']['rows']['data'])->keyBy('id');
+        $this->assertSame(10025, $rows[$a->id]['remaining']);
+        $data = ['action' => 'pay', 'date' => today()->toDateString(), 'rows' => $rows->values()->all()];
+        $this->post('/workspace/invoices/bulk', $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('charged', $a->fresh()->status);
+        $this->assertSame('charged', $b->fresh()->status);
+        $this->assertEquals(125.25, $a->incomes()->sum('amount'));
+        $this->post('/workspace/invoices/bulk', $data)->assertSessionHasErrors('rows');
+        $this->assertEquals(35, $b->incomes()->sum('amount'));
+        $this->get('/workspace/invoices/new?duplicate='.$b->id)->assertViewHas('page', fn ($page) => $page['props']['documentType'] === 'avansna_faktura');
+    }
+
+    public function test_stale_or_foreign_selection_rolls_back_entire_batch(): void
+    {
+        $a = $this->invoice(auth()->user(), 'A', 'issued', 10);
+        $b = $this->invoice(auth()->user(), 'B', 'issued', 15);
+        $other = $this->invoice(User::factory()->create(), 'C', 'issued', 10);
+        $data = ['action' => 'pay', 'date' => today()->toDateString(), 'rows' => [
+            ['id' => $a->id, 'remaining' => 1000, 'currency' => 'RSD'],
+            ['id' => $b->id, 'remaining' => 1000, 'currency' => 'RSD'],
+        ]];
+        $this->post('/workspace/invoices/bulk', $data)->assertSessionHasErrors('rows');
+        $data['rows'][1]['id'] = $other->id;
+        $this->post('/workspace/invoices/bulk', $data)->assertNotFound();
+        $this->assertSame('issued', $a->fresh()->status);
+        $this->assertDatabaseCount('incomes', 0);
+    }
+
+    public function test_batch_delete_checks_draft_versions_and_protects_issued_invoices(): void
+    {
+        $a = $this->invoice(auth()->user(), 'D', 'in_preparation', 10);
+        $b = $this->invoice(auth()->user(), 'B', 'issued', 15);
+        $draft = $this->get('/workspace/invoices?status=draft')->viewData('page')['props']['rows']['data'][0];
+        $data = ['action' => 'delete', 'rows' => [$draft]];
+        $data['rows'][0]['id'] = $b->id;
+        $this->post('/workspace/invoices/bulk', $data)->assertSessionHasErrors('rows');
+        $data['rows'][0] = $draft;
+        $a->updateQuietly(['description' => 'Changed']);
+        $this->post('/workspace/invoices/bulk', $data)->assertSessionHasErrors('rows');
+        $data['rows'][0] = $this->get('/workspace/invoices?status=draft')->viewData('page')['props']['rows']['data'][0];
+        $this->post('/workspace/invoices/bulk', $data)->assertSessionHasNoErrors();
+        $this->assertNull(Invoice::find($a->id));
+        $this->assertNotNull(Invoice::find($b->id));
+    }
+
+    public function test_admin_directory_reports_usage_and_protects_nonempty_accounts(): void
+    {
+        $user = auth()->user();
+        $this->invoice($user, 'INV', 'issued', 100);
+        $free = User::factory()->create(['is_grandfathered' => false]);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $data = ['confirmation' => 'OBRIŠI', 'rows' => [['id' => $free->id, 'identity' => $free->email]]];
+        $this->post('/admin/users/bulk-delete', $data)->assertForbidden();
+        $rows = collect($this->actingAs($admin)->get('/admin/users')->assertOk()->viewData('page')['props']['users'])->keyBy('id');
+        $this->assertEquals(1, $rows[$user->id]['monthly_invoices']);
+        $this->assertSame('free', $rows[$free->id]['plan']);
+        $this->assertFalse($rows[$user->id]['can_delete']);
+        $this->assertFalse($rows[$admin->id]['can_delete']);
+        $data['rows'][] = ['id' => $user->id, 'identity' => $user->email];
+        $this->post('/admin/users/bulk-delete', $data)->assertSessionHasErrors('rows');
+        $this->assertNotNull($free->fresh());
+        array_pop($data['rows']);
+        $this->post('/admin/users/bulk-delete', $data)->assertSessionHasNoErrors();
+        $this->assertNull(User::find($free->id));
+    }
+
+    public function test_admin_bulk_delete_preserves_active_subscriptions_and_requires_confirmation(): void
+    {
+        $member = auth()->user();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $old = $member->subscriptions()->create(['type' => 'default', 'stripe_id' => 'sub_expired', 'stripe_status' => 'canceled', 'ends_at' => today()->subDay()]);
+        $current = $member->subscriptions()->create(['type' => 'default', 'stripe_id' => 'sub_active', 'stripe_status' => 'active', 'created_at' => now()->addSecond()]);
+        $payload = ['rows' => [['id' => $old->id, 'identity' => $old->stripe_id]]];
+        $this->post('/admin/subscriptions/bulk-delete', $payload)->assertForbidden();
+        $this->actingAs($admin)->post('/admin/subscriptions/bulk-delete', $payload)->assertSessionHasErrors('confirmation');
+        $payload['confirmation'] = 'OBRIŠI';
+        $payload['rows'][] = ['id' => $current->id, 'identity' => $current->stripe_id];
+        $this->post('/admin/subscriptions/bulk-delete', $payload)->assertSessionHasErrors('rows');
+        $this->assertDatabaseCount('subscriptions', 2);
+        array_pop($payload['rows']);
+        $this->post('/admin/subscriptions/bulk-delete', $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('subscriptions', 1);
+        $this->assertDatabaseHas('subscriptions', ['id' => $current->id]);
+        $this->get('/admin/users')->assertViewHas('page', fn ($page) => collect($page['props']['users'])->firstWhere('id', $member->id)['plan'] === 'paid');
+    }
+
+    public function test_combined_status_and_currency_filters_and_admin_verification(): void
+    {
+        $user = auth()->user();
+        $this->invoice($user, 'A', 'issued', 10);
+        $this->invoice($user, 'B', 'charged', 15, 'EUR');
+        $this->invoice($user, 'C', 'issued', 15, 'USD');
+        $this->invoice($user, 'D', 'in_preparation', 15);
+        $this->get('/workspace/invoices?states=issued,charged&currency=RSD,EUR')->assertViewHas('page', fn ($page) => $page['props']['rows']['total'] === 2);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $data = ['id' => $user->id, 'email' => $user->email, 'name' => 'Test', 'is_admin' => false, 'is_grandfathered' => false, 'default_currency' => 'RSD', 'verified_at' => '2026-08-01T12:30:00'];
+        $this->actingAs($admin)->post('/admin/users', $data)->assertSessionHasNoErrors();
+        $this->assertSame('2026-08-01 12:30:00', $user->fresh()->email_verified_at->toDateTimeString());
+        $data['email'] = 'another@example.com';
+        $this->post('/admin/users', $data)->assertSessionHasNoErrors();
+        $this->assertNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_paid_proforma_marker_does_not_record_income_or_mark_regular_invoices(): void
+    {
+        $invoice = $this->invoice(auth()->user(), 'A', 'issued', 125);
+        $proforma = $this->invoice(auth()->user(), 'P', 'issued', 125);
+        $proforma->updateQuietly(['invoice_document_type' => 'profaktura']);
+        $data = ['action' => 'proforma', 'rows' => $this->get('/admin/profakturas')->viewData('page')['props']['rows']['data']];
+        $this->post('/workspace/invoices/bulk', $data)->assertSessionHasNoErrors();
+        $this->assertSame('charged', $proforma->fresh()->status);
+        $this->assertDatabaseCount('incomes', 0);
+        $data['rows'][0]['id'] = $invoice->id;
+        $this->post('/workspace/invoices/bulk', $data)->assertSessionHasErrors('rows');
+        $this->assertSame('issued', $invoice->fresh()->status);
+    }
+
     private function invoice(User $user, string $number, string $status, float $amount, string $currency = 'RSD'): Invoice
     {
         $client = Client::create(['user_id' => $user->id, 'company_name' => $number, 'tax_id' => fake()->unique()->numerify('#########'), 'address' => 'Niš', 'is_domestic' => $currency === 'RSD', 'currency' => $currency]);

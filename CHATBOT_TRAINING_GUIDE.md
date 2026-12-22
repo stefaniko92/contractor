@@ -35,7 +35,15 @@ Za domaćeg klijenta sa PIB-om u koloni SEF klikni „Proveri“ ili postojeći 
 6. „Sačuvaj nacrt“ ostavlja dokument za nastavak. Otvori ga iz Fakture → Nacrti i izaberi „Sačuvaj izmene“ ili „Izdaj fakturu“. Pre izlaska proveri da li je nacrt sačuvan. Ako forma prijavi grešku, ispravi označeno polje.
 7. Za PDF otvori detalje dokumenta i izaberi „Preuzmi PDF“ ili ikonicu za preuzimanje na listi. Za sličan dokument koristi „Kopiraj“ ako je dostupno, pa proveri broj, klijenta, datume i stavke pre izdavanja.
 
+## Rad sa više dokumenata
+
+Na listi izaberi godinu ili mesec izdavanja. „Dodatni filteri“ omogućavaju izbor više statusa i valuta. Izbor dokumenata važi za trenutnu stranu. Pre izbora proveri filtere. U detaljima izdate profakture „Kopiraj“ otvara novu profakturu, a „Kreiraj fakturu“ otvara fakturu. Kopija avansne fakture je novi samostalni dokument.
+
+Za uklanjanje nacrta izaberi „Brisanje nacrta“, označi dostupne nacrte, proveri brojeve i potvrdi „Obriši nacrte“. Izdati dokumenti ne mogu da se obrišu ovom akcijom.
+
 ## Evidentiranje naplate i prihodi
+
+Ako je istog dana primljena cela preostala uplata za više faktura ili avansnih faktura, klikni „Grupna naplata“. Izaberi dokumente i datum uplate, proveri zbir po valutama pa klikni „Evidentiraj uplate“. Ovo samo evidentira primljene uplate. Za delimičan iznos koristi pojedinačnu uplatu u detaljima. Ako se stanje promenilo, osveži listu i proveri istoriju pre ponovnog pokušaja.
 
 Na listi Fakture pronađi dokument po broju ili klijentu. Proveri status, mesec i valutu. Otvori detalje → Uplate. Proveri „Preostalo“, unesi datum i stvarno primljeni iznos pa klikni „Evidentiraj uplatu“. Proveri istoriju uplata pre ponovnog unosa. Kod delimične naplate evidentiraj samo pristigli deo. Ako je od 300 RSD primljeno 125 RSD, ostaje 175 RSD. Finansije → Prihodi → Novi prihod služi za zaseban ručni unos datuma, opisa i iznosa. Izbegni dupliranje već evidentirane uplate.
 
@@ -45,7 +53,7 @@ Ako postoje knjižna odobrenja, proveri iznos „Posle odobrenja“ pa oduzmi ve
 
 ## Profaktura, avans i konačna faktura
 
-U Poslovanje → Profakture i avansi → Profakture napravi profakturu i izaberi „Izdaj profakturu“. Za običnu fakturu iz profakture koristi „Kreiraj fakturu“ kada je prikazano. Ako postoje avansi, otvori detalje izdate profakture i proveri raspoložive akcije.
+U Poslovanje → Profakture i avansi → Profakture napravi profakturu i izaberi „Izdaj profakturu“. Za običnu fakturu iz profakture koristi „Kreiraj fakturu“ kada je prikazano. Na listi profaktura „Plaćene profakture“ → „Označi kao plaćene“ menja samo status izabranih profaktura. Ne knjiži prihod i ne izdaje fakturu. Ako postoje avansi, otvori detalje izdate profakture i proveri raspoložive akcije.
 
 - „Novi avans“ je dostupan dok postoji preostali iznos. Unesi iznos i proveri pre potvrde.
 - Povezani dokument potraži u Avansne fakture. Ako je nacrt vezan za profakturu, proveri opciju „Izdaj dokument“ u delu Rad sa dokumentom. Evidentiraj primljenu uplatu na odgovarajućem dokumentu.

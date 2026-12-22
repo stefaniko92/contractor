@@ -37,6 +37,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::match(['put', 'delete'], '/{id}/payments/{payment}', [VueInvoiceController::class, 'payment'])->whereNumber(['id', 'payment']);
         Route::get('/new', [VueInvoiceController::class, 'create'])->name('vue.invoice');
         Route::post('/', [VueInvoiceController::class, 'store'])->name('vue.invoice.store');
+        Route::post('/bulk', [VueInvoiceController::class, 'bulk']);
         Route::post('/clients', [VueInvoiceController::class, 'client']);
         Route::post('/lookup', [VueInvoiceController::class, 'lookup'])->middleware('throttle:20,1');
     });
@@ -81,6 +82,7 @@ Route::prefix('admin')->middleware([WorkspaceNavigation::class, SetLocale::class
 
         Route::get('/operations-overview', [ManagementController::class, 'operations']);
         Route::get('/subscriptions/{id?}/{edit?}', [ManagementController::class, 'subscriptions']);
+        Route::post('/{area}/bulk-delete', [ManagementController::class, 'bulkDelete'])->whereIn('area', ['users', 'subscriptions']);
         Route::post('/subscriptions', [ManagementController::class, 'saveSubscription']);
         Route::delete('/subscriptions/{id}', [ManagementController::class, 'deleteSubscription'])->whereNumber('id');
         Route::delete('/users/{id}', [ManagementController::class, 'deleteUser'])->whereNumber('id');
