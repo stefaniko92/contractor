@@ -58,7 +58,7 @@ class DirectoryController extends Controller
                     $data += ['invoice_id' => $item->invoice_id, 'currency' => $item->invoice?->currency ?? 'RSD'];
                 }
                 if ($area === 'clients') {
-                    $data += ['verification' => $item->efaktura_status, 'last_invoice' => substr($item->last_invoice ?? '', 0, 10)];
+                    $data += ['verification' => $item->efaktura_status, 'verifiedAt' => $item->efaktura_verified_at?->format('d.m.Y. H:i'), 'verificationError' => $item->efaktura_verification_error, 'last_invoice' => substr($item->last_invoice ?? '', 0, 10)];
                 }
 
                 return $data;
@@ -96,7 +96,7 @@ class DirectoryController extends Controller
             if ($item) {
                 $item->fill($data);
                 if ($area === 'clients' && $item->isDirty(['tax_id', 'jbkjs', 'registration_number'])) {
-                    $item->fill(['efaktura_verified' => false, 'efaktura_verified_at' => null, 'efaktura_status' => null, 'allow_efaktura_bypass' => false]);
+                    $item->fill(['efaktura_verified' => false, 'efaktura_verified_at' => null, 'efaktura_status' => null, 'efaktura_verification_error' => null, 'allow_efaktura_bypass' => false]);
                 }
                 $item->save();
             } else {
@@ -124,7 +124,13 @@ class DirectoryController extends Controller
         $client = $request->user()->clients()->findOrFail($id);
         (new RecipientResolver(SefService::forUser($request->user()->id)))->updateClientFromSef($client);
 
-        return back()->with('notice', $client->efaktura_verified ? 'Klijent je verifikovan.' : 'Verifikacija nije uspela.');
+        $client->refresh();
+
+        return back()->with('notice', match ($client->efaktura_status) {
+            'active' => 'Klijent je verifikovan.',
+            'not_found' => 'Klijent nije pronađen na SEF-u.',
+            default => $client->efaktura_verification_error ?: 'Verifikacija nije uspela.',
+        });
     }
 
     public function connect(Request $request)

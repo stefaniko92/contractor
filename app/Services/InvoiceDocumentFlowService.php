@@ -194,7 +194,7 @@ class InvoiceDocumentFlowService
     public function remainingProformaAmount(Invoice $profaktura): float
     {
         $issuedAdvances = $profaktura->advanceInvoices()
-            ->where('status', '!=', 'storned')
+            ->whereDoesntHave('stornoInvoices')->where('status', '!=', 'storned')
             ->sum('amount');
 
         return max(0, round((float) $profaktura->amount - (float) $issuedAdvances, 2));
@@ -202,7 +202,10 @@ class InvoiceDocumentFlowService
 
     public function availableAdvanceAmount(Invoice $advance): float
     {
-        $appliedAmount = $advance->advanceApplicationsAsAdvance()->sum('applied_amount');
+        if ($advance->status === 'storned' || $advance->stornoInvoices()->exists()) {
+            return 0.0;
+        }
+        $appliedAmount = $advance->activeAdvanceApplications()->sum('applied_amount');
 
         return max(0, round((float) $advance->amount - (float) $appliedAmount, 2));
     }

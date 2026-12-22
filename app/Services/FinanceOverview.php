@@ -47,8 +47,8 @@ class FinanceOverview
     {
         $today = now();
         $year = $today->year;
-        $invoices = $user->invoices()->whereIn('invoice_document_type', $invoicesOnly ? ['faktura'] : ['faktura', 'knjizno_odobrenje']);
-        $open = (clone $invoices)->whereIn('status', ['issued', 'sent', 'uncharged', 'unpaid']);
+        $invoices = $user->invoices()->withBalances($user->id)->whereIn('invoice_document_type', $invoicesOnly ? ['faktura'] : ['faktura', 'knjizno_odobrenje']);
+        $open = (clone $invoices)->where('invoice_document_type', 'faktura')->whereIn('balance_status', ['issued', 'sent', 'uncharged', 'unpaid']);
         $taxes = TaxObligation::query()->where('user_id', $user->id)
             ->where('year', $year)->where('month', $today->month)->get();
 
@@ -57,7 +57,7 @@ class FinanceOverview
             'recent' => (clone $invoices)->with(['client' => fn ($query) => $query->where('user_id', $user->id)])
                 ->latest('issue_date')->latest('id')->limit(4)->get(),
             'open' => $open->totalsByCurrency($user->id)->get()->mapWithKeys(fn (Invoice $row) => [$row->currency => round($row->billed - $row->collected, 2)]),
-            'late' => (clone $invoices)->whereIn('status', ['issued', 'sent', 'uncharged', 'unpaid'])->whereDate('due_date', '<', $today)->count(),
+            'late' => (clone $invoices)->where('invoice_document_type', 'faktura')->whereIn('balance_status', ['issued', 'sent', 'uncharged', 'unpaid'])->whereDate('due_date', '<', $today)->count(),
             'drafts' => (clone $invoices)->where('status', 'in_preparation')->count(),
             'taxes' => $taxes,
             'pending' => Obligation::query()->where('user_id', $user->id)->where('status', 'pending')->count(),

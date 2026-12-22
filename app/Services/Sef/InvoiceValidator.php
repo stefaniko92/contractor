@@ -90,7 +90,7 @@ class InvoiceValidator
 
         if (! $invoice->delivery_date) {
             $errors[] = 'Datum prometa je obavezan za SEF fakturu.';
-        } elseif ($invoice->delivery_date->isAfter(now('Europe/Belgrade')->startOfDay())) {
+        } elseif ($invoice->delivery_date->toDateString() > now('Europe/Belgrade')->toDateString()) {
             $errors[] = 'Datum prometa ne može biti nakon datuma izdavanja u SEF-u.';
         }
 

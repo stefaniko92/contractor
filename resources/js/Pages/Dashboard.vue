@@ -235,7 +235,8 @@ function balance(v) {
                             :class="{ over: used >= cap }"
                         >
                             <div class="row">
-                                <b>{{ name }}</b><small>{{ format((used / cap) * 100) }}%</small>
+                                <b>{{ name }}</b
+                                ><small>{{ format((used / cap) * 100) }}%</small>
                             </div>
                             <div class="meter">
                                 <i
@@ -285,7 +286,7 @@ function balance(v) {
                             <span class="pill" :class="[bill.status, { late: bill.late }]">{{
                                 state(bill)
                             }}</span>
-                            <b>{{ format(bill.amount) }} {{ bill.currency }}</b>
+                            <b>{{ format(bill.net_amount ?? bill.amount) }} {{ bill.currency }}</b>
                         </a>
                         <div v-if="!recent.length" class="dash-empty">
                             <UiIcon name="bill" :size="26" /><strong>Još nema faktura</strong
@@ -382,7 +383,8 @@ function balance(v) {
                             Unesi pozitivan iznos.
                         </p>
                         <div v-for="[name, period, cap, used] in limits" class="dash-option" :key="name">
-                            <b>{{ name }}</b><small
+                            <b>{{ name }}</b
+                            ><small
                                 >{{ period }} · {{ format((used + delta) / 100) }} od
                                 {{ format(cap / 100) }} RSD</small
                             >

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\EfakturaInvoice;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\User;
@@ -21,12 +22,15 @@ class InvoiceWorkspace
 
     public function row(Invoice $invoice): array
     {
+        $status = $invoice->balance_status ?? $invoice->status;
+
         return [
-            ...$invoice->only(['id', 'invoice_document_type', 'invoice_number', 'status', 'currency', 'amount', 'is_storno']),
+            ...$invoice->only(['id', 'invoice_document_type', 'invoice_number', 'currency', 'amount', 'is_storno']),
+            'status' => $status, 'net_amount' => $invoice->net_amount ?? $invoice->amount,
             'client' => $invoice->client?->company_name,
             'issue_date' => $invoice->issue_date?->toDateString(),
             'due_date' => $invoice->due_date?->toDateString(),
-            'late' => in_array($invoice->status, ['issued', 'sent', 'uncharged', 'unpaid'], true) && $invoice->due_date?->lt(today()),
+            'late' => in_array($status, ['issued', 'sent', 'uncharged', 'unpaid'], true) && $invoice->due_date?->lt(today()),
         ];
     }
 
@@ -66,11 +70,19 @@ class InvoiceWorkspace
             && ! $invoice->efakturaInvoice && ! $invoice->incomes()->exists() && ! $invoice->advanceApplications()->exists();
     }
 
+    public function canCorrect(Invoice $invoice): bool
+    {
+        return in_array($invoice->invoice_document_type, ['faktura', 'avansna_faktura'])
+            && in_array($invoice->status, ['issued', 'sent', 'uncharged', 'unpaid', 'charged', 'paid'])
+            && ! $invoice->is_storno && ! $invoice->stornoInvoices()->exists()
+            && ! $invoice->activeAdvanceApplications()->exists();
+    }
+
     public function canPay(Invoice $invoice): bool
     {
         return in_array($invoice->invoice_document_type, ['faktura', 'avansna_faktura']) && in_array($invoice->status, ['issued', 'sent', 'uncharged', 'unpaid'], true)
             && ! $invoice->is_storno && $invoice->amount > 0 && ! $invoice->stornoInvoices()->exists()
-            && ! $invoice->creditNotes()->exists();
+            && $invoice->netCents() > 0;
     }
 
     public function details(Invoice $invoice): array
@@ -78,7 +90,16 @@ class InvoiceWorkspace
         $payments = $invoice->incomes()->where('user_id', $invoice->user_id)->orderByDesc('date')->get();
         $sef = $invoice->efakturaInvoice?->status;
         $sent = in_array($sef, ['sent', 'delivered', 'accepted'], true);
-        $normal = $invoice->invoice_document_type === 'faktura' && ! $invoice->is_storno && $invoice->status !== 'in_preparation';
+        $reversed = $invoice->stornoInvoices()->exists();
+        $issued = ! $invoice->is_storno && ! $reversed && ! in_array($invoice->status, ['in_preparation', 'storned', 'cancelled']);
+        $normal = $issued && $invoice->invoice_document_type === 'faktura';
+        $advance = $issued && $invoice->invoice_document_type === 'avansna_faktura';
+        $credit = $issued && $invoice->invoice_document_type === 'knjizno_odobrenje';
+        $locked = $invoice->activeAdvanceApplications()->exists();
+        $net = $invoice->netCents();
+        $paid = (int) round($payments->sum('amount') * 100);
+        $editablePayments = $payments->isNotEmpty() && $this->canCorrect($invoice);
+
         $actions = [];
         $advances = [];
         if ($invoice->status === 'in_preparation' && $invoice->source_profaktura_id) {
@@ -95,26 +116,36 @@ class InvoiceWorkspace
             }
         }
 
-        if ($normal && $invoice->client?->is_domestic && (! $sef || $sef === 'failed')) {
+        if (($normal || $advance || $credit) && $invoice->client?->is_domestic && (! $sef || $sef === 'failed')) {
             $actions['send_to_efaktura'] = 'Pošalji na eFakturu';
         }
-        if ($sef) {
+        if ($invoice->efakturaInvoice?->sef_invoice_id) {
             $actions['refresh_efaktura_status'] = 'Proveri SEF status';
         }
-        if ($normal && ! $sent && ! $invoice->stornoInvoices()->exists()) {
+        if (($normal || $advance) && (! $sef || $sef === 'failed') && ! $locked && ! $invoice->creditNotes()->exists() && $payments->isEmpty() && ! in_array($invoice->status, ['charged', 'paid'])) {
             $actions['storno'] = 'Storniraj';
         }
         if ($normal && $sent && app(InvoiceDocumentFlowService::class)->availableCreditAmount($invoice) > 0) {
             $actions['create_credit_note'] = 'Knjižno odobrenje';
         }
 
+        $row = $this->row($invoice);
+        if ($reversed) {
+            $row['status'] = 'storned';
+        } elseif ($normal && $net <= $paid && $net < (int) round($invoice->amount * 100) && ! in_array($invoice->status, ['charged', 'paid'])) {
+            $row['status'] = $paid ? 'charged' : 'credited';
+        }
+        $row['late'] = $row['late'] && $net > $paid && ! $reversed;
+
         return [
-            ...$this->row($invoice),
+            ...$row,
+            'net' => $net, 'editablePayments' => $editablePayments,
+            'sefLabel' => EfakturaInvoice::statusLabel($sef), 'sefError' => $invoice->efakturaInvoice?->last_error,
             'sef' => $sef,
             'advances' => $advances, 'actions' => $actions,
             'description' => $invoice->description,
-            'canPay' => $this->canPay($invoice),
-            'paid' => (int) round($payments->sum('amount') * 100),
+            'canPay' => $this->canPay($invoice) && $net > $paid,
+            'paid' => $paid,
             'payments' => $payments->map(fn ($payment) => ['id' => $payment->id, 'date' => $payment->date->toDateString(), 'amount' => $payment->amount]),
         ];
     }

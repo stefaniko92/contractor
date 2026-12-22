@@ -6,14 +6,49 @@ import UiIcon from './UiIcon.vue'
 import InvoicePreview from './InvoicePreview.vue'
 import { money, date, state } from './invoiceDisplay'
 const props = defineProps({ record: Object, today: String })
-const remaining = computed(() => (Math.round(props.record.amount * 100) - props.record.paid) / 100)
+const net = computed(() => props.record.net ?? Math.round(props.record.amount * 100))
+const remaining = computed(() => (net.value - props.record.paid) / 100)
+const editing = ref(null)
+const correction = useForm({ amount: null, date: '', paid: props.record.paid })
+function editPayment(entry) {
+    correction.clearErrors()
+    editing.value = entry
+    correction.amount = entry.amount
+    correction.date = entry.date
+}
+function correct(cancel = false) {
+    if (correction.processing || !editing.value) return
+    const url = '/workspace/invoices/' + props.record.id + '/payments/' + editing.value.id
+    if (cancel) {
+        if (
+            confirm(
+                'Poništi evidenciju uplate od ' +
+                    money(editing.value.amount) +
+                    ' ' +
+                    props.record.currency +
+                    '? Ovo ne menja transakciju u banci.',
+            )
+        )
+            correction.delete(url)
+    } else correction.put(url)
+}
 const payment = useForm({ date: props.today, amount: remaining.value, paid: props.record.paid })
 const active = ref('')
-const action = useForm({ amount: null, reason: '', advances: [] })
+const action = useForm({
+    amount: null,
+    reason: '',
+    advances: [],
+    due_date: props.record.due_date || props.today,
+})
 const label =
     { profaktura: 'Profaktura', avansna_faktura: 'Avansna faktura', knjizno_odobrenje: 'Knjižno odobrenje' }[
         props.record.invoice_document_type
     ] || 'Faktura'
+function chooseAction(key) {
+    action.reset()
+    action.clearErrors()
+    active.value = key
+}
 function submit() {
     action.post('/workspace/invoices/' + props.record.id + '/actions/' + active.value)
 }
@@ -71,21 +106,67 @@ function save() {
             <div class="info">
                 <section>
                     <div class="row">
-                        <b class="pill" :class="[record.status, { late: record.late }]">{{
-                            state(record)
-                        }}</b><small>{{ date(record.issue_date) }}</small>
+                        <b class="pill" :class="[record.status, { late: record.late }]">{{ state(record) }}</b
+                        ><small>{{ date(record.issue_date) }}</small>
                     </div>
                     <h2>{{ record.client }}</h2>
                     <div class="amount">{{ money(record.amount) }} {{ record.currency }}</div>
+                    <div class="balance-box" v-if="net < Math.round(record.amount * 100)">
+                        <div>Odobreno · {{ money(record.amount - net / 100) }} {{ record.currency }}</div>
+                        <b>Posle odobrenja · {{ money(net / 100) }} {{ record.currency }}</b>
+                    </div>
                     <small>Dospeće {{ date(record.due_date) }}</small>
                     <p v-if="record.description" class="note">{{ record.description }}</p>
                 </section>
                 <section v-if="record.canPay || record.payments.length">
                     <h2><UiIcon name="wallet" /> Uplate</h2>
                     <div class="payrow row" v-for="p in record.payments" :key="p.id">
-                        <small>{{ date(p.date) }}</small><b>{{ money(p.amount) }} {{ record.currency }}</b>
+                        <small>{{ date(p.date) }}</small
+                        ><b>{{ money(p.amount) }} {{ record.currency }}</b>
+                        <button
+                            v-if="record.editablePayments"
+                            :disabled="correction.processing || payment.processing"
+                            @click="editPayment(p)"
+                        >
+                            Ispravi
+                        </button>
                     </div>
-                    <form v-if="record.canPay && remaining > 0" @submit.prevent="save">
+                    <p class="balance-box" v-if="remaining < 0 && net >= 0 && record.paid">
+                        Više uplaćeno · {{ money(-remaining) }} {{ record.currency }}
+                    </p>
+                    <form v-if="editing" class="balance-box" @submit.prevent="correct()">
+                        <strong>Ispravka uplate od {{ date(editing.date) }}</strong>
+                        <label
+                            >Datum uplate<input type="date" :max="today" required v-model="correction.date"
+                        /></label>
+                        <label
+                            >Iznos uplate ({{ record.currency }})<input
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                :max="(net - record.paid + Math.round(editing.amount * 100)) / 100"
+                                required
+                                v-model="correction.amount"
+                        /></label>
+                        <p v-if="correction.hasErrors" role="alert">
+                            {{ Object.values(correction.errors).join(' ') }}
+                        </p>
+                        <button class="primary" :disabled="correction.processing">Sačuvaj ispravku</button>
+                        <div class="row">
+                            <button type="button" :disabled="correction.processing" @click="editing = null">
+                                Odustani</button
+                            ><button
+                                type="button"
+                                class="cancel-payment"
+                                :disabled="correction.processing"
+                                @click="correct(true)"
+                            >
+                                Poništi uplatu
+                            </button>
+                        </div>
+                        <small>Menja se samo evidencija u aplikaciji.</small>
+                    </form>
+                    <form v-else-if="record.canPay && remaining > 0" @submit.prevent="save">
                         <div class="payrow row">
                             <span>Preostalo</span
                             ><strong>{{ money(remaining) }} {{ record.currency }}</strong>
@@ -110,13 +191,35 @@ function save() {
                 </section>
                 <section class="advanced" v-if="record.sef || Object.keys(record.actions).length">
                     <h2>Rad sa dokumentom</h2>
-                    <small v-if="record.sef">SEF · {{ record.sef }}</small>
+                    <small v-if="record.sef">SEF · {{ record.sefLabel || record.sef }}</small>
+                    <p v-if="record.sefError" role="alert">{{ record.sefError }}</p>
 
-                    <button v-for="(text, key) in record.actions" :key="key" @click="active = key">
+                    <button
+                        v-for="(text, key) in record.actions"
+                        :key="key"
+                        :disabled="action.processing"
+                        @click="chooseAction(key)"
+                    >
                         {{ text }}
                     </button>
                     <form class="stack" v-if="active" @submit.prevent="submit">
                         <strong>{{ record.actions[active] }}</strong>
+                        <template v-if="active === 'send_to_efaktura'">
+                            <div>{{ label }} {{ record.invoice_number }} · {{ record.client }}</div>
+                            <b>{{ money(record.amount) }} {{ record.currency }}</b>
+                            <label v-if="record.invoice_document_type !== 'knjizno_odobrenje'"
+                                >Datum dospeća<input
+                                    type="date"
+                                    required
+                                    :min="record.issue_date"
+                                    v-model="action.due_date"
+                            /></label>
+                            <small>Proveri primaoca i iznos. Potvrda šalje dokument na SEF.</small>
+                        </template>
+                        <small v-if="active === 'storno'"
+                            >Potvrda kreira storno dokument i zatvara original. Proveri broj i iznos pre
+                            nastavka.</small
+                        >
                         <label v-if="['advance', 'create_credit_note'].includes(active)"
                             >Iznos<input
                                 type="number"
@@ -137,7 +240,14 @@ function save() {
                             ></template
                         >
                         <p role="alert">{{ Object.values(action.errors).join(' ') }}</p>
-                        <button class="primary" :disabled="action.processing">Potvrdi</button
+                        <button class="primary" :disabled="action.processing">
+                            {{
+                                action.processing
+                                    ? 'Obrada…'
+                                    : active === 'send_to_efaktura'
+                                      ? 'Potvrdi slanje na SEF'
+                                      : 'Potvrdi'
+                            }}</button
                         ><button type="button" @click="active = ''">Odustani</button>
                     </form>
                 </section>
@@ -145,3 +255,25 @@ function save() {
         </div>
     </Workspace>
 </template>
+<style scoped>
+.balance-box {
+    background: #f4f3ff;
+    color: #41378c;
+    padding: 14px;
+    border-radius: 10px;
+    margin: 12px 0;
+    line-height: 1.5;
+    font-size: 13px;
+}
+.payrow button,
+.balance-box button {
+    font-size: 12px;
+    padding: 7px 10px;
+}
+.cancel-payment {
+    color: #a43229;
+}
+.info [role='alert'] {
+    overflow-wrap: anywhere;
+}
+</style>

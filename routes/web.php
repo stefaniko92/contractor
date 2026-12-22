@@ -34,6 +34,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::put('/{id}', [VueInvoiceController::class, 'store'])->whereNumber('id');
         Route::delete('/{id}', [VueInvoiceController::class, 'destroy'])->whereNumber('id');
         Route::post('/{id}/payments', [VueInvoiceController::class, 'payment'])->whereNumber('id');
+        Route::match(['put', 'delete'], '/{id}/payments/{payment}', [VueInvoiceController::class, 'payment'])->whereNumber(['id', 'payment']);
         Route::get('/new', [VueInvoiceController::class, 'create'])->name('vue.invoice');
         Route::post('/', [VueInvoiceController::class, 'store'])->name('vue.invoice.store');
         Route::post('/clients', [VueInvoiceController::class, 'client']);

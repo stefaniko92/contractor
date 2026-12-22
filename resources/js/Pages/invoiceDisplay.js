@@ -8,6 +8,7 @@ export function state(record) {
     return (
         {
             in_preparation: 'Nacrt',
+            credited: 'Odobrena u celosti',
             issued: 'Izdata',
             sent: 'Poslata',
             charged: 'Naplaćena',

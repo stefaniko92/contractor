@@ -35,7 +35,7 @@ class VueInvoiceController extends Controller
         $currency = (string) $request->string('currency');
         $month = $request->string('month')->toString();
         $kind = $request->route('kind') ?? 'invoices';
-        $query = $user->invoices()->when(isset(self::TYPES[$kind]), fn ($q) => $q->where('invoice_document_type', self::TYPES[$kind]))->with(['client' => fn ($q) => $q->where('user_id', $user->id)->select('id', 'company_name')]);
+        $query = $user->invoices()->withBalances($user->id)->when(isset(self::TYPES[$kind]), fn ($q) => $q->where('invoice_document_type', self::TYPES[$kind]))->with(['client' => fn ($q) => $q->where('user_id', $user->id)->select('id', 'company_name')]);
         if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
             $query->whereYear('issue_date', substr($month, 0, 4))->whereMonth('issue_date', substr($month, 5));
         }
@@ -53,18 +53,18 @@ class VueInvoiceController extends Controller
             'draft' => ['in_preparation'],
         ];
         $today = today()->toDateString();
-        $breakdown = (clone $query)->without('client')->select('status')
+        $breakdown = (clone $query)->without('client')->select('balance_status as status')
             ->selectRaw('COUNT(*) as records, SUM(CASE WHEN due_date < ? THEN 1 ELSE 0 END) as overdue', [$today])
-            ->groupBy('status')->get();
+            ->groupBy('balance_status')->get();
         $counts = ['all' => $breakdown->sum('records')];
         foreach ($groups as $name => $statuses) {
             $counts[$name] = $breakdown->whereIn('status', $statuses)->sum('records');
         }
         $counts['late'] = $breakdown->whereIn('status', $groups['open'])->sum('overdue');
         if ($status === 'late') {
-            $query->whereIn('status', $groups['open'])->where('due_date', '<', $today);
+            $query->whereIn('balance_status', $groups['open'])->where('due_date', '<', $today);
         } elseif (isset($groups[$status])) {
-            $query->whereIn('status', $groups[$status]);
+            $query->whereIn('balance_status', $groups[$status]);
         } else {
             $status = '';
         }
@@ -169,23 +169,30 @@ class VueInvoiceController extends Controller
         return Inertia::location(route('vue.invoices'));
     }
 
-    public function payment(RecordInvoicePaymentRequest $request, int $id): HttpResponse
+    public function payment(RecordInvoicePaymentRequest $request, int $id, ?int $payment = null): HttpResponse
     {
-        DB::transaction(function () use ($request, $id) {
-            $invoice = $request->user()->invoices()->lockForUpdate()->findOrFail($id);
-            $paid = (int) round($invoice->incomes()->sum('amount') * 100);
-            $total = (int) round($invoice->amount * 100);
-            $amount = (int) round($request->float('amount') * 100);
-            if (! $this->workspace->canPay($invoice) || $paid !== $request->integer('paid') || $paid + $amount > $total) {
+        DB::transaction(function () use ($request, $id, $payment) {
+            $user = $request->user();
+            $invoice = $user->invoices()->lockForUpdate()->findOrFail($id);
+            $payments = $invoice->incomes()->where('user_id', $user->id);
+            $previous = $payment ? (clone $payments)->lockForUpdate()->findOrFail($payment) : null;
+            $paid = (int) round($payments->sum('amount') * 100);
+            $net = $invoice->netCents();
+            $amount = $request->isMethod('delete') ? 0 : (int) round($request->float('amount') * 100);
+            $next = $paid - (int) round(($previous?->amount ?? 0) * 100) + $amount;
+            $allowed = $previous ? $this->workspace->canCorrect($invoice) : $this->workspace->canPay($invoice);
+            if (! $allowed || $paid !== $request->integer('paid') || ($amount > 0 && $next > $net)) {
                 throw ValidationException::withMessages(['amount' => 'Proveri preostali iznos i osveži podatke o uplatama.']);
             }
-            $invoice->incomes()->create([
-                'user_id' => $request->user()->id,
-                'amount' => $amount / 100,
-                'date' => $request->input('date'),
-                'description' => 'Uplata po fakturi '.$invoice->invoice_number,
-            ]);
-            $invoice->update(['status' => $paid + $amount === $total ? 'charged' : 'uncharged']);
+            // A correction replaces the old entry and retains it for audit.
+            $previous?->delete();
+            if ($amount > 0) {
+                $invoice->incomes()->create([
+                    'user_id' => $user->id, 'amount' => $amount / 100, 'date' => $request->input('date'),
+                    'description' => $previous?->description ?? 'Uplata po fakturi '.$invoice->invoice_number,
+                ]);
+            }
+            $invoice->updateQuietly(['status' => $next > 0 && $next >= $net ? 'charged' : ($next > 0 ? 'uncharged' : 'issued')]);
         });
 
         return Inertia::location(route('vue.invoice.show', $id));

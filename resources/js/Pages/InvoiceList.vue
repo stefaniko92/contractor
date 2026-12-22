@@ -243,7 +243,7 @@ const period = computed(() =>
                             }}</b></span
                         >
                         <strong class="ledger-amount"
-                            >{{ money(row.amount) }} <em>{{ row.currency }}</em></strong
+                            >{{ money(row.net_amount ?? row.amount) }} <em>{{ row.currency }}</em></strong
                         >
                     </Link>
                     <a

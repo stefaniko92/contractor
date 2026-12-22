@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Services\FinanceOverview;
+use App\Services\InvoiceDocumentFlowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -155,8 +156,14 @@ class VueInvoiceTest extends TestCase
         $this->post($path.'final', ['advances' => [$advance->id]])->assertSessionHasNoErrors();
         $final = Invoice::where('source_profaktura_id', $proforma->id)->where('invoice_document_type', 'faktura')->sole();
         $this->assertEquals(125, $final->amount);
+        $this->postJson($base.'/actions/storno')->assertForbidden();
+        $this->deleteJson($base.'/payments/'.$advance->incomes()->sole()->id, ['paid' => 7500])->assertJsonValidationErrors('amount');
         $this->post('/workspace/invoices/'.$final->id.'/actions/issue')->assertSessionHasNoErrors();
         $this->assertSame('issued', $final->fresh()->status);
+        $this->post('/workspace/invoices/'.$final->id.'/actions/storno')->assertSessionHasNoErrors();
+        $this->assertEquals(75, app(InvoiceDocumentFlowService::class)->availableAdvanceAmount($advance->refresh()));
+        $this->assertCount(1, $final->advanceApplications);
+
         $this->actingAs(User::factory()->create())->post($path.'advance', ['amount' => 30])->assertNotFound();
     }
 
@@ -189,5 +196,100 @@ class VueInvoiceTest extends TestCase
         $next = $load(['page' => 2, 'sort' => 'oldest']);
         $this->assertSame(23, $next['counts']['all']);
         $this->assertCount(3, $next['rows']['data']);
+    }
+
+    private function issued(): array
+    {
+        [$invoice,$url,$data] = $this->draft();
+        $data['status'] = 'issued';
+        $this->put($url, $data)->assertSessionHasNoErrors();
+
+        return [$invoice->refresh(), $url];
+    }
+
+    public function test_reversal_never_creates_revenue_even_for_legacy_charged_originals(): void
+    {
+        [$invoice,$url] = $this->issued();
+        $this->post($url.'/actions/storno')->assertSessionHasNoErrors();
+        $this->assertSame('storned', $invoice->refresh()->status);
+        $this->assertTrue($invoice->stornoInvoices()->exists());
+        $invoice->updateQuietly(['status' => 'charged']);
+        $this->assertSame('Nema podataka', $this->get('/admin/analytics')->viewData('page')['props']['report']['paid']);
+        $this->assertEquals(0, $this->get('/admin')->viewData('page')['props']['monthly'][today()->month - 1]);
+        $list = $this->get('/workspace/invoices')->viewData('page')['props'];
+        $this->assertEquals(0, $list['counts']['paid']);
+        $this->assertCount(0, $list['totals']);
+        $this->postJson($url.'/actions/storno')->assertForbidden();
+    }
+
+    public function test_multiple_credits_reduce_collectible_balance_in_all_views(): void
+    {
+        [$invoice,$url] = $this->issued();
+        $payment = ['amount' => 25, 'date' => today()->toDateString(), 'paid' => 0];
+        $this->post($url.'/payments', $payment)->assertSessionHasNoErrors();
+        $flow = app(InvoiceDocumentFlowService::class);
+        $flow->createCreditNote($invoice, 30, 'A');
+        $flow->createCreditNote($invoice, 20, 'B');
+        $this->assertSame('125 RSD', $this->get('/admin/analytics')->viewData('page')['props']['report']['outstanding']);
+        $dashboard = $this->get('/admin')->viewData('page')['props'];
+        $this->assertEquals(125, $dashboard['outstanding']['RSD']);
+        $this->assertEquals(150, $dashboard['billed']['RSD']);
+        $this->assertEquals(150, $this->get('/workspace/invoices')->viewData('page')['props']['totals'][0]['billed']);
+        $this->assertEquals(15000, $this->get($url)->viewData('page')['props']['record']['net']);
+        $payment['paid'] = 2500;
+        $this->postJson($url.'/payments', ['amount' => 125.01] + $payment)->assertJsonValidationErrors('amount');
+        $this->post($url.'/payments', ['amount' => 125] + $payment)->assertSessionHasNoErrors();
+        $this->assertSame('charged', $invoice->refresh()->status);
+        $this->assertSame('150 RSD', $this->get('/admin/analytics')->viewData('page')['props']['report']['paid']);
+    }
+
+    public function test_corrections_retain_records_and_reject_stale_or_unrelated_payments(): void
+    {
+        [$invoice,$url] = $this->issued();
+        $path = $url.'/payments';
+        $date = today()->toDateString();
+        $this->post($path, ['paid' => 0, 'amount' => 200, 'date' => $date])->assertSessionHasNoErrors();
+        $original = $invoice->incomes()->sole();
+        $this->deleteJson($path.'/'.$original->id, ['paid' => 100])->assertJsonValidationErrors('amount');
+        $correction = ['amount' => 75, 'date' => $date, 'paid' => 20000];
+        $this->put($path.'/'.$original->id, $correction)->assertSessionHasNoErrors();
+        $this->assertSoftDeleted($original);
+        $this->assertSame('uncharged', $invoice->refresh()->status);
+        $this->assertSame('125 RSD', $this->get('/admin/analytics')->viewData('page')['props']['report']['outstanding']);
+        $this->putJson($path.'/'.$original->id, $correction)->assertNotFound();
+        $new = $invoice->incomes()->sole();
+        $this->actingAs(User::factory()->create());
+        $this->deleteJson($path.'/'.$new->id, ['paid' => 7500])->assertNotFound();
+        $this->actingAs($invoice->user);
+        $this->delete($path.'/'.$new->id, ['paid' => 7500])->assertSessionHasNoErrors();
+        $this->assertSame('issued', $invoice->refresh()->status);
+        $this->assertCount(0, $invoice->incomes);
+        $this->assertSoftDeleted($new);
+    }
+
+    public function test_reversing_unused_advance_restores_proforma_balance(): void
+    {
+        [$invoice,$url] = $this->issued();
+        $invoice->updateQuietly(['invoice_document_type' => 'profaktura']);
+        $flow = app(InvoiceDocumentFlowService::class);
+        $advance = $flow->createAdvanceFromProforma($invoice, 75);
+        $advance->updateQuietly(['status' => 'issued']);
+        $this->post('/workspace/invoices/'.$advance->id.'/actions/storno')->assertSessionHasNoErrors();
+        $this->assertSame(200.0, $flow->remainingProformaAmount($invoice));
+        $this->assertSame(0.0, $flow->availableAdvanceAmount($advance->refresh()));
+        $this->postJson($url.'/actions/send_to_efaktura')->assertForbidden();
+    }
+
+    public function test_full_credit_does_not_create_a_payment_or_a_late_receivable(): void
+    {
+        [$invoice,$url] = $this->issued();
+        $invoice->updateQuietly(['due_date' => today()->subDay()]);
+        app(InvoiceDocumentFlowService::class)->createCreditNote($invoice, 200, 'Odobrenje');
+        $record = $this->get($url)->viewData('page')['props']['record'];
+        $this->assertSame('credited', $record['status']);
+        $this->assertFalse($record['late']);
+        $this->assertFalse($record['canPay']);
+        $this->assertSame(0, $this->get('/admin')->viewData('page')['props']['openCount']);
+        $this->assertSame('Nema podataka', $this->get('/admin/analytics')->viewData('page')['props']['report']['paid']);
     }
 }

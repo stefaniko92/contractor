@@ -159,6 +159,8 @@ class EfakturaInvoice extends Model
                 default => strtolower($newStatus),
             };
 
+            $this->last_error = null;
+            $this->last_error_at = null;
             $this->updateStatus($mappedStatus, $response);
         }
 

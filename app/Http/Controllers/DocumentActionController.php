@@ -23,7 +23,7 @@ class DocumentActionController extends Controller
             $invoice = $user->invoices()->lockForUpdate()->findOrFail($id);
             abort_unless(isset($workspace->details($invoice)['actions'][$action]), 403);
             switch ($action) {
-                case 'issue':$invoice->update(['status' => 'issued']);
+                case 'issue':$invoice->updateQuietly(['status' => 'issued']);
                     break;
                 case 'advance':return $flow->createAdvanceFromProforma($invoice, $request->float('amount'));
                 case 'final':
@@ -39,6 +39,12 @@ class DocumentActionController extends Controller
                 case 'refresh_efaktura_status':
                 case 'send_to_efaktura':
                     if ($action === 'send_to_efaktura') {
+                        if ($request->filled('due_date') && $invoice->invoice_document_type !== 'knjizno_odobrenje') {
+                            if ($request->input('due_date') < $invoice->issue_date->toDateString()) {
+                                throw ValidationException::withMessages(['due_date' => 'Dospeće ne može biti pre izdavanja.']);
+                            }
+                            $invoice->due_date = $request->input('due_date');
+                        }
                         $availability = SefService::forUser($user->id)->getAvailabilityStatus();
                         if (! $availability['available']) {
                             return $availability['message'];
@@ -48,6 +54,9 @@ class DocumentActionController extends Controller
                         }
                     }
                     $result = $action === 'refresh_efaktura_status' ? $invoice->efakturaInvoice->refreshStatus() : app(SefInvoiceSubmissionService::class)->submit($invoice);
+                    if ($action === 'send_to_efaktura' && ($result['success'] ?? false) && $invoice->isDirty('due_date')) {
+                        $invoice->saveQuietly();
+                    }
                     if (isset($result['error']) || ($result['success'] ?? true) === false) {
                         return $result['error'] ?? 'SEF zahtev nije uspeo.';
                     }
@@ -101,7 +110,7 @@ class DocumentActionController extends Controller
             ]);
         }
 
-        $invoice->update(['status' => 'charged']);
+        $invoice->updateQuietly(['status' => 'storned']);
 
         return $stornoInvoice;
     }

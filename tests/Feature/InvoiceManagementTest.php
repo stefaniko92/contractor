@@ -672,4 +672,46 @@ class InvoiceManagementTest extends TestCase
             'amount' => 100,
         ], $attributes));
     }
+
+    public function test_domestic_advance_and_credit_can_be_sent_once_with_sef(): void
+    {
+        $invoice = $this->prepareInvoiceForSefFeedbackTest();
+        $credit = app(InvoiceDocumentFlowService::class)->createCreditNote($invoice, 1, 'Ispravka');
+        $advance = $this->createInvoice($invoice->client, ['invoice_document_type' => 'avansna_faktura', 'invoice_number' => 'A1/2026', 'status' => 'issued', 'delivery_date' => today()]);
+        $this->createInvoiceItem($advance);
+        Http::fake([
+            '*/publicApi/sales-invoice/ubl*' => Http::sequence()->push(['SalesInvoiceId' => 111])->push(['SalesInvoiceId' => 222]),
+            '*' => Http::response(['EFakturaRegisteredCompany' => true]),
+        ]);
+        $due = today()->addDays(12)->toDateString();
+        foreach ([$advance, $credit] as $record) {
+            $url = '/workspace/invoices/'.$record->id.'/actions/send_to_efaktura';
+            $this->post($url, ['due_date' => $due])->assertSessionHasNoErrors()->assertSessionHas('notice');
+            $this->assertSame('sent', $record->refresh()->efakturaInvoice->status);
+            $this->postJson($url)->assertForbidden();
+        }
+        $this->assertSame($due, $advance->refresh()->due_date->toDateString());
+    }
+
+    public function test_sef_retry_keeps_request_id_and_persists_due_date_only_after_success(): void
+    {
+        $invoice = $this->prepareInvoiceForSefFeedbackTest();
+        $url = '/workspace/invoices/'.$invoice->id.'/actions/';
+        $due = today()->addDays(5)->toDateString();
+        $initial = $invoice->due_date->toDateString();
+        Http::fake([
+            '*/publicApi/sales-invoice/ubl*' => Http::sequence()->push(['Message' => 'Greška'], 400)->push(['SalesInvoiceId' => 345]),
+            '*/publicApi/sales-invoice?*' => Http::response(['Status' => 'Accepted']),
+            '*' => Http::response(['EFakturaRegisteredCompany' => true]),
+        ]);
+        $this->postJson($url.'send_to_efaktura', ['due_date' => today()->subDay()->toDateString()])->assertJsonValidationErrors('due_date');
+        $this->post($url.'send_to_efaktura', ['due_date' => $due])->assertSessionHasErrors('sef_submission');
+        $this->assertSame($initial, $invoice->refresh()->due_date->toDateString());
+        $requestId = $invoice->efakturaInvoice->sef_request_id;
+        $this->post($url.'send_to_efaktura', ['due_date' => $due])->assertSessionHasNoErrors();
+        $this->assertSame($due, $invoice->refresh()->due_date->toDateString());
+        $this->assertSame($requestId, $invoice->efakturaInvoice->sef_request_id);
+        $this->post($url.'refresh_efaktura_status')->assertSessionHasNoErrors();
+        $this->assertSame('accepted', $invoice->refresh()->efakturaInvoice->status);
+    }
 }

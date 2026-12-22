@@ -86,6 +86,10 @@ Za domaćeg klijenta sa PIB-om u koloni SEF klikni „Proveri“ ili postojeći 
 
 Na listi Fakture pronađi dokument po broju ili klijentu. Proveri status, mesec i valutu. Otvori detalje → Uplate. Proveri „Preostalo“, unesi datum i stvarno primljeni iznos pa klikni „Evidentiraj uplatu“. Proveri istoriju uplata pre ponovnog unosa. Kod delimične naplate evidentiraj samo pristigli deo. Ako je od 300 RSD primljeno 125 RSD, ostaje 175 RSD. Finansije → Prihodi → Dodaj služi za zaseban ručni unos datuma, opisa i iznosa. Izbegni dupliranje već evidentirane uplate.
 
+Za pogrešan iznos ili datum otvori detalje fakture → Uplate → Ispravi. Proveri iznos i datum pa klikni „Sačuvaj ispravku“. Za pogrešno evidentiranu uplatu koristi „Poništi uplatu“ i proveri podatke pre potvrde. Ove radnje menjaju evidenciju u aplikaciji. Povraćaj novca se rešava odvojeno. Kod avansa koji je već primenjen na aktivnu konačnu fakturu ove izmene su zaključane.
+
+Ako postoje knjižna odobrenja, proveri iznos „Posle odobrenja“ pa oduzmi već evidentirane uplate. Za 200 RSD umanjenih za 50 RSD uz već plaćenih 25 RSD ostaje 125 RSD. Kod potpunog odobrenja bez uplate nema novog priliva.
+
 ## Profaktura, avans i konačna faktura
 
 U Poslovanje → Profakture i avansi → Profakture napravi profakturu i izaberi „Izdaj profakturu“. Za običnu fakturu iz profakture koristi „Kreiraj fakturu“ kada je prikazano. Ako postoje avansi, otvori detalje izdate profakture i proveri raspoložive akcije.
@@ -98,9 +102,9 @@ U Poslovanje → Profakture i avansi → Profakture napravi profakturu i izaberi
 
 SEF je Sistem elektronskih faktura. Podešavanja → SEF / eFaktura sadrži opciju Aktivna integracija, API ključ, PDV kategoriju i osnov oslobođenja. Ključ unesi isključivo u aplikaciji. Sačuvaj. Kada je prikazan Webhook, možeš koristiti „Aktiviraj obaveštenja“. Za izbor poreske kategorije traži stručnu proveru.
 
-Na detaljima izdate redovne fakture za domaćeg klijenta proveri Rad sa dokumentom → Pošalji na eFakturu. Proveri dokument i primaoca pre potvrde. Ako postoji SEF status, koristi „Proveri SEF status“ pre ponovnog pokušaja. Preuzimanje PDF-a i slanje na SEF su zasebne radnje.
+Na detaljima izdate redovne fakture, avansne fakture ili knjižnog odobrenja za domaćeg klijenta proveri Rad sa dokumentom → Pošalji na eFakturu. Proveri dokument, primaoca i iznos. Za redovnu ili avansnu fakturu proveri i datum dospeća pre potvrde slanja. Ako postoji SEF status, koristi „Proveri SEF status“ pre ponovnog pokušaja. Preuzimanje PDF-a i slanje na SEF su zasebne radnje.
 
-Za ispravku nacrta otvori nacrt. Kod izdate fakture proveri ponuđene akcije. „Storniraj“ je uslovljeno statusom dokumenta, SEF-a i prethodnim stornom. Za fakturu sa SEF statusom poslato, dostavljeno ili prihvaćeno može se ponuditi „Knjižno odobrenje“ ako postoji raspoloživ iznos. Proveri iznos i razlog. Pre potvrde proveri sa knjigovođom koji postupak odgovara slučaju. Ne obećavaj mogućnost poništavanja.
+Za ispravku nacrta otvori nacrt. Kod izdate fakture proveri ponuđene akcije. „Storniraj“ se može ponuditi za izdatu redovnu ili avansnu fakturu bez evidentirane naplate, uspešnog slanja, prethodnog storna ili povezanog odobrenja. Kod avansa proveri da li je već iskorišćen. Nemoj poništavati stvarnu uplatu da bi se pojavila akcija za storno. Za fakturu sa SEF statusom poslato, dostavljeno ili prihvaćeno može se ponuditi „Knjižno odobrenje“ ako postoji raspoloživ iznos. Proveri iznos i razlog. Pre potvrde proveri sa knjigovođom koji postupak odgovara slučaju. Ne obećavaj mogućnost poništavanja.
 
 ## Poreske obaveze i ručna zaduženja
 

@@ -87,7 +87,8 @@ const initials = (name) =>
                 <button class="customer-identity" @click="$emit('edit', r)">
                     <i class="portrait" :data-tone="r.company_name.charCodeAt(0) % 4">{{
                         initials(r.company_name)
-                    }}</i><span
+                    }}</i
+                    ><span
                         >{{ r.company_name
                         }}<small>{{
                             [r.city, r.country].filter(Boolean).join(', ') ||
@@ -115,7 +116,10 @@ const initials = (name) =>
                                 : { active: 'Aktivan', not_found: 'Nije na SEF-u', error: 'Pokušaj ponovo' }[
                                       r.verification
                                   ] || 'Proveri'
-                        }}</button><small v-else>—</small>
+                        }}</button
+                    ><small v-else>—</small>
+                    <small v-if="r.verifiedAt">{{ r.verifiedAt }}</small>
+                    <small v-if="r.verificationError" class="late">{{ r.verificationError }}</small>
                 </div>
                 <div class="actions">
                     <Link :href="'/workspace/invoices/new?client=' + r.id"

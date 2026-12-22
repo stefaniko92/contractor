@@ -16,9 +16,9 @@ class WorkspaceDashboardController extends Controller
         $user = $request->user();
         $today = today();
         $finance = $overview->forUser($user, invoicesOnly: true);
-        $issued = $workspace->invoices($user)->countsTowardsPausalIncome()
+        $issued = $workspace->invoices($user)->withBalances($user->id)->countsTowardsPausalIncome()
             ->whereYear('issue_date', $today->year)->whereMonth('issue_date', $today->month);
-        $open = $workspace->invoices($user)->whereIn('status', ['issued', 'sent', 'uncharged', 'unpaid']);
+        $open = $workspace->invoices($user)->withBalances($user->id)->whereIn('balance_status', ['issued', 'sent', 'uncharged', 'unpaid']);
         $late = (clone $open)->whereDate('due_date', '<', $today);
         $taxes = $finance['taxes'];
         $unpaid = $taxes->where('status', '!=', 'paid');

@@ -77,29 +77,55 @@ class Invoice extends Model
         return $this->hasMany(InvoiceItem::class);
     }
 
+    // Read-only projection. Credits reduce the original receivable, never the cash received.
+    public function scopeWithBalances(Builder $query, int $userId): Builder
+    {
+        $ledger = static::query()->where('user_id', $userId)
+            ->withSum(['incomes as receipts' => fn ($q) => $q->where('user_id', $userId)], 'amount')
+            ->withSum(['creditNotes as adjustments' => fn ($q) => $q->where('user_id', $userId)->countsTowardsPausalIncome()], 'amount')
+            ->withExists(['stornoInvoices as reversed' => fn ($q) => $q->where('user_id', $userId)]);
+
+        $balances = static::query()->fromSub($ledger, 'ledger')->select('ledger.*')
+            ->selectRaw('ROUND(amount + COALESCE(adjustments,0),2) as net_amount')
+            ->selectRaw("CASE WHEN reversed OR is_storno OR status='storned' THEN 'storned'
+                WHEN adjustments IS NOT NULL AND ROUND(amount + adjustments - COALESCE(receipts,0),2) <= 0
+                    AND COALESCE(receipts,0)=0 AND status NOT IN ('charged','paid') THEN 'credited'
+                WHEN adjustments IS NOT NULL AND ROUND(amount + adjustments - receipts,2) <= 0 THEN 'charged'
+                ELSE status END as balance_status")
+            ->selectRaw("COALESCE(receipts, CASE WHEN status IN ('charged','paid') THEN amount ELSE 0 END) as paid_amount");
+
+        return $query->fromSub($balances, 'invoices');
+    }
+
     public function scopeTotalsByCurrency(Builder $query, int $userId): Builder
     {
-        $payments = Income::query()->where('user_id', $userId)->select('invoice_id')
-            ->selectRaw('SUM(amount) as received')->groupBy('invoice_id');
-
         return $query->where('invoices.user_id', $userId)->countsTowardsPausalIncome()->reorder()
-            ->leftJoinSub($payments, 'payments', 'payments.invoice_id', '=', 'invoices.id')
             ->select('invoices.currency')
-            ->selectRaw('SUM(invoices.amount) as billed')
-            ->selectRaw("SUM(CASE WHEN invoices.status IN ('charged', 'paid') THEN invoices.amount ELSE COALESCE(payments.received, 0) END) as collected")
+            ->selectRaw('SUM(invoices.net_amount) as billed')
+            ->selectRaw('SUM(invoices.paid_amount) as collected')
             ->groupBy('invoices.currency');
+    }
+
+    public function netCents(): int
+    {
+        $adjustments = $this->creditNotes()->where('user_id', $this->user_id)->countsTowardsPausalIncome()->sum('amount');
+
+        return (int) round($this->amount * 100) + (int) round($adjustments * 100);
     }
 
     public function scopeCountsTowardsPausalIncome(Builder $query): Builder
     {
-        return $query->whereIn('status', [
-            'issued',
-            'sent',
-            'charged',
-            'uncharged',
-            'paid',
-            'unpaid',
-        ]);
+        return $query->whereNotExists(fn ($q) => $q->selectRaw('1')->from('invoices as reversals')
+            ->whereColumn('reversals.original_invoice_id', $query->qualifyColumn('id'))
+            ->whereColumn('reversals.user_id', $query->qualifyColumn('user_id'))
+            ->where('reversals.is_storno', true))->whereIn('status', [
+                'issued',
+                'sent',
+                'charged',
+                'uncharged',
+                'paid',
+                'unpaid',
+            ]);
     }
 
     /**
@@ -115,7 +141,7 @@ class Invoice extends Model
      */
     public function stornoInvoices(): HasMany
     {
-        return $this->hasMany(Invoice::class, 'original_invoice_id');
+        return $this->hasMany(Invoice::class, 'original_invoice_id')->where('is_storno', true);
     }
 
     public function sourceProfaktura(): BelongsTo
@@ -137,6 +163,11 @@ class Invoice extends Model
     public function advanceApplicationsAsAdvance(): HasMany
     {
         return $this->hasMany(InvoiceAdvanceApplication::class, 'advance_invoice_id');
+    }
+
+    public function activeAdvanceApplications(): HasMany
+    {
+        return $this->advanceApplicationsAsAdvance()->whereHas('invoice', fn ($q) => $q->where('status', '!=', 'storned')->whereDoesntHave('stornoInvoices'));
     }
 
     public function creditNotes(): HasMany
