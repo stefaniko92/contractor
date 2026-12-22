@@ -111,7 +111,7 @@ class SefServiceTest extends TestCase
         $this->user = User::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_configuration_error_when_sef_is_not_enabled()
     {
         // Create SEF settings but keep them disabled
@@ -132,7 +132,7 @@ class SefServiceTest extends TestCase
         $this->assertStringContainsString('onemogućena', $status['message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_configuration_error_when_api_key_is_missing()
     {
         // Create SEF settings enabled but without API key
@@ -153,7 +153,7 @@ class SefServiceTest extends TestCase
         $this->assertStringContainsString('API ključ nije postavljen', $status['message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_available_when_properly_configured()
     {
         // Create properly configured SEF settings
@@ -180,7 +180,7 @@ class SefServiceTest extends TestCase
         $this->assertEquals('SS', $service->getDefaultVatCategory());
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_settings_not_found_when_no_settings_exist()
     {
         $service = SefService::forUser($this->user->id);
@@ -195,7 +195,7 @@ class SefServiceTest extends TestCase
         $this->assertStringContainsString('podešavanja nisu pronađena', $status['message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_configuration_error_for_api_requests_when_not_configured()
     {
         $service = SefService::forUser($this->user->id);
@@ -207,7 +207,7 @@ class SefServiceTest extends TestCase
         $this->assertStringContainsString('nije konfigurisana ili omogućena', $result['error']);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_create_service_for_authenticated_user()
     {
         $this->actingAs($this->user);
@@ -374,7 +374,7 @@ class SefServiceTest extends TestCase
         $this->assertSame('Mali poreski obveznik.', $profile->exemptionReasonText);
     }
 
-    /** @test */
+    #[Test]
     public function it_handles_multiple_users_independently()
     {
         $user2 = User::factory()->create();

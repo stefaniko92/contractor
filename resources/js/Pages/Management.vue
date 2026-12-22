@@ -1,4 +1,7 @@
 <script setup>
+import { tr, formatLocale } from '../locale'
+
+import ListTools from './ListTools.vue'
 import { computed, ref, watch } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import './records.css'
@@ -14,24 +17,24 @@ const p = defineProps({
     subscriptions: Array,
     operations: Object,
 })
-const title = p.users ? 'Korisnici' : p.subscriptions ? 'Pretplate' : 'Operativni pregled'
+const title = p.users ? tr('Korisnici') : p.subscriptions ? tr('Pretplate') : tr('Operativni pregled')
 const stats = {
-    total_users: 'Korisnici',
-    new_users: 'Novi za 30 dana',
-    paid_users: 'Plaćeni nalozi',
-    trials: 'Probni period',
-    sef_failures: 'SEF greške',
-    drafts_older_than_day: 'Nacrti stariji od dana',
+    total_users: tr('Korisnici'),
+    new_users: tr('Novi za 30 dana'),
+    paid_users: tr('Plaćeni nalozi'),
+    trials: tr('Probni period'),
+    sef_failures: tr('SEF greške'),
+    drafts_older_than_day: tr('Nacrti stariji od dana'),
 }
 const fields = {
-    name: 'Ime i prezime',
-    email: 'E-pošta',
-    password: 'Nova lozinka',
-    company_name: 'Kompanija',
-    tax_id: 'PIB',
-    address: 'Adresa',
-    phone: 'Telefon',
-    default_currency: 'Valuta',
+    name: tr('Ime i prezime'),
+    email: tr('E-pošta'),
+    password: tr('Nova lozinka'),
+    company_name: tr('Kompanija'),
+    tax_id: tr('PIB'),
+    address: tr('Adresa'),
+    phone: tr('Telefon'),
+    default_currency: tr('Valuta'),
     swift_code: 'SWIFT',
     iban: 'IBAN',
 }
@@ -46,23 +49,23 @@ const form = useForm({
 const currentUser = computed(() => p.users?.find((u) => u.id === form.id))
 const editing = ref(false),
     query = ref('')
-const plans = { free: 'Besplatan', paid: 'Pretplata', legacy: 'Neograničen' }
+const plans = { free: tr('Besplatan'), paid: tr('Pretplata'), legacy: tr('Neograničen') }
 const statuses = {
-    active: 'Aktivna',
-    trialing: 'Probni period',
-    canceled: 'Otkazana',
-    past_due: 'Kašnjenje',
-    incomplete: 'Nepotpuna',
-    incomplete_expired: 'Istekla',
-    unpaid: 'Neplaćena',
-    paused: 'Pauzirana',
+    active: tr('Aktivna'),
+    trialing: tr('Probni period'),
+    canceled: tr('Otkazana'),
+    past_due: tr('Kašnjenje'),
+    incomplete: tr('Nepotpuna'),
+    incomplete_expired: tr('Istekla'),
+    unpaid: tr('Neplaćena'),
+    paused: tr('Pauzirana'),
 }
 const filter = ref(''),
     role = ref(''),
     sort = ref('new')
 const entries = computed(() => p.users || p.subscriptions || [])
 const summary = computed(() => [
-    ['Ukupno', entries.value.length, ''],
+    [tr('Ukupno'), entries.value.length, ''],
     ...Object.entries(
         p.users
             ? plans
@@ -73,7 +76,7 @@ const summary = computed(() => [
         key,
     ]),
 ])
-const name = (r) => r.name || r.owner?.name || 'Bez naloga'
+const name = (r) => r.name || r.owner?.name || tr('Bez naloga')
 const shortDate = (value) => date(value?.slice(0, 10))
 const filtered = computed(() => {
     const needle = query.value.trim().toLowerCase()
@@ -86,7 +89,7 @@ const filtered = computed(() => {
                 .toLowerCase()
                 .includes(needle),
     )
-    if (sort.value === 'name') rows.sort((a, b) => name(a).localeCompare(name(b), 'sr-Latn'))
+    if (sort.value === 'name') rows.sort((a, b) => name(a).localeCompare(name(b), formatLocale))
     if (sort.value === 'usage') rows.sort((a, b) => b.monthly_invoices - a.monthly_invoices)
     if (sort.value === 'old') rows.reverse()
     return rows
@@ -146,7 +149,7 @@ function saveSubscription() {
 }
 function deleteAccount() {
     const email = prompt(
-        'Trajno brisanje naloga i njegovih podataka. Unesi adresu e-pošte naloga za potvrdu.',
+        tr('Trajno brisanje naloga i njegovih podataka. Unesi adresu e-pošte naloga za potvrdu.'),
     )
     if (email)
         router.delete('/admin/users/' + form.id, {
@@ -155,7 +158,7 @@ function deleteAccount() {
         })
 }
 function deleteSubscription() {
-    if (confirm('Obrisati lokalni zapis? Stripe pretplata ostaje nepromenjena.'))
+    if (confirm(tr('Obrisati lokalni zapis? Stripe pretplata ostaje nepromenjena.')))
         router.delete('/admin/subscriptions/' + sub.id, { onSuccess: () => (managing.value = false) })
 }
 if (p.selected && p.users) edit(p.users.find((r) => r.id == p.selected))
@@ -172,15 +175,15 @@ function save() {
                     <h1>{{ title }}</h1>
                     <small>{{
                         operations
-                            ? 'Aktivacija i poteškoće u poslednjih 30 dana'
+                            ? tr('Aktivacija i poteškoće u poslednjih 30 dana')
                             : users
-                              ? 'Pristup aplikaciji i potrošnja mesečnog limita'
-                              : 'Lokalna evidencija pretplata'
+                              ? tr('Pristup aplikaciji i potrošnja mesečnog limita')
+                              : tr('Lokalna evidencija pretplata')
                     }}</small>
                 </div>
-                <button v-if="users" class="primary" @click="edit()">+ Novi korisnik</button
+                <button v-if="users" class="primary" @click="edit()">{{ tr('+ Novi korisnik') }}</button
                 ><button v-if="subscriptions" class="primary" @click="manage()">
-                    + Evidentiraj pretplatu
+                    {{ tr('+ Evidentiraj pretplatu') }}
                 </button>
             </header>
             <template v-if="operations">
@@ -191,7 +194,7 @@ function save() {
                     </section>
                 </div>
                 <section>
-                    <h2>Aktivacija korisnika · 30 dana</h2>
+                    <h2>{{ tr('Aktivacija korisnika · 30 dana') }}</h2>
                     <div class="row line funnel" v-for="r in operations.funnel" :key="r.label">
                         <span>{{ r.label }}</span
                         ><progress max="100" :value="r.rate || 0"></progress
@@ -200,14 +203,14 @@ function save() {
                 </section>
                 <section
                     v-for="(text, k) in {
-                        blockers: 'Nedovršeni koraci',
-                        drafts: 'Nacrti',
-                        sef_failures: 'SEF greške',
+                        blockers: tr('Nedovršeni koraci'),
+                        drafts: tr('Nacrti'),
+                        sef_failures: tr('SEF greške'),
                     }"
                     :key="k"
                 >
                     <h2>{{ text }}</h2>
-                    <p v-if="!operations[k].length" class="muted">Nema stavki za prikaz.</p>
+                    <p v-if="!operations[k].length" class="muted">{{ tr('Nema stavki za prikaz.') }}</p>
                     <div
                         class="row line"
                         v-for="r in operations[k]"
@@ -223,46 +226,43 @@ function save() {
             <template v-else>
                 <section v-if="managing">
                     <form class="stack" @submit.prevent="saveSubscription">
-                        <h2>Evidencija pretplate</h2>
+                        <h2>{{ tr('Evidencija pretplate') }}</h2>
                         <div class="muted">
-                            Izmene utiču na pristup aplikaciji. Naplata na Stripe-u se vodi odvojeno.
+                            {{
+                                tr(
+                                    'Izmene utiču na pristup aplikaciji. Naplata na Stripe-u se vodi odvojeno.',
+                                )
+                            }}
                         </div>
                         <div class="fields">
                             <label
-                                >Nalog<select v-model="sub.user_id" :disabled="!!sub.id" required>
+                                >{{ tr('Nalog')
+                                }}<select v-model="sub.user_id" :disabled="!!sub.id" required>
                                     <option v-for="m in members" :key="m.id" :value="m.id">
                                         {{ m.name }} · {{ m.email }}
                                     </option>
                                 </select></label
                             >
-                            <label>Tip<input v-model="sub.type" required /></label>
+                            <label>{{ tr('Tip') }}<input v-model="sub.type" required /></label>
                             <label
                                 >Stripe ID<input v-model="sub.stripe_id" required :disabled="!!sub.id"
                             /></label>
-                            <label>Cena · Stripe ID<input v-model="sub.stripe_price" /></label>
+                            <label>{{ tr('Cena · Stripe ID') }}<input v-model="sub.stripe_price" /></label>
                             <label
-                                >Status<select v-model="sub.stripe_status">
-                                    <option
-                                        v-for="s in [
-                                            'active',
-                                            'trialing',
-                                            'canceled',
-                                            'past_due',
-                                            'incomplete',
-                                            'incomplete_expired',
-                                            'unpaid',
-                                            'paused',
-                                        ]"
-                                        :key="s"
-                                    >
-                                        {{ s }}
+                                >{{ tr('Status')
+                                }}<select v-model="sub.stripe_status">
+                                    <option v-for="(label, id) in statuses" :key="id" :value="id">
+                                        {{ label }}
                                     </option>
                                 </select></label
                             >
                             <label
-                                >Kraj probnog perioda<input type="date" v-model="sub.trial_ends_at"
+                                >{{ tr('Kraj probnog perioda')
+                                }}<input type="date" v-model="sub.trial_ends_at"
                             /></label>
-                            <label>Kraj pretplate<input type="date" v-model="sub.ends_at" /></label>
+                            <label
+                                >{{ tr('Kraj pretplate') }}<input type="date" v-model="sub.ends_at"
+                            /></label>
                         </div>
                         <div role="alert" v-if="sub.hasErrors">{{ Object.values(sub.errors).join(' ') }}</div>
                         <div class="actions">
@@ -271,24 +271,24 @@ function save() {
                                 type="button"
                                 @click="deleteSubscription"
                             >
-                                Obriši zapis</button
-                            ><button type="button" @click="managing = false">Zatvori</button
-                            ><button class="primary" :disabled="sub.processing">Sačuvaj</button>
+                                {{ tr('Obriši zapis') }}</button
+                            ><button type="button" @click="managing = false">{{ tr('Zatvori') }}</button
+                            ><button class="primary" :disabled="sub.processing">{{ tr('Sačuvaj') }}</button>
                         </div>
                     </form>
                 </section>
                 <section v-if="editing">
                     <form class="stack" @submit.prevent="save">
-                        <h2>{{ form.id ? 'Izmena naloga' : 'Novi korisnik' }}</h2>
+                        <h2>{{ form.id ? tr('Izmena naloga') : tr('Novi korisnik') }}</h2>
                         <div class="muted" v-if="currentUser">
-                            {{ plans[currentUser.plan] }} · Fakture ovog meseca
+                            {{ plans[currentUser.plan] }} {{ tr('· Fakture ovog meseca') }}
                             {{ currentUser.monthly_invoices }}
                             <span v-if="currentUser.stripe_id"> · Stripe {{ currentUser.stripe_id }}</span>
                             <span v-if="currentUser.pm_last_four">
                                 · {{ currentUser.pm_type }} •••• {{ currentUser.pm_last_four }}</span
                             >
                             <span v-if="currentUser.trial_ends_at">
-                                · Proba do {{ shortDate(currentUser.trial_ends_at) }}</span
+                                {{ tr('· Proba do') }} {{ shortDate(currentUser.trial_ends_at) }}</span
                             >
                         </div>
                         <div class="fields">
@@ -300,17 +300,18 @@ function save() {
                                     autocomplete="off"
                             /></label>
                             <label v-if="currentUser && form.email === currentUser.email"
-                                >E-pošta potvrđena<input
-                                    type="datetime-local"
-                                    step="1"
-                                    v-model="form.verified_at"
+                                >{{ tr('E-pošta potvrđena')
+                                }}<input type="datetime-local" step="1" v-model="form.verified_at"
                             /></label>
                             <label class="check"
-                                ><input type="checkbox" v-model="form.is_admin" />Administrator</label
+                                ><input type="checkbox" v-model="form.is_admin" />{{
+                                    tr('Administrator')
+                                }}</label
                             >
                             <label class="check"
-                                ><input type="checkbox" v-model="form.is_grandfathered" />Neograničen
-                                pristup</label
+                                ><input type="checkbox" v-model="form.is_grandfathered" />{{
+                                    tr('Neograničen pristup')
+                                }}</label
                             >
                         </div>
                         <div v-if="form.hasErrors" role="alert">
@@ -326,10 +327,10 @@ function save() {
                                 "
                                 @click="deleteAccount"
                             >
-                                Obriši nalog
+                                {{ tr('Obriši nalog') }}
                             </button>
-                            <button type="button" @click="editing = false">Zatvori</button
-                            ><button class="primary" :disabled="form.processing">Sačuvaj</button>
+                            <button type="button" @click="editing = false">{{ tr('Zatvori') }}</button
+                            ><button class="primary" :disabled="form.processing">{{ tr('Sačuvaj') }}</button>
                         </div>
                     </form>
                 </section>
@@ -349,131 +350,148 @@ function save() {
                         <label class="find-record"
                             ><UiIcon name="search" /><input
                                 type="search"
-                                aria-label="Pretraga"
+                                :aria-label="tr('Pretraga')"
                                 :placeholder="
                                     users
-                                        ? 'Ime, e-pošta, firma, PIB ili Stripe ID'
-                                        : 'Ime, e-pošta ili Stripe ID'
+                                        ? tr('Ime, e-pošta, firma, PIB ili Stripe ID')
+                                        : tr('Ime, e-pošta ili Stripe ID')
                                 "
                                 v-model="query"
                         /></label>
-                        <select aria-label="Plan ili status" v-model="filter">
-                            <option value="">{{ users ? 'Svi planovi' : 'Svi statusi' }}</option>
+                        <select :aria-label="tr('Plan ili status')" v-model="filter">
+                            <option value="">{{ users ? tr('Svi planovi') : tr('Svi statusi') }}</option>
                             <option v-for="(label, key) in users ? plans : statuses" :key="key" :value="key">
                                 {{ label }}
                             </option>
                         </select>
-                        <select aria-label="Uloga" v-if="users" v-model="role">
-                            <option value="">Sve uloge</option>
-                            <option value="admin">Administratori</option>
-                            <option value="user">Korisnici</option>
+                        <select :aria-label="tr('Uloga')" v-if="users" v-model="role">
+                            <option value="">{{ tr('Sve uloge') }}</option>
+                            <option value="admin">{{ tr('Administratori') }}</option>
+                            <option value="user">{{ tr('Korisnici') }}</option>
                         </select>
-                        <select aria-label="Redosled" v-model="sort">
-                            <option value="new">Najnoviji</option>
-                            <option value="old">Najstariji</option>
-                            <option value="name">Po imenu</option>
-                            <option v-if="users" value="usage">Najviše faktura</option>
+                        <select :aria-label="tr('Redosled')" v-model="sort">
+                            <option value="new">{{ tr('Najnoviji') }}</option>
+                            <option value="old">{{ tr('Najstariji') }}</option>
+                            <option value="name">{{ tr('Po imenu') }}</option>
+                            <option v-if="users" value="usage">{{ tr('Najviše faktura') }}</option>
                         </select>
                         <button
                             v-if="!editing && !managing && !removing && visible.some((r) => r.can_delete)"
                             @click="removing = true"
                         >
-                            Grupno brisanje
+                            {{ tr('Grupno brisanje') }}
                         </button>
                     </div>
                     <form class="record-tools" v-if="removing" @submit.prevent="deleteSelected">
                         <span
                             >{{
                                 users
-                                    ? 'Samo prazni nalozi bez administratorskih prava.'
-                                    : 'Samo neaktivni lokalni zapisi. Stripe ostaje nepromenjen.'
+                                    ? tr('Samo prazni nalozi bez administratorskih prava.')
+                                    : tr('Samo neaktivni lokalni zapisi. Stripe ostaje nepromenjen.')
                             }}
-                            Za potvrdu upiši OBRIŠI.</span
+                            {{ tr('Za potvrdu upiši OBRIŠI.') }}</span
                         >
                         <label
                             ><input
-                                aria-label="Potvrda brisanja"
+                                :aria-label="tr('Potvrda brisanja')"
                                 v-model="removal.confirmation"
                                 autocomplete="off"
                         /></label>
-                        <button type="button" @click="cancelRemoval">Odustani</button>
+                        <button type="button" @click="cancelRemoval">{{ tr('Odustani') }}</button>
                         <button
                             :disabled="
                                 !chosen.length || removal.processing || removal.confirmation !== 'OBRIŠI'
                             "
                         >
-                            Obriši ({{ chosen.length }})
+                            {{ tr('Obriši (') }}{{ chosen.length }})
                         </button>
                         <div v-if="removal.hasErrors" role="alert">
                             {{ Object.values(removal.errors).join(' ') }}
                         </div>
                     </form>
-                    <div class="record-row record-head">
-                        <span>Nalog</span><span>{{ users ? 'Firma' : 'Pretplata' }}</span
-                        ><span>{{ users ? 'Plan' : 'Status' }}</span
-                        ><span>{{ users ? 'Fakture ovog meseca' : 'Kraj perioda' }}</span
-                        ><span></span>
-                    </div>
-                    <div class="record-row" v-for="r in visible" :key="r.id">
-                        <div class="record-name">
-                            <input
-                                v-if="removing"
-                                type="checkbox"
-                                :disabled="!r.can_delete"
-                                :aria-label="'Izaberi ' + name(r)"
-                                v-model="chosen"
-                                :value="r.id"
-                            />
+                    <ListTools
+                        :area="users ? 'users' : 'subscriptions'"
+                        :columns="[
+                            users ? tr('Firma') : tr('Pretplata'),
+                            users ? tr('Plan') : tr('Status'),
+                            users ? tr('Fakture ovog meseca') : tr('Kraj perioda'),
+                        ]"
+                        ><div class="record-row record-head">
+                            <span>{{ tr('Nalog') }}</span
+                            ><span>{{ users ? tr('Firma') : tr('Pretplata') }}</span
+                            ><span>{{ users ? tr('Plan') : tr('Status') }}</span
+                            ><span>{{ users ? tr('Fakture ovog meseca') : tr('Kraj perioda') }}</span
+                            ><span></span>
+                        </div>
+                        <div class="record-row" v-for="r in visible" :key="r.id">
+                            <div class="record-name">
+                                <input
+                                    v-if="removing"
+                                    type="checkbox"
+                                    :disabled="!r.can_delete"
+                                    :aria-label="tr('Izaberi') + ' ' + name(r)"
+                                    v-model="chosen"
+                                    :value="r.id"
+                                />
+                                <div>
+                                    <b>{{ name(r) }}</b
+                                    ><small>{{ r.email || r.owner?.email }}</small
+                                    ><small
+                                        >{{ r.is_admin ? tr('Administrator ·') + ' ' : ''
+                                        }}{{ shortDate(r.created_at) }}</small
+                                    >
+                                </div>
+                            </div>
                             <div>
-                                <b>{{ name(r) }}</b
-                                ><small>{{ r.email || r.owner?.email }}</small
-                                ><small
-                                    >{{ r.is_admin ? 'Administrator · ' : ''
-                                    }}{{ shortDate(r.created_at) }}</small
+                                {{ users ? r.business || tr('Bez firme') : r.type
+                                }}<small>{{ users ? r.pib : r.stripe_id }}</small>
+                            </div>
+                            <div>
+                                <span
+                                    class="record-tag"
+                                    :class="{
+                                        green: r.plan === 'paid' || r.stripe_status === 'active',
+                                        red: ['unpaid', 'past_due'].includes(r.stripe_status),
+                                    }"
+                                    >{{ plans[r.plan] || statuses[r.stripe_status] || r.stripe_status }}</span
+                                >
+                            </div>
+                            <div class="record-price" v-if="users">
+                                <span class="mobile-caption">{{ tr('Fakture ovog meseca ·') }} </span
+                                ><b>{{ r.monthly_invoices }} {{ r.plan === 'free' ? '/ ' + limit : '' }}</b
+                                ><small v-if="r.plan === 'free' && r.monthly_invoices >= limit">{{
+                                    tr('Limit dostignut')
+                                }}</small>
+                            </div>
+                            <div class="record-price" v-else>
+                                {{ shortDate(r.ends_at || r.trial_ends_at)
+                                }}<small v-if="!r.ends_at && r.trial_ends_at">{{
+                                    tr('Probni period')
+                                }}</small>
+                            </div>
+                            <div>
+                                <button @click="users ? edit(r) : manage(r)">
+                                    {{ users ? tr('Izmeni') : tr('Detalji') }}</button
+                                ><a
+                                    v-if="subscriptions && r.owner"
+                                    :href="'/admin/users/' + r.user_id + '/edit'"
+                                    >{{ tr('Nalog →') }}</a
                                 >
                             </div>
                         </div>
-                        <div>
-                            {{ users ? r.business || 'Bez firme' : r.type
-                            }}<small>{{ users ? r.pib : r.stripe_id }}</small>
-                        </div>
-                        <div>
-                            <span
-                                class="record-tag"
-                                :class="{
-                                    green: r.plan === 'paid' || r.stripe_status === 'active',
-                                    red: ['unpaid', 'past_due'].includes(r.stripe_status),
-                                }"
-                                >{{ plans[r.plan] || statuses[r.stripe_status] || r.stripe_status }}</span
-                            >
-                        </div>
-                        <div class="record-price" v-if="users">
-                            <span class="mobile-caption">Fakture ovog meseca · </span
-                            ><b>{{ r.monthly_invoices }} {{ r.plan === 'free' ? '/ ' + limit : '' }}</b
-                            ><small v-if="r.plan === 'free' && r.monthly_invoices >= limit"
-                                >Limit dostignut</small
-                            >
-                        </div>
-                        <div class="record-price" v-else>
-                            {{ shortDate(r.ends_at || r.trial_ends_at)
-                            }}<small v-if="!r.ends_at && r.trial_ends_at">Probni period</small>
-                        </div>
-                        <div>
-                            <button @click="users ? edit(r) : manage(r)">
-                                {{ users ? 'Izmeni' : 'Detalji' }}</button
-                            ><a v-if="subscriptions && r.owner" :href="'/admin/users/' + r.user_id + '/edit'"
-                                >Nalog →</a
-                            >
-                        </div>
-                    </div>
+                    </ListTools>
                     <div class="record-pages">
                         <span>{{
-                            filtered.length ? filtered.length + ' rezultata' : 'Nema rezultata za ovaj izbor'
+                            filtered.length
+                                ? filtered.length + (' ' + tr('rezultata'))
+                                : tr('Nema rezultata za ovaj izbor')
                         }}</span>
                         <template v-if="pages > 1"
-                            ><button :disabled="page === 1" @click="page--">Prethodna</button>{{ page }} /
-                            {{ pages
-                            }}<button :disabled="page === pages" @click="page++">Sledeća</button></template
+                            ><button :disabled="page === 1" @click="page--">{{ tr('Prethodna') }}</button
+                            >{{ page }} / {{ pages
+                            }}<button :disabled="page === pages" @click="page++">
+                                {{ tr('Sledeća') }}
+                            </button></template
                         >
                     </div>
                 </section>

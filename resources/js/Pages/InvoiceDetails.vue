@@ -1,4 +1,6 @@
 <script setup>
+import { tr } from '../locale'
+
 import { computed, ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import Workspace from './Workspace.vue'
@@ -22,11 +24,12 @@ function correct(cancel = false) {
     if (cancel) {
         if (
             confirm(
-                'Poništi evidenciju uplate od ' +
+                tr('Poništi evidenciju uplate od') +
+                    ' ' +
                     money(editing.value.amount) +
                     ' ' +
                     props.record.currency +
-                    '? Ovo ne menja transakciju u banci.',
+                    tr('? Ovo ne menja transakciju u banci.'),
             )
         )
             correction.delete(url)
@@ -41,9 +44,11 @@ const action = useForm({
     due_date: props.record.due_date || props.today,
 })
 const label =
-    { profaktura: 'Profaktura', avansna_faktura: 'Avansna faktura', knjizno_odobrenje: 'Knjižno odobrenje' }[
-        props.record.invoice_document_type
-    ] || 'Faktura'
+    {
+        profaktura: tr('Profaktura'),
+        avansna_faktura: tr('Avansna faktura'),
+        knjizno_odobrenje: tr('Knjižno odobrenje'),
+    }[props.record.invoice_document_type] || tr('Faktura')
 function chooseAction(key) {
     action.reset()
     action.clearErrors()
@@ -69,7 +74,7 @@ function save() {
                               ? '/admin/avansna-fakturas'
                               : '/workspace/invoices'
                     "
-                    ><UiIcon name="back" :size="14" /> Nazad na listu</Link
+                    ><UiIcon name="back" :size="14" /> {{ tr('Nazad na listu') }}</Link
                 >
                 <h1>{{ label }} {{ record.invoice_number }}</h1>
             </div>
@@ -86,7 +91,7 @@ function save() {
                         record.id
                     "
                     ><UiIcon name="copy" :size="16" />{{
-                        record.invoice_document_type === 'profaktura' ? 'Kreiraj fakturu' : 'Kopiraj'
+                        record.invoice_document_type === 'profaktura' ? tr('Kreiraj fakturu') : tr('Kopiraj')
                     }}</Link
                 >
                 <Link
@@ -96,17 +101,21 @@ function save() {
                     "
                     class="action"
                     :href="'/workspace/invoices/new?duplicate=' + record.id"
-                    ><UiIcon name="copy" :size="16" />Kopiraj</Link
+                    ><UiIcon name="copy" :size="16" />{{ tr('Kopiraj') }}</Link
                 >
-                <a class="action" :href="'/invoices/' + record.id + '/print'" target="_blank" rel="noopener"
-                    >Štampaj</a
+                <a
+                    class="action"
+                    :href="'/invoices/' + record.id + '/print'"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ tr('Štampaj') }}</a
                 >
                 <a
                     class="action primary"
                     :href="'/invoices/' + record.id + '/download'"
                     target="_blank"
                     rel="noopener"
-                    ><UiIcon name="download" :size="16" />Preuzmi PDF</a
+                    ><UiIcon name="download" :size="16" />{{ tr('Preuzmi PDF') }}</a
                 >
             </div>
         </header>
@@ -121,14 +130,17 @@ function save() {
                     <h2>{{ record.client }}</h2>
                     <div class="amount">{{ money(record.amount) }} {{ record.currency }}</div>
                     <div class="balance-box" v-if="net < Math.round(record.amount * 100)">
-                        <div>Odobreno · {{ money(record.amount - net / 100) }} {{ record.currency }}</div>
-                        <b>Posle odobrenja · {{ money(net / 100) }} {{ record.currency }}</b>
+                        <div>
+                            {{ tr('Odobreno ·') }} {{ money(record.amount - net / 100) }}
+                            {{ record.currency }}
+                        </div>
+                        <b>{{ tr('Posle odobrenja ·') }} {{ money(net / 100) }} {{ record.currency }}</b>
                     </div>
-                    <small>Dospeće {{ date(record.due_date) }}</small>
+                    <small>{{ tr('Dospeće') }} {{ date(record.due_date) }}</small>
                     <p v-if="record.description" class="note">{{ record.description }}</p>
                 </section>
                 <section v-if="record.canPay || record.payments.length">
-                    <h2><UiIcon name="wallet" /> Uplate</h2>
+                    <h2><UiIcon name="wallet" /> {{ tr('Uplate') }}</h2>
                     <div class="payrow row" v-for="p in record.payments" :key="p.id">
                         <small>{{ date(p.date) }}</small
                         ><b>{{ money(p.amount) }} {{ record.currency }}</b>
@@ -137,19 +149,20 @@ function save() {
                             :disabled="correction.processing || payment.processing"
                             @click="editPayment(p)"
                         >
-                            Ispravi
+                            {{ tr('Ispravi') }}
                         </button>
                     </div>
                     <p class="balance-box" v-if="remaining < 0 && net >= 0 && record.paid">
-                        Više uplaćeno · {{ money(-remaining) }} {{ record.currency }}
+                        {{ tr('Više uplaćeno ·') }} {{ money(-remaining) }} {{ record.currency }}
                     </p>
                     <form v-if="editing" class="balance-box" @submit.prevent="correct()">
-                        <strong>Ispravka uplate od {{ date(editing.date) }}</strong>
+                        <strong>{{ tr('Ispravka uplate od') }} {{ date(editing.date) }}</strong>
                         <label
-                            >Datum uplate<input type="date" :max="today" required v-model="correction.date"
+                            >{{ tr('Datum uplate')
+                            }}<input type="date" :max="today" required v-model="correction.date"
                         /></label>
                         <label
-                            >Iznos uplate ({{ record.currency }})<input
+                            >{{ tr('Iznos uplate (') }}{{ record.currency }})<input
                                 type="number"
                                 min="0.01"
                                 step="0.01"
@@ -160,31 +173,35 @@ function save() {
                         <p v-if="correction.hasErrors" role="alert">
                             {{ Object.values(correction.errors).join(' ') }}
                         </p>
-                        <button class="primary" :disabled="correction.processing">Sačuvaj ispravku</button>
+                        <button class="primary" :disabled="correction.processing">
+                            {{ tr('Sačuvaj ispravku') }}
+                        </button>
                         <div class="row">
                             <button type="button" :disabled="correction.processing" @click="editing = null">
-                                Odustani</button
+                                {{ tr('Odustani') }}</button
                             ><button
                                 type="button"
                                 class="cancel-payment"
                                 :disabled="correction.processing"
                                 @click="correct(true)"
                             >
-                                Poništi uplatu
+                                {{ tr('Poništi uplatu') }}
                             </button>
                         </div>
-                        <small>Menja se samo evidencija u aplikaciji.</small>
+                        <small>{{ tr('Menja se samo evidencija u aplikaciji.') }}</small>
                     </form>
                     <form v-else-if="record.canPay && remaining > 0" @submit.prevent="save">
                         <div class="payrow row">
-                            <span>Preostalo</span
+                            <span>{{ tr('Preostalo') }}</span
                             ><strong>{{ money(remaining) }} {{ record.currency }}</strong>
                         </div>
                         <label
-                            >Datum uplate<input v-model="payment.date" type="date" :max="today" required
+                            >{{ tr('Datum uplate')
+                            }}<input v-model="payment.date" type="date" :max="today" required
                         /></label>
                         <label
-                            >Iznos uplate<input
+                            >{{ tr('Iznos uplate')
+                            }}<input
                                 v-model="payment.amount"
                                 type="number"
                                 min="0.01"
@@ -195,11 +212,13 @@ function save() {
                         <p role="alert" v-if="payment.hasErrors">
                             {{ Object.values(payment.errors).join(' ') }}
                         </p>
-                        <button class="primary" :disabled="payment.processing">Evidentiraj uplatu</button>
+                        <button class="primary" :disabled="payment.processing">
+                            {{ tr('Evidentiraj uplatu') }}
+                        </button>
                     </form>
                 </section>
                 <section class="advanced" v-if="record.sef || Object.keys(record.actions).length">
-                    <h2>Rad sa dokumentom</h2>
+                    <h2>{{ tr('Rad sa dokumentom') }}</h2>
                     <small v-if="record.sef">SEF · {{ record.sefLabel || record.sef }}</small>
                     <p v-if="record.sefError" role="alert">{{ record.sefError }}</p>
 
@@ -217,28 +236,28 @@ function save() {
                             <div>{{ label }} {{ record.invoice_number }} · {{ record.client }}</div>
                             <b>{{ money(record.amount) }} {{ record.currency }}</b>
                             <label v-if="record.invoice_document_type !== 'knjizno_odobrenje'"
-                                >Datum dospeća<input
+                                >{{ tr('Datum dospeća')
+                                }}<input
                                     type="date"
                                     required
                                     :min="record.issue_date"
                                     v-model="action.due_date"
                             /></label>
-                            <small>Proveri primaoca i iznos. Potvrda šalje dokument na SEF.</small>
+                            <small>{{
+                                tr('Proveri primaoca i iznos. Potvrda šalje dokument na SEF.')
+                            }}</small>
                         </template>
-                        <small v-if="active === 'storno'"
-                            >Potvrda kreira storno dokument i zatvara original. Proveri broj i iznos pre
-                            nastavka.</small
-                        >
+                        <small v-if="active === 'storno'">{{
+                            tr(
+                                'Potvrda kreira storno dokument i zatvara original. Proveri broj i iznos pre nastavka.',
+                            )
+                        }}</small>
                         <label v-if="['advance', 'create_credit_note'].includes(active)"
-                            >Iznos<input
-                                type="number"
-                                step="0.01"
-                                min="0.01"
-                                required
-                                v-model="action.amount"
+                            >{{ tr('Iznos')
+                            }}<input type="number" step="0.01" min="0.01" required v-model="action.amount"
                         /></label>
                         <label v-if="active === 'create_credit_note'"
-                            >Razlog<textarea required v-model="action.reason" />
+                            >{{ tr('Razlog') }}<textarea required v-model="action.reason" />
                         </label>
                         <template v-if="active === 'final'"
                             ><label v-for="a in record.advances" :key="a.id"
@@ -252,12 +271,12 @@ function save() {
                         <button class="primary" :disabled="action.processing">
                             {{
                                 action.processing
-                                    ? 'Obrada…'
+                                    ? tr('Obrada…')
                                     : active === 'send_to_efaktura'
-                                      ? 'Potvrdi slanje na SEF'
-                                      : 'Potvrdi'
+                                      ? tr('Potvrdi slanje na SEF')
+                                      : tr('Potvrdi')
                             }}</button
-                        ><button type="button" @click="active = ''">Odustani</button>
+                        ><button type="button" @click="active = ''">{{ tr('Odustani') }}</button>
                     </form>
                 </section>
             </div>

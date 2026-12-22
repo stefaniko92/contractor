@@ -20,17 +20,17 @@ class WorkspaceAnalytics
             ])->validate();
 
             return [
-                'label' => 'Prilagođeni period',
+                'label' => __('Prilagođeni period'),
                 'start' => Carbon::parse($dateFrom)->startOfDay(),
                 'end' => Carbon::parse($dateTo)->endOfDay(),
             ];
         }
 
         return match ($period) {
-            '30_days' => ['label' => 'Poslednjih 30 dana', 'start' => $end->copy()->subDays(29)->startOfDay(), 'end' => $end],
-            '90_days' => ['label' => 'Poslednjih 90 dana', 'start' => $end->copy()->subDays(89)->startOfDay(), 'end' => $end],
-            '365_days' => ['label' => 'Poslednjih 365 dana', 'start' => $end->copy()->subDays(364)->startOfDay(), 'end' => $end],
-            default => ['label' => 'Tekuća godina', 'start' => $end->copy()->startOfYear(), 'end' => $end],
+            '30_days' => ['label' => __('Poslednjih 30 dana'), 'start' => $end->copy()->subDays(29)->startOfDay(), 'end' => $end],
+            '90_days' => ['label' => __('Poslednjih 90 dana'), 'start' => $end->copy()->subDays(89)->startOfDay(), 'end' => $end],
+            '365_days' => ['label' => __('Poslednjih 365 dana'), 'start' => $end->copy()->subDays(364)->startOfDay(), 'end' => $end],
+            default => ['label' => __('Tekuća godina'), 'start' => $end->copy()->startOfYear(), 'end' => $end],
         };
     }
 
@@ -71,7 +71,7 @@ class WorkspaceAnalytics
             ->groupBy('client_id')
             ->map(function (Collection $clientInvoices): array {
                 return [
-                    'name' => $clientInvoices->first()->client?->company_name ?? 'Obrisan klijent',
+                    'name' => $clientInvoices->first()->client?->company_name ?? __('Obrisan klijent'),
                     'invoices' => $clientInvoices->count(),
                     'amount' => $this->formatCurrencyTotals($this->currencyTotals($clientInvoices)),
                     'sort_amount' => (float) $clientInvoices->where('currency', 'RSD')->sum('amount'),
@@ -136,12 +136,18 @@ class WorkspaceAnalytics
     private function formatCurrencyTotals(Collection $totals): string
     {
         if ($totals->isEmpty()) {
-            return 'Nema podataka';
+            return __('Nema podataka');
         }
+
+        [$decimal,$thousands] = match (app()->getLocale()) {
+            'en' => ['.', ','],
+            'ru' => [',', "\u{00A0}"],
+            default => [',', '.'],
+        };
 
         return $totals
             ->sortByDesc('amount')
-            ->map(fn (array $total): string => number_format($total['amount'], round($total['amount'], 2) == round($total['amount']) ? 0 : 2, ',', '.').' '.$total['currency'])
+            ->map(fn (array $total): string => number_format($total['amount'], round($total['amount'], 2) == round($total['amount']) ? 0 : 2, $decimal, $thousands).' '.$total['currency'])
             ->implode(' · ');
     }
 }

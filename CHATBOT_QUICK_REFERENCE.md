@@ -7,7 +7,7 @@ Nazivi su sa ekrana prijavljenog korisnika. Na telefonu otvori meni gore levo. N
 - Pregled → Prilagodi menja raspored kartica.
 - Vodič u zaglavlju ili Moj nalog → Vodič za početak vodi do prve fakture.
 - Pomoć u zaglavlju otvara AI razgovor. Na telefonu potraži ikonicu oblačića.
-- Moj nalog je meni sa inicijalima gore desno. Tu su Kursna lista, Jezik dokumenata, Pretplata, Promena lozinke i Odjavi se.
+- Moj nalog je meni sa inicijalima gore desno. Tu su Kursna lista, Jezik, Pretplata, Promena lozinke i Odjavi se.
 
 ## Poslovanje
 

@@ -98,6 +98,7 @@ Route::prefix('admin')->middleware([WorkspaceNavigation::class, SetLocale::class
         Route::get('/files/{area}/{id}', [FileController::class, 'download'])->whereNumber('id');
         Route::delete('/documents/{id}', [FileController::class, 'destroy'])->whereNumber('id');
 
+        Route::post('/{area}/remove-selected', [DirectoryController::class, 'bulkDelete'])->whereIn('area', ['clients', 'incomes', 'obligations', 'kpo-entries']);
         Route::get('/{area}/{id?}/{edit?}', [DirectoryController::class, 'index'])->whereIn('area', DirectoryController::AREAS);
         Route::post('/{area}', [DirectoryController::class, 'save'])->whereIn('area', DirectoryController::AREAS);
         Route::delete('/{area}/{id}', [DirectoryController::class, 'destroy'])->whereIn('area', DirectoryController::AREAS)->whereNumber('id');

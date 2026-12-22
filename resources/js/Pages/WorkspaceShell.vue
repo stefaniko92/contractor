@@ -1,4 +1,6 @@
 <script setup>
+import { tr } from '../locale'
+
 import { Link, router } from '@inertiajs/vue3'
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import './workspace.css'
@@ -24,7 +26,7 @@ const compact = ref(!!saved.compact)
 const expanded = ref(Array.isArray(saved.expanded) ? saved.expanded : [])
 const popup = ref('')
 const mobile = ref(false)
-const company = computed(() => props.companyName || 'Moj nalog')
+const company = computed(() => props.companyName || tr('Moj nalog'))
 const initials = computed(() =>
     company.value
         .trim()
@@ -61,51 +63,51 @@ const groups = computed(() => {
         if (!links.delete(path)) return null
         return { href: path, label, icon }
     }
-    function group(label, icon, ...children) {
-        return children.some(Boolean) ? { label, icon, children: children.filter(Boolean) } : null
+    function group(id, icon, ...children) {
+        return children.some(Boolean) ? { id, label: tr(id), icon, children: children.filter(Boolean) } : null
     }
     const business = group(
         'Poslovanje',
         'bill',
-        item('/workspace/invoices', 'Fakture', 'bill'),
-        item('/admin/clients', 'Klijenti', 'users'),
+        item('/workspace/invoices', tr('Fakture'), 'bill'),
+        item('/admin/clients', tr('Klijenti'), 'users'),
         group(
             'Profakture i avansi',
             'file',
-            item('/admin/profakturas', 'Profakture'),
-            item('/admin/avansna-fakturas', 'Avansne fakture'),
+            item('/admin/profakturas', tr('Profakture')),
+            item('/admin/avansna-fakturas', tr('Avansne fakture')),
         ),
     )
     const finance = group(
         'Finansije',
         'chart',
-        item('/admin/tax-obligations', 'Poreske obaveze', 'tax'),
-        item('/admin/incomes', 'Prihodi', 'wallet'),
-        item('/admin/kpo-books', 'KPO knjiga', 'file'),
-        item('/admin/analytics', 'Analitika', 'chart'),
-        item('/admin/obligations', 'Zaduženja', 'clock'),
+        item('/admin/tax-obligations', tr('Poreske obaveze'), 'tax'),
+        item('/admin/incomes', tr('Prihodi'), 'wallet'),
+        item('/admin/kpo-books', tr('KPO knjiga'), 'file'),
+        item('/admin/analytics', tr('Analitika'), 'chart'),
+        item('/admin/obligations', tr('Zaduženja'), 'clock'),
     )
     const firm = group(
         'Moja firma',
         'folder',
-        item('/admin/company-info', 'Podaci o kompaniji'),
-        item('/admin/owner-info', 'Podaci o vlasniku'),
-        item('/admin/bank-accounts', 'Bankovni računi'),
-        item('/admin/documents', 'Dokumenta'),
+        item('/admin/company-info', tr('Podaci o kompaniji')),
+        item('/admin/owner-info', tr('Podaci o vlasniku')),
+        item('/admin/bank-accounts', tr('Bankovni računi')),
+        item('/admin/documents', tr('Dokumenta')),
     )
     const settings = group(
         'Podešavanja',
         'settings',
         item('/admin/sef-efaktura-settings', 'SEF / eFaktura'),
-        item('/admin/subscription-management', 'Pretplata'),
-        item('/admin/change-password', 'Promena lozinke'),
+        item('/admin/subscription-management', tr('Pretplata')),
+        item('/admin/change-password', tr('Promena lozinke')),
     )
     const admin = group(
         'Administracija',
         'more',
-        item('/admin/operations-overview', 'Operativni pregled'),
-        item('/admin/users', 'Korisnici'),
-        item('/admin/subscriptions', 'Pretplate'),
+        item('/admin/operations-overview', tr('Operativni pregled')),
+        item('/admin/users', tr('Korisnici')),
+        item('/admin/subscriptions', tr('Pretplate')),
     )
     const extra = group('Ostalo', 'folder', ...links.values())
     return {
@@ -117,7 +119,7 @@ const crumb = computed(() => {
     const all = [...groups.value.main, ...groups.value.extra].flatMap((g) =>
         g.children.flatMap((l) => l.children || l),
     )
-    return props.title || all.find((l) => l.href === current.value)?.label || 'Pregled'
+    return props.title || all.find((l) => l.href === current.value)?.label || tr('Pregled')
 })
 function toggle(label) {
     if (label === 'compact') compact.value = !compact.value
@@ -155,15 +157,15 @@ onUnmounted(() => {
 
 <template>
     <div class="workspace" :class="{ 'ws-narrow': compact, 'ws-mobile': mobile }">
-        <button v-if="mobile" class="ws-shade" aria-label="Zatvori meni" @click="close"></button>
-        <nav class="ws-rail" aria-label="Glavna navigacija">
+        <button v-if="mobile" class="ws-shade" :aria-label="tr('Zatvori meni')" @click="close"></button>
+        <nav class="ws-rail" :aria-label="tr('Glavna navigacija')">
             <div class="ws-brandrow">
                 <Link class="ws-brand" href="/admin" aria-label="Paušalci"
                     ><img :src="'/images/pausalci-small.png'" alt="" width="36" height="36" /><span
                         >Paušalci</span
                     ></Link
                 >
-                <button class="ws-dismiss" aria-label="Zatvori meni" @click="close">
+                <button class="ws-dismiss" :aria-label="tr('Zatvori meni')" @click="close">
                     <UiIcon name="close" />
                 </button>
             </div>
@@ -172,8 +174,8 @@ onUnmounted(() => {
                 href="/admin"
                 :class="{ active: isHome }"
                 :aria-current="isHome ? 'page' : null"
-                title="Pregled"
-                ><UiIcon name="home" /><span>Pregled</span></Link
+                :title="tr('Pregled')"
+                ><UiIcon name="home" /><span>{{ tr('Pregled') }}</span></Link
             >
             <div v-for="g in groups.main" :key="g.label">
                 <div class="ws-caption">{{ g.label }}</div>
@@ -191,13 +193,13 @@ onUnmounted(() => {
                         <button
                             class="ws-link"
                             :title="l.label"
-                            :aria-expanded="expanded.includes(l.label)"
-                            @click="toggle(l.label)"
+                            :aria-expanded="expanded.includes(l.id)"
+                            @click="toggle(l.id)"
                         >
                             <UiIcon :name="l.icon" /><span>{{ l.label }}</span
                             ><UiIcon name="down" :size="14" />
                         </button>
-                        <div class="ws-sub" v-if="expanded.includes(l.label)">
+                        <div class="ws-sub" v-if="expanded.includes(l.id)">
                             <Link
                                 v-for="child in l.children"
                                 :key="child.href"
@@ -213,14 +215,14 @@ onUnmounted(() => {
                 <div v-for="g in groups.extra" :key="g.label">
                     <button
                         class="ws-link"
-                        :aria-expanded="expanded.includes(g.label)"
+                        :aria-expanded="expanded.includes(g.id)"
                         :title="g.label"
-                        @click="toggle(g.label)"
+                        @click="toggle(g.id)"
                     >
                         <UiIcon :name="g.icon" /><span>{{ g.label }}</span
                         ><UiIcon name="down" :size="14" />
                     </button>
-                    <div v-if="expanded.includes(g.label)" class="ws-sub">
+                    <div v-if="expanded.includes(g.id)" class="ws-sub">
                         <Link
                             v-for="l in g.children"
                             :key="l.href"
@@ -236,7 +238,7 @@ onUnmounted(() => {
             <div class="ws-top">
                 <button
                     class="ws-mobilebtn"
-                    aria-label="Otvori meni"
+                    :aria-label="tr('Otvori meni')"
                     :aria-expanded="mobile"
                     @click="mobile = !mobile"
                 >
@@ -249,44 +251,52 @@ onUnmounted(() => {
                 >
                 <div class="ws-breadcrumb">
                     <button
-                        :aria-label="compact ? 'Proširi meni' : 'Skupi meni'"
-                        :title="compact ? 'Proširi meni' : 'Skupi meni'"
+                        :aria-label="compact ? tr('Proširi meni') : tr('Skupi meni')"
+                        :title="compact ? tr('Proširi meni') : tr('Skupi meni')"
                         @click="toggle('compact')"
                     >
                         <UiIcon name="side" />
                     </button>
-                    <Link href="/admin">Radni prostor</Link><span>/</span
-                    ><strong>{{ isHome ? 'Pregled' : crumb }}</strong>
+                    <Link href="/admin">{{ tr('Radni prostor') }}</Link
+                    ><span>/</span><strong>{{ isHome ? tr('Pregled') : crumb }}</strong>
                 </div>
                 <div class="ws-tools">
                     <Link
                         v-if="$page.props.needsFirstInvoice"
                         href="/admin?guide=1"
                         class="ws-guide"
-                        aria-label="Vodič za početak"
-                        ><UiIcon name="book" :size="16" />Vodič</Link
+                        :aria-label="tr('Vodič za početak')"
+                        ><UiIcon name="book" :size="16" />{{ tr('Vodič') }}</Link
                     >
                     <HelpChat v-if="$page.props.chatAgent" :agent="$page.props.chatAgent" />
                 </div>
                 <div class="ws-profile">
                     <button
                         :aria-expanded="popup === 'profile'"
-                        aria-label="Moj nalog"
+                        :aria-label="tr('Moj nalog')"
                         @click="pop('profile')"
                     >
-                        <span>{{ company }}</span><b>{{ initials }}</b
+                        <span>{{ company }}</span
+                        ><b>{{ initials }}</b
                         ><UiIcon name="down" :size="14" />
                     </button>
                     <div v-if="popup === 'profile'" class="ws-pop">
                         <strong>{{ company }}</strong>
-                        <Link href="/admin?guide=1">Vodič za početak</Link
-                        ><Link href="/admin/rates">Kursna lista</Link>
-                        <Link href="/admin/subscription-management">Pretplata</Link>
-                        <Link href="/admin/change-password">Promena lozinke</Link>
+                        <Link href="/admin?guide=1">{{ tr('Vodič za početak') }}</Link
+                        ><Link href="/admin/rates">{{ tr('Kursna lista') }}</Link>
+                        <Link href="/admin/subscription-management">{{ tr('Pretplata') }}</Link>
+                        <Link href="/admin/change-password">{{ tr('Promena lozinke') }}</Link>
                         <label
-                            >Jezik dokumenata<select
-                                :value="$page.props.language"
-                                @change="router.post('/admin/preferences', { language: $event.target.value })"
+                            >{{ tr('Jezik')
+                            }}<select
+                                :value="$page.props.locale"
+                                @change="
+                                    router.post(
+                                        '/admin/preferences',
+                                        { language: $event.target.value },
+                                        { preserveState: false },
+                                    )
+                                "
                             >
                                 <option value="sr">Srpski</option>
                                 <option value="en">English</option>
@@ -294,7 +304,7 @@ onUnmounted(() => {
                             </select></label
                         >
                         <form @submit.prevent="router.post('/admin/logout')">
-                            <button><UiIcon name="logout" :size="16" />Odjavi se</button>
+                            <button><UiIcon name="logout" :size="16" />{{ tr('Odjavi se') }}</button>
                         </form>
                     </div>
                 </div>

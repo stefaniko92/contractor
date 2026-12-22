@@ -36,7 +36,7 @@ class FinanceController extends Controller
             $tax->update(['status' => 'pending', 'paid_at' => null]);
         }
 
-        return back()->with('notice', 'Status je ažuriran.');
+        return back()->with('notice', __('Status je ažuriran.'));
     }
 
     public function analytics(Request $request, PausalIncomeAnalytics $analytics, FinanceOverview $finance)

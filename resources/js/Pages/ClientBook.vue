@@ -1,4 +1,7 @@
 <script setup>
+import { tr, formatLocale } from '../locale'
+
+import ListTools from './ListTools.vue'
 import { computed, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { date } from './invoiceDisplay'
@@ -10,6 +13,8 @@ const query = ref(''),
     sort = ref('latest'),
     page = ref(1),
     verification = ref(null)
+const visible = computed(() => clients.value.slice((page.value - 1) * 25, page.value * 25))
+const selection = ref([])
 const domestic = (r) => Number(r.is_domestic) === 1
 const counts = computed(() => {
     const all = props.rows.length,
@@ -21,9 +26,15 @@ const clients = computed(() => {
     const result = props.rows.filter(
         (r) =>
             (market.value === 'all' || domestic(r) === (market.value === 'local')) &&
-            Object.values(r).join(' ').toLowerCase().includes(text),
+            Object.entries(r)
+                .filter(([key]) => key !== 'removal')
+                .map(([, value]) => value)
+                .join(' ')
+                .toLowerCase()
+                .includes(text),
     )
-    if (sort.value === 'name') result.sort((a, b) => a.company_name.localeCompare(b.company_name, 'sr-Latn'))
+    if (sort.value === 'name')
+        result.sort((a, b) => a.company_name.localeCompare(b.company_name, formatLocale))
     if (sort.value === 'invoice')
         result.sort((a, b) => (b.last_invoice || '').localeCompare(a.last_invoice || ''))
     return result
@@ -51,7 +62,11 @@ const initials = (name) =>
     <div class="customer-book">
         <div class="overview-strip">
             <button
-                v-for="(label, key) in { all: 'Svi klijenti', local: 'Domaći', foreign: 'Strani' }"
+                v-for="(label, key) in {
+                    all: tr('Svi klijenti'),
+                    local: tr('Domaći'),
+                    foreign: tr('Strani'),
+                }"
                 :key="key"
                 @click="market = key"
                 :aria-pressed="market === key"
@@ -69,87 +84,122 @@ const initials = (name) =>
                 <label
                     ><UiIcon name="search" /><input
                         type="search"
-                        aria-label="Pretraga klijenata"
+                        :aria-label="tr('Pretraga klijenata')"
                         v-model="query"
-                        placeholder="Naziv, PIB, grad ili e-pošta"
+                        :placeholder="tr('Naziv, PIB, grad ili e-pošta')"
                 /></label>
-                <select v-model="sort" aria-label="Redosled klijenata">
-                    <option value="latest">Najnoviji</option>
-                    <option value="name">Naziv A–Ž</option>
-                    <option value="invoice">Poslednja faktura</option>
+                <select v-model="sort" :aria-label="tr('Redosled klijenata')">
+                    <option value="latest">{{ tr('Najnoviji') }}</option>
+                    <option value="name">{{ tr('Naziv A–Ž') }}</option>
+                    <option value="invoice">{{ tr('Poslednja faktura') }}</option>
                 </select>
             </div>
-            <div class="customer-line book-labels">
-                <span>Klijent</span><span>PIB / poreski broj</span><span>Poslednja faktura</span
-                ><span>SEF</span><span></span>
-            </div>
-            <div v-for="r in clients.slice((page - 1) * 25, page * 25)" :key="r.id" class="customer-line">
-                <button class="customer-identity" @click="$emit('edit', r)">
-                    <i class="portrait" :data-tone="r.company_name.charCodeAt(0) % 4">{{
-                        initials(r.company_name)
-                    }}</i
-                    ><span
-                        >{{ r.company_name
-                        }}<small>{{
-                            [r.city, r.country].filter(Boolean).join(', ') ||
-                            r.email ||
-                            (domestic(r) ? 'Srbija' : 'Inostranstvo')
-                        }}</small></span
-                    >
-                </button>
-                <span class="identity-no"
-                    >{{ r.tax_id || '—' }}<small>{{ r.currency }}</small></span
-                >
-                <span class="last-bill">{{ r.last_invoice ? date(r.last_invoice) : 'Bez faktura' }}</span>
-                <div>
-                    <button
-                        v-if="domestic(r) && r.tax_id"
-                        class="verify-client"
-                        :class="{ verified: r.verification === 'active' }"
-                        :disabled="verification !== null"
-                        @click="verify(r)"
-                        title="Proveri na SEF-u"
-                    >
-                        {{
-                            verification === r.id
-                                ? 'Provera…'
-                                : { active: 'Aktivan', not_found: 'Nije na SEF-u', error: 'Pokušaj ponovo' }[
-                                      r.verification
-                                  ] || 'Proveri'
-                        }}</button
-                    ><small v-else>—</small>
-                    <small v-if="r.verifiedAt">{{ r.verifiedAt }}</small>
-                    <small v-if="r.verificationError" class="late">{{ r.verificationError }}</small>
+            <ListTools
+                area="clients"
+                :columns="[tr('PIB / poreski broj'), tr('Poslednja faktura'), 'SEF']"
+                :rows="visible"
+                v-model="selection"
+                v-slot="{ picking }"
+                ><div class="customer-line book-labels">
+                    <span>{{ tr('Klijent') }}</span
+                    ><span>{{ tr('PIB / poreski broj') }}</span
+                    ><span>{{ tr('Poslednja faktura') }}</span
+                    ><span>SEF</span><span></span>
                 </div>
-                <div class="actions">
-                    <Link :href="'/workspace/invoices/new?client=' + r.id"
-                        ><UiIcon name="plus" :size="15" />Faktura</Link
+                <div v-for="r in visible" :key="r.id" class="customer-line">
+                    <div class="client-cell">
+                        <input
+                            v-if="picking"
+                            type="checkbox"
+                            class="select-record"
+                            :disabled="!r.removal"
+                            :aria-label="
+                                tr('Izaberi') +
+                                ' ' +
+                                (r.company_name || r.invoice_mark || r.description || r.id)
+                            "
+                            v-model="selection"
+                            :value="r.id"
+                        /><button class="customer-identity" @click="$emit('edit', r)">
+                            <i class="portrait" :data-tone="r.company_name.charCodeAt(0) % 4">{{
+                                initials(r.company_name)
+                            }}</i
+                            ><span
+                                >{{ r.company_name
+                                }}<small>{{
+                                    [r.city, r.country].filter(Boolean).join(', ') ||
+                                    r.email ||
+                                    (domestic(r) ? 'Srbija' : tr('Inostranstvo'))
+                                }}</small></span
+                            >
+                        </button>
+                    </div>
+                    <span class="identity-no"
+                        >{{ r.tax_id || '—' }}<small>{{ r.currency }}</small></span
                     >
-                    <button @click="$emit('edit', r)" title="Izmeni" :aria-label="'Izmeni ' + r.company_name">
-                        <UiIcon name="edit" :size="16" />
-                    </button>
-                    <button
-                        @click="$emit('remove', r)"
-                        title="Obriši"
-                        :aria-label="'Obriši ' + r.company_name"
-                    >
-                        <UiIcon name="trash" :size="16" />
-                    </button>
+                    <span class="last-bill" :data-label="tr('Poslednja faktura')">{{
+                        r.last_invoice ? date(r.last_invoice) : tr('Bez faktura')
+                    }}</span>
+                    <div>
+                        <button
+                            v-if="domestic(r) && r.tax_id"
+                            class="verify-client"
+                            :class="{ verified: r.verification === 'active' }"
+                            :disabled="verification !== null"
+                            @click="verify(r)"
+                            :title="tr('Proveri na SEF-u')"
+                        >
+                            {{
+                                verification === r.id
+                                    ? tr('Provera…')
+                                    : {
+                                          active: tr('Aktivan'),
+                                          not_found: tr('Nije na SEF-u'),
+                                          error: tr('Pokušaj ponovo'),
+                                      }[r.verification] || tr('Proveri')
+                            }}</button
+                        ><small v-else>—</small>
+                        <small v-if="r.verifiedAt">{{ r.verifiedAt }}</small>
+                        <small v-if="r.verificationError" class="late">{{ r.verificationError }}</small>
+                    </div>
+                    <div class="actions">
+                        <Link :href="'/workspace/invoices/new?client=' + r.id"
+                            ><UiIcon name="plus" :size="15" />{{ tr('Faktura') }}</Link
+                        >
+                        <button
+                            @click="$emit('edit', r)"
+                            :title="tr('Izmeni')"
+                            :aria-label="tr('Izmeni') + ' ' + r.company_name"
+                        >
+                            <UiIcon name="edit" :size="16" />
+                        </button>
+                        <button
+                            @click="$emit('remove', r)"
+                            :title="tr('Obriši')"
+                            :aria-label="tr('Obriši') + ' ' + r.company_name"
+                        >
+                            <UiIcon name="trash" :size="16" />
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </ListTools>
             <div v-if="!clients.length" class="empty">
                 {{
-                    rows.length ? 'Nema klijenata za ovaj izbor.' : 'Dodaj prvog klijenta ručno ili po PIB-u.'
+                    rows.length
+                        ? tr('Nema klijenata za ovaj izbor.')
+                        : tr('Dodaj prvog klijenta ručno ili po PIB-u.')
                 }}
             </div>
             <div class="row book-pagination" v-else>
                 <small
-                    >{{ (page - 1) * 25 + 1 }}–{{ Math.min(page * 25, clients.length) }} od
+                    >{{ (page - 1) * 25 + 1 }}–{{ Math.min(page * 25, clients.length) }} {{ tr('od') }}
                     {{ clients.length }}</small
                 >
                 <div v-if="clients.length > 25" class="actions">
-                    <button :disabled="page === 1" @click="page--">Prethodna</button
-                    ><button :disabled="page * 25 >= clients.length" @click="page++">Sledeća</button>
+                    <button :disabled="page === 1" @click="page--">{{ tr('Prethodna') }}</button
+                    ><button :disabled="page * 25 >= clients.length" @click="page++">
+                        {{ tr('Sledeća') }}
+                    </button>
                 </div>
             </div>
         </section>

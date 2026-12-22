@@ -17,7 +17,7 @@ Javni identifikator postojećeg agenta nalazi se u config/services.php. CHATBASE
 cat CHATBOT_QUICK_REFERENCE.md CHATBOT_TRAINING_GUIDE.md CHATBOT_FAQ.md > PAUSALCI_CHATBOT_TRAINING.txt
 ```
 
-3. U Chatbase izvorima zameni prethodni objedinjeni tekst fajlom PAUSALCI_CHATBOT_TRAINING.txt. Proveri stare pojedinačne izvore i stranice koje još opisuju Filament. Za ovu verziju zadrži jednu kopiju korisničkih uputstava. Izbegni istovremeno učitavanje objedinjenog teksta i tri izvorna dokumenta.
+3. U Chatbase izvorima zameni prethodni objedinjeni tekst fajlom PAUSALCI_CHATBOT_TRAINING.txt. Proveri stare pojedinačne izvore i stranice koje još opisuju prethodnu navigaciju. Za ovu verziju zadrži jednu kopiju korisničkih uputstava. Izbegni istovremeno učitavanje objedinjenog teksta i tri izvorna dokumenta.
 4. CHATBOT_PERSONALITY_GUIDE.md postavi u instrukcije za ponašanje agenta. Ovaj tehnički vodič ostaje u repozitorijumu.
 5. Pokreni obradu izvora i sačekaj da završi. Git push i deploy aplikacije ne menjaju izvore na Chatbase nalogu. Za javnog agenta uskladi promenu uputstava sa puštanjem Vue verzije korisnicima.
 6. U novom razgovoru proveri primere ispod. Ako se pojavljuju stari nazivi, proveri aktivne izvore i verziju agenta. Ako je okvir blokiran, proveri dozvoljene domene, pravila za okvir u pregledaču i odgovara li javni ID odabranom agentu.

@@ -50,12 +50,12 @@ class StoreVueInvoiceRequest extends FormRequest
             foreach ($this->input('invoice_items') as $index => $line) {
                 $max = $line['discount_type'] === 'percent' ? 100 : $line['unit_price'] * $line['quantity'];
                 if ($line['discount_value'] > $max) {
-                    $validator->errors()->add("invoice_items.$index.discount_value", 'Popust je veći od vrednosti stavke.');
+                    $validator->errors()->add("invoice_items.$index.discount_value", __('Popust je veći od vrednosti stavke.'));
                 }
                 $total += CreateInvoice::lineTotal($line);
             }
             if ($total > 99999999.99) {
-                $validator->errors()->add('invoice_items', 'Ukupan iznos je prevelik.');
+                $validator->errors()->add('invoice_items', __('Ukupan iznos je prevelik.'));
             }
         }];
     }

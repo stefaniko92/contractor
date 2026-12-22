@@ -30,7 +30,7 @@ class AccountController extends Controller
     public function login(AccountRequest $request): RedirectResponse
     {
         if (! Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
-            throw ValidationException::withMessages(['email' => 'Proveri adresu e-pošte i lozinku.']);
+            throw ValidationException::withMessages(['email' => __('Proveri adresu e-pošte i lozinku.')]);
         }
         $request->session()->regenerate();
 
@@ -51,7 +51,7 @@ class AccountController extends Controller
     {
         Password::sendResetLink($request->only('email'));
 
-        return back()->with('notice', 'Ako nalog postoji, poslali smo link za promenu lozinke.');
+        return back()->with('notice', __('Ako nalog postoji, poslali smo link za promenu lozinke.'));
     }
 
     public function reset(AccountRequest $request): RedirectResponse
@@ -61,10 +61,10 @@ class AccountController extends Controller
             event(new PasswordReset($user));
         });
         if ($status !== Password::PASSWORD_RESET) {
-            throw ValidationException::withMessages(['email' => 'Link nije važeći. Zatraži novi link.']);
+            throw ValidationException::withMessages(['email' => __('Link nije važeći. Zatraži novi link.')]);
         }
 
-        return redirect('/admin/login')->with('notice', 'Lozinka je promenjena.');
+        return redirect('/admin/login')->with('notice', __('Lozinka je promenjena.'));
     }
 
     public function change(AccountRequest $request): RedirectResponse
@@ -72,7 +72,7 @@ class AccountController extends Controller
         $request->user()->update(['password' => $request->password]);
         $request->session()->regenerate();
 
-        return back()->with('notice', 'Lozinka je promenjena.');
+        return back()->with('notice', __('Lozinka je promenjena.'));
     }
 
     public function preferences(AccountRequest $request): RedirectResponse

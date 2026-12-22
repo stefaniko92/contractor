@@ -10,6 +10,7 @@ use App\Models\KpoEntry;
 use App\Models\User;
 use App\Services\Sef\RecipientResolver;
 use App\Services\SefService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,7 @@ class DirectoryController extends Controller
     private function query(User $user, string $area)
     {
         return match ($area) {
-            'clients' => $user->clients()->withMax(['invoices as last_invoice' => fn ($q) => $q->where('invoice_document_type', 'faktura')->countsTowardsPausalIncome()], 'issue_date'),
+            'clients' => $user->clients()->withExists('invoices')->withMax(['invoices as last_invoice' => fn ($q) => $q->where('invoice_document_type', 'faktura')->countsTowardsPausalIncome()], 'issue_date'),
             'incomes' => $user->incomes()->with(['invoice' => fn ($q) => $q->where('user_id', $user->id)->select(['id', 'invoice_number', 'client_id', 'currency']), 'invoice.client' => fn ($q) => $q->where('user_id', $user->id)->select(['id', 'company_name'])]),
             'obligations' => $user->obligations(),
             'company-info' => $user->userCompany(),
@@ -64,6 +65,10 @@ class DirectoryController extends Controller
                     $data += ['verification' => $item->efaktura_status, 'verifiedAt' => $item->efaktura_verified_at?->format('d.m.Y. H:i'), 'verificationError' => $item->efaktura_verification_error, 'last_invoice' => substr($item->last_invoice ?? '', 0, 10)];
                 }
 
+                if (in_array($area, ['clients', 'incomes', 'obligations', 'kpo-entries'], true)) {
+                    $data['removal'] = $this->removalVersion($item, $area);
+                }
+
                 return $data;
             })]);
     }
@@ -91,7 +96,7 @@ class DirectoryController extends Controller
             }
             if ($area === 'sef-efaktura-settings' && empty($data['api_key'])) {
                 if (! $item?->api_key) {
-                    throw ValidationException::withMessages(['api_key' => 'Unesi ključ za povezivanje.']);
+                    throw ValidationException::withMessages(['api_key' => __('Unesi ključ za povezivanje.')]);
                 }
                 unset($data['api_key']);
             }
@@ -110,7 +115,38 @@ class DirectoryController extends Controller
             }
         });
 
-        return redirect('/admin/'.$area)->with('notice', 'Podaci su sačuvani.');
+        return redirect('/admin/'.$area)->with('notice', __('Podaci su sačuvani.'));
+    }
+
+    private function removalVersion(Model $item, string $area): ?string
+    {
+        if ($item->invoice_id || ($area === 'clients' && $item->invoices_exists)) {
+            return null;
+        }
+
+        return hash('sha256', serialize($item->getRawOriginal()));
+    }
+
+    public function bulkDelete(Request $request, string $area)
+    {
+        $data = $request->validate([
+            'rows' => 'required|array|min:1|max:25',
+            'rows.*.id' => 'required|distinct|integer|min:1',
+            'rows.*.removal' => 'required|string|size:64',
+        ]);
+        DB::transaction(function () use ($request, $area, $data) {
+            $versions = collect($data['rows'])->pluck('removal', 'id');
+            $items = $this->query($request->user(), $area)->whereKey($versions->keys()->all())->orderBy('id')->lockForUpdate()->get();
+            abort_unless($items->count() === $versions->count(), 404);
+            foreach ($items as $item) {
+                if ($this->removalVersion($item, $area) !== $versions[$item->id]) {
+                    throw ValidationException::withMessages(['rows' => __('Izbor sadrži promenjen zapis ili vezu sa fakturom. Ništa nije obrisano.')]);
+                }
+                $item->delete();
+            }
+        });
+
+        return redirect('/admin/'.$area)->with('notice', __('Obrisano zapisa ·').' '.count($data['rows']));
     }
 
     public function destroy(Request $request, string $area, int $id)
@@ -118,11 +154,11 @@ class DirectoryController extends Controller
         abort_unless(in_array($area, ['clients', 'incomes', 'obligations', 'bank-accounts', 'kpo-entries']), 403);
         $item = $this->query($request->user(), $area)->findOrFail($id);
         if ($item->invoice_id || ($area === 'clients' && $item->invoices()->exists()) || ($area === 'bank-accounts' && $request->user()->invoices()->where('bank_account_id', $id)->exists())) {
-            return back()->with('notice', 'Zapis je povezan sa fakturom i ne može se obrisati.');
+            return back()->with('notice', __('Zapis je povezan sa fakturom i ne može se obrisati.'));
         }
         $item->delete();
 
-        return redirect('/admin/'.$area)->with('notice', 'Zapis je obrisan.');
+        return redirect('/admin/'.$area)->with('notice', __('Zapis je obrisan.'));
     }
 
     public function verify(Request $request, int $id)
@@ -133,9 +169,9 @@ class DirectoryController extends Controller
         $client->refresh();
 
         return back()->with('notice', match ($client->efaktura_status) {
-            'active' => 'Klijent je verifikovan.',
-            'not_found' => 'Klijent nije pronađen na SEF-u.',
-            default => $client->efaktura_verification_error ?: 'Verifikacija nije uspela.',
+            'active' => __('Klijent je verifikovan.'),
+            'not_found' => __('Klijent nije pronađen na SEF-u.'),
+            default => $client->efaktura_verification_error ?: __('Verifikacija nije uspela.'),
         });
     }
 
@@ -143,6 +179,6 @@ class DirectoryController extends Controller
     {
         $result = SefService::forUser($request->user()->id)->subscribeToNotifications();
 
-        return back()->with('notice', ! isset($result['error']) ? 'Obaveštenja su aktivirana.' : 'Proveri podešavanja SEF-a.');
+        return back()->with('notice', ! isset($result['error']) ? __('Obaveštenja su aktivirana.') : __('Proveri podešavanja SEF-a.'));
     }
 }

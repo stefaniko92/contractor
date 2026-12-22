@@ -104,24 +104,9 @@ public function invoices(): HasMany
 - Chunk large dataset operations
 - Always validate user input used in queries
 
-## 5. Filament Resources
+## 5. Inertia pages
 
-### Resource Structure
-- Separate form schemas and table configurations
-- Use dedicated schema classes for complex forms
-- Keep resource classes focused on configuration
-
-### Forms
-- Group related fields in sections
-- Use appropriate field types
-- Implement real-time validation
-- Provide helpful placeholder text
-
-### Tables
-- Define searchable and sortable columns
-- Use filters for data refinement
-- Implement bulk actions thoughtfully
-- Optimize queries with eager loading
+Keep authorization and validation in Laravel. Scope queries to the signed-in user and expose only fields required by the Vue page. Use stable identifiers for form values and translate display labels.
 
 ## 6. Testing
 

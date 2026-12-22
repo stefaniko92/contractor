@@ -59,7 +59,7 @@ class FileController extends Controller
             ProcessTaxResolutionJob::dispatch($record);
         }
 
-        return back()->with('notice', $area === 'documents' ? 'Dokument je sačuvan.' : 'Dokument je poslat na obradu. Osveži stranicu za status.');
+        return back()->with('notice', $area === 'documents' ? __('Dokument je sačuvan.') : __('Dokument je poslat na obradu. Osveži stranicu za status.'));
     }
 
     public function download(Request $request, string $area, int $id)
@@ -75,6 +75,6 @@ class FileController extends Controller
         Storage::disk('s3')->delete($file->file_path);
         $file->delete();
 
-        return back()->with('notice', 'Dokument je obrisan.');
+        return back()->with('notice', __('Dokument je obrisan.'));
     }
 }

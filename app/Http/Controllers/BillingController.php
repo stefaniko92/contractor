@@ -22,7 +22,7 @@ class BillingController extends Controller
         }
         $config = config("subscriptions.plans.$plan");
         if (empty($config['stripe_price_id']) || $user->hasActiveSubscriptionOrGrandfathered()) {
-            return back()->with('notice', 'Plan trenutno nije dostupan.');
+            return back()->with('notice', __('Plan trenutno nije dostupan.'));
         }
         $subscription = $user->newSubscription('default', $config['stripe_price_id']);
         if (! $user->subscriptions()->where('stripe_id', 'not like', 'free_plan_%')->exists()) {

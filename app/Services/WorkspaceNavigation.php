@@ -14,6 +14,7 @@ class WorkspaceNavigation extends Middleware
 
         return [
             ...parent::share($request),
+            'locale' => fn () => app()->getLocale(),
             'notice' => fn () => $request->session()->get('notice', $request->session()->get('error')),
             ...($user ? $this->links($user) : []),
         ];

@@ -1,4 +1,6 @@
 <script setup>
+import { tr } from '../locale'
+
 import UiIcon from './UiIcon.vue'
 const props = defineProps({
     form: Object,
@@ -11,7 +13,7 @@ defineEmits(['lookup', 'save', 'close', 'reset'])
 const groups = props.company
     ? [
           [
-              'Registracija',
+              tr('Registracija'),
               'folder',
               [
                   'company_tax_id',
@@ -25,7 +27,7 @@ const groups = props.company
               ],
           ],
           [
-              'Sedište i kontakt',
+              tr('Sedište i kontakt'),
               'users',
               [
                   'company_address',
@@ -38,14 +40,14 @@ const groups = props.company
               ],
           ],
           [
-              'Izgled fakture',
+              tr('Izgled fakture'),
               'bill',
               ['logo', 'show_email_on_invoice', 'invoice_note_domestic', 'invoice_note_foreign'],
           ],
       ]
     : [
           [
-              'Osnovni podaci',
+              tr('Osnovni podaci'),
               'users',
               [
                   'tax_id',
@@ -57,8 +59,8 @@ const groups = props.company
                   'jbkjs',
               ],
           ],
-          ['Adresa i kontakt', 'folder', ['address', 'city', 'country', 'email', 'phone']],
-          ['Fakturisanje', 'bill', ['currency', 'default_place_of_sale', 'notes']],
+          [tr('Adresa i kontakt'), 'folder', ['address', 'city', 'country', 'email', 'phone']],
+          [tr('Fakturisanje'), 'bill', ['currency', 'default_place_of_sale', 'notes']],
       ]
 
 function type(key) {
@@ -84,7 +86,7 @@ function type(key) {
                             <label :for="'business-' + key">{{ fields[key] }}</label>
                             <div v-if="key === 'logo'" class="logo-upload">
                                 <label class="action" for="business-logo"
-                                    ><UiIcon name="plus" :size="15" />Izaberi logo</label
+                                    ><UiIcon name="plus" :size="15" />{{ tr('Izaberi logo') }}</label
                                 >
                                 <input
                                     class="file-native"
@@ -94,7 +96,7 @@ function type(key) {
                                     accept=".jpg,.jpeg,.png,.webp"
                                     @change="form.logo = $event.target.files[0] ?? null"
                                 />
-                                <small>{{ form.logo?.name || 'PNG, JPG ili WebP · do 2 MB' }}</small>
+                                <small>{{ form.logo?.name || tr('PNG, JPG ili WebP · do 2 MB') }}</small>
                             </div>
                             <select v-else-if="options[key]" :id="'business-' + key" v-model="form[key]">
                                 <option v-for="(label, value) in options[key]" :key="value" :value="value">
@@ -106,7 +108,9 @@ function type(key) {
                                 :id="'business-' + key"
                                 rows="3"
                                 v-model="form[key]"
-                                :placeholder="key === 'notes' ? 'Beleška o klijentu' : 'Tekst na fakturi'"
+                                :placeholder="
+                                    key === 'notes' ? tr('Beleška o klijentu') : tr('Tekst na fakturi')
+                                "
                             />
                             <div v-else-if="['tax_id', 'company_tax_id'].includes(key)" class="lookup-pair">
                                 <input
@@ -114,7 +118,7 @@ function type(key) {
                                     v-model="form[key]"
                                     :disabled="loading"
                                     @keydown.enter.prevent="$emit('lookup')"
-                                    placeholder="Unesi PIB"
+                                    :placeholder="tr('Unesi PIB')"
                                 />
                                 <button
                                     type="button"
@@ -122,7 +126,7 @@ function type(key) {
                                     @click="$emit('lookup')"
                                 >
                                     <UiIcon name="search" :size="15" />{{
-                                        loading ? 'Pretraga…' : 'Popuni po PIB-u'
+                                        loading ? tr('Pretraga…') : tr('Popuni po PIB-u')
                                     }}
                                 </button>
                             </div>
@@ -142,12 +146,12 @@ function type(key) {
         <div class="row business-actions">
             <small role="status">{{
                 form.processing
-                    ? 'Čuvanje…'
+                    ? tr('Čuvanje…')
                     : form.isDirty
-                      ? 'Nesačuvane izmene'
+                      ? tr('Nesačuvane izmene')
                       : form.id
-                        ? 'Sačuvani podaci'
-                        : 'Novi unos'
+                        ? tr('Sačuvani podaci')
+                        : tr('Novi unos')
             }}</small>
             <div class="actions">
                 <button
@@ -156,7 +160,7 @@ function type(key) {
                     :disabled="loading || form.processing"
                     @click="$emit('close')"
                 >
-                    Odustani
+                    {{ tr('Odustani') }}
                 </button>
                 <button
                     type="button"
@@ -164,10 +168,11 @@ function type(key) {
                     :disabled="loading || form.processing"
                     @click="$emit('reset')"
                 >
-                    Poništi izmene
+                    {{ tr('Poništi izmene') }}
                 </button>
                 <button class="primary" :disabled="form.processing || loading">
-                    <UiIcon name="check" :size="16" />Sačuvaj{{ company ? ' izmene' : ' klijenta' }}
+                    <UiIcon name="check" :size="16" />{{ tr('Sačuvaj')
+                    }}{{ company ? ' ' + tr('izmene') : ' ' + tr('klijenta') }}
                 </button>
             </div>
         </div>

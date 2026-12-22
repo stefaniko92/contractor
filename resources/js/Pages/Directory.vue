@@ -1,4 +1,6 @@
 <script setup>
+import { tr } from '../locale'
+
 import { computed, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import axios from 'axios'
@@ -19,14 +21,14 @@ const p = defineProps({
 })
 const area = p.area
 const title = {
-    clients: 'Klijenti',
-    incomes: 'Prihodi',
-    obligations: 'Zaduženja',
-    'company-info': 'Podaci o kompaniji',
-    'owner-info': 'Podaci o vlasniku',
-    'bank-accounts': 'Bankovni računi',
+    clients: tr('Klijenti'),
+    incomes: tr('Prihodi'),
+    obligations: tr('Zaduženja'),
+    'company-info': tr('Podaci o kompaniji'),
+    'owner-info': tr('Podaci o vlasniku'),
+    'bank-accounts': tr('Bankovni računi'),
     'sef-efaktura-settings': 'SEF / eFaktura',
-    'kpo-entries': 'KPO stavke',
+    'kpo-entries': tr('KPO stavke'),
 }[area]
 const ledger = ['incomes', 'obligations', 'kpo-entries'].includes(area)
 const company = area === 'company-info'
@@ -53,11 +55,15 @@ const options = {
     default_vat_exemption: Object.fromEntries(
         ['PDV-RS-33', 'PDV-RS-35-7', 'PDV-RS-36-5', 'PDV-RS-36b-4'].map((x) => [x, x]),
     ),
-    gender: { male: 'Muški', female: 'Ženski', other: 'Drugo' },
-    type: { tax: 'Porez', pension: 'PIO', health: 'Zdravstvo' },
-    status: { paid: 'Plaćeno', pending: 'Neplaćeno' },
-    account_type: { domestic: 'Domaći', foreign: 'Devizni' },
-    client_type: { pravno_lice: 'Pravno lice', fizicko_lice: 'Fizičko lice', preduzetnik: 'Preduzetnik' },
+    gender: { male: tr('Muški'), female: tr('Ženski'), other: tr('Drugo') },
+    type: { tax: tr('Porez'), pension: tr('PIO'), health: tr('Zdravstvo') },
+    status: { paid: tr('Plaćeno'), pending: tr('Neplaćeno') },
+    account_type: { domestic: tr('Domaći'), foreign: tr('Devizni') },
+    client_type: {
+        pravno_lice: tr('Pravno lice'),
+        fizicko_lice: tr('Fizičko lice'),
+        preduzetnik: tr('Preduzetnik'),
+    },
 }
 const emptyRecord = {
     id: null,
@@ -101,7 +107,13 @@ function save() {
     })
 }
 function remove(row) {
-    if (confirm(contacts ? 'Obrisati klijenta ' + row.company_name + '?' : 'Obrisati izabrani zapis?'))
+    if (
+        confirm(
+            contacts
+                ? tr('Obrisati klijenta') + ' ' + row.company_name + '?'
+                : tr('Obrisati izabrani zapis?'),
+        )
+    )
         router.delete(path + '/' + row.id, { onSuccess: () => (page.value = 1) })
 }
 async function lookup() {
@@ -126,7 +138,7 @@ async function lookup() {
             form.company_registry_number = data.registration_number
         }
     } catch {
-        form.setError(company ? 'company_tax_id' : 'tax_id', 'Proveri PIB ili unesi podatke ručno.')
+        form.setError(company ? 'company_tax_id' : 'tax_id', tr('Proveri PIB ili unesi podatke ručno.'))
     } finally {
         loading.value = false
     }
@@ -163,14 +175,20 @@ function inputType(k) {
             <header v-else class="row business-heading">
                 <div>
                     <h1>
-                        {{ contacts && editing ? (form.id ? 'Izmena klijenta' : 'Novi klijent') : title }}
+                        {{
+                            contacts && editing
+                                ? form.id
+                                    ? tr('Izmena klijenta')
+                                    : tr('Novi klijent')
+                                : title
+                        }}
                         <small v-if="!single && !contacts">{{ rows.length }}</small>
                     </h1>
-                    <small v-if="company">Registracija, kontakt i podaci za fakture</small
+                    <small v-if="company">{{ tr('Registracija, kontakt i podaci za fakture') }}</small
                     ><small v-else-if="contacts">{{
                         editing
-                            ? 'Unesi podatke ručno ili ih preuzmi po PIB-u.'
-                            : 'Kontakti, SEF i istorija fakturisanja'
+                            ? tr('Unesi podatke ručno ili ih preuzmi po PIB-u.')
+                            : tr('Kontakti, SEF i istorija fakturisanja')
                     }}</small>
                 </div>
                 <button
@@ -178,7 +196,7 @@ function inputType(k) {
                     v-if="!single && !editing && !needsCompany && area !== 'kpo-entries'"
                     @click="edit()"
                 >
-                    <UiIcon name="plus" />{{ contacts ? 'Novi klijent' : 'Dodaj' }}
+                    <UiIcon name="plus" />{{ contacts ? tr('Novi klijent') : tr('Dodaj') }}
                 </button>
             </header>
             <BusinessForm
@@ -196,12 +214,12 @@ function inputType(k) {
             <ClientBook v-show="!editing" v-if="contacts" :rows="rows" @edit="edit" @remove="remove" />
             <template v-if="!ledger && !company && !contacts">
                 <section v-if="needsCompany">
-                    <a href="/admin/company-info">Prvo unesi podatke firme →</a>
+                    <a href="/admin/company-info">{{ tr('Prvo unesi podatke firme →') }}</a>
                 </section>
                 <section v-else-if="editing" class="stack">
                     <div v-if="!single" class="row">
-                        <h2>{{ form.id ? 'Izmena' : 'Novi unos' }}</h2>
-                        <button @click="editing = false">Zatvori</button>
+                        <h2>{{ form.id ? tr('Izmena') : tr('Novi unos') }}</h2>
+                        <button @click="editing = false">{{ tr('Zatvori') }}</button>
                     </div>
                     <form class="stack" @submit.prevent="save">
                         <div class="fields">
@@ -217,7 +235,7 @@ function inputType(k) {
                                     v-model="form[k]"
                                 />
                                 <select v-else-if="k === 'bank_id'" v-model="form.bank_id" @change="pickBank">
-                                    <option :value="null">Ručni unos</option>
+                                    <option :value="null">{{ tr('Ručni unos') }}</option>
                                     <option v-for="b in banks" :key="b.id" :value="b.id">{{ b.name }}</option>
                                 </select>
                                 <select v-else-if="options[k]" v-model="form[k]">
@@ -237,7 +255,9 @@ function inputType(k) {
                                         step="any"
                                         v-model="form[k]"
                                         :placeholder="
-                                            k === 'api_key' && webhook ? 'Ostavi prazno da zadržiš ključ' : ''
+                                            k === 'api_key' && webhook
+                                                ? tr('Ostavi prazno da zadržiš ključ')
+                                                : ''
                                         "
                                     />
                                 </div>
@@ -247,12 +267,14 @@ function inputType(k) {
                             {{ Object.values(form.errors).join(' ') }}
                         </div>
                         <div class="actions">
-                            <button class="primary" :disabled="form.processing">Sačuvaj</button>
+                            <button class="primary" :disabled="form.processing">{{ tr('Sačuvaj') }}</button>
                         </div>
                     </form>
                     <div class="wrap" v-if="webhook">
                         Webhook · {{ webhook }}
-                        <button @click="router.post(path + '/connect')">Aktiviraj obaveštenja</button>
+                        <button @click="router.post(path + '/connect')">
+                            {{ tr('Aktiviraj obaveštenja') }}
+                        </button>
                     </div>
                 </section>
                 <section class="stack" v-if="!single && !needsCompany">
@@ -261,9 +283,9 @@ function inputType(k) {
                             type="search"
                             v-model="q"
                             @input="page = 1"
-                            aria-label="Pretraga"
-                            placeholder="Pretraži zapise…"
-                        /><small>{{ filtered.length }} rezultata</small>
+                            :aria-label="tr('Pretraga')"
+                            :placeholder="tr('Pretraži zapise…')"
+                        /><small>{{ filtered.length }} {{ tr('rezultata') }}</small>
                     </div>
                     <div class="data-grid" v-if="filtered.length">
                         <table>
@@ -279,7 +301,7 @@ function inputType(k) {
                                         {{ options[k]?.[row[k]] ?? row[k] ?? '—' }}
                                         {{ k === 'amount' ? row.currency || 'RSD' : '' }}
                                         <div class="muted" v-if="k === 'company_name' && row.last_invoice">
-                                            Poslednja faktura · {{ row.last_invoice }}
+                                            {{ tr('Poslednja faktura ·') }} {{ row.last_invoice }}
                                         </div>
                                     </td>
                                     <td>
@@ -287,11 +309,13 @@ function inputType(k) {
                                             <a
                                                 v-if="row.invoice_id"
                                                 :href="'/workspace/invoices/' + row.invoice_id"
-                                                >Faktura ↗</a
+                                                >{{ tr('Faktura ↗') }}</a
                                             >
                                             <template v-else
-                                                ><button @click="edit(row)">Izmeni</button
-                                                ><button @click="remove(row)">Obriši</button></template
+                                                ><button @click="edit(row)">{{ tr('Izmeni') }}</button
+                                                ><button @click="remove(row)">
+                                                    {{ tr('Obriši') }}
+                                                </button></template
                                             >
                                         </div>
                                     </td>
@@ -299,7 +323,9 @@ function inputType(k) {
                             </tbody>
                         </table>
                     </div>
-                    <div class="empty" v-else>{{ q ? 'Nema rezultata pretrage.' : 'Još nema zapisa.' }}</div>
+                    <div class="empty" v-else>
+                        {{ q ? tr('Nema rezultata pretrage.') : tr('Još nema zapisa.') }}
+                    </div>
                     <div class="actions" v-if="filtered.length > 25">
                         <button :disabled="page === 1" @click="page--">←</button>{{ page }} /
                         {{ Math.ceil(filtered.length / 25)

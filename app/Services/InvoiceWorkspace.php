@@ -103,30 +103,30 @@ class InvoiceWorkspace
         $actions = [];
         $advances = [];
         if ($invoice->status === 'in_preparation' && $invoice->source_profaktura_id) {
-            $actions['issue'] = 'Izdaj dokument';
+            $actions['issue'] = __('Izdaj dokument');
         }
         if ($invoice->invoice_document_type === 'profaktura' && ! $invoice->is_storno && $invoice->status !== 'in_preparation') {
             $flow = app(InvoiceDocumentFlowService::class);
             if ($flow->remainingProformaAmount($invoice) > 0) {
-                $actions['advance'] = 'Novi avans';
+                $actions['advance'] = __('Novi avans');
             }
             $advances = $invoice->advanceInvoices()->where('user_id', $invoice->user_id)->where('status', 'charged')->get()->filter(fn ($a) => $flow->availableAdvanceAmount($a) > 0)->map->only(['id', 'invoice_number', 'amount'])->values();
             if ($advances->isNotEmpty()) {
-                $actions['final'] = 'Konačna faktura';
+                $actions['final'] = __('Konačna faktura');
             }
         }
 
         if (($normal || $advance || $credit) && $invoice->client?->is_domestic && (! $sef || $sef === 'failed')) {
-            $actions['send_to_efaktura'] = 'Pošalji na eFakturu';
+            $actions['send_to_efaktura'] = __('Pošalji na eFakturu');
         }
         if ($invoice->efakturaInvoice?->sef_invoice_id) {
-            $actions['refresh_efaktura_status'] = 'Proveri SEF status';
+            $actions['refresh_efaktura_status'] = __('Proveri SEF status');
         }
         if (($normal || $advance) && (! $sef || $sef === 'failed') && ! $locked && ! $invoice->creditNotes()->exists() && $payments->isEmpty() && ! in_array($invoice->status, ['charged', 'paid'])) {
-            $actions['storno'] = 'Storniraj';
+            $actions['storno'] = __('Storniraj');
         }
         if ($normal && $sent && app(InvoiceDocumentFlowService::class)->availableCreditAmount($invoice) > 0) {
-            $actions['create_credit_note'] = 'Knjižno odobrenje';
+            $actions['create_credit_note'] = __('Knjižno odobrenje');
         }
 
         $row = $this->row($invoice);

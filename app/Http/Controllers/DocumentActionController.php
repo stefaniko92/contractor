@@ -28,7 +28,7 @@ class DocumentActionController extends Controller
                 case 'advance':return $flow->createAdvanceFromProforma($invoice, $request->float('amount'));
                 case 'final':
                     if (! $user->canCreateInvoice()) {
-                        throw ValidationException::withMessages(['limit' => 'Dostigli ste mesečni limit.']);
+                        throw ValidationException::withMessages(['limit' => __('Dostigli ste mesečni limit.')]);
                     }
                     $selected = $invoice->advanceInvoices()->where('user_id', $user->id)->whereIn('id', $request->advances)->lockForUpdate()->get();
                     abort_unless($selected->count() === count($request->advances), 403);
@@ -41,7 +41,7 @@ class DocumentActionController extends Controller
                     if ($action === 'send_to_efaktura') {
                         if ($request->filled('due_date') && $invoice->invoice_document_type !== 'knjizno_odobrenje') {
                             if ($request->input('due_date') < $invoice->issue_date->toDateString()) {
-                                throw ValidationException::withMessages(['due_date' => 'Dospeće ne može biti pre izdavanja.']);
+                                throw ValidationException::withMessages(['due_date' => __('Dospeće ne može biti pre izdavanja.')]);
                             }
                             $invoice->due_date = $request->input('due_date');
                         }
@@ -50,7 +50,7 @@ class DocumentActionController extends Controller
                             return $availability['message'];
                         }
                         if (! $invoice->client->allow_efaktura_bypass && (! $invoice->client->efaktura_verified || $invoice->client->efaktura_status !== 'active')) {
-                            return 'Klijent nije verifikovan. Proveri klijenta na SEF-u.';
+                            return __('Klijent nije verifikovan. Proveri klijenta na SEF-u.');
                         }
                     }
                     $result = $action === 'refresh_efaktura_status' ? $invoice->efakturaInvoice->refreshStatus() : app(SefInvoiceSubmissionService::class)->submit($invoice);

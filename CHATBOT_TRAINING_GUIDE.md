@@ -11,6 +11,14 @@ Na stranici Pregled kartica „Vodič do prve fakture“ ima četiri koraka. Ozn
 3. Poslovanje → Klijenti → Novi klijent. Sačuvaj podatke klijenta. Možeš ga uneti i tokom izrade fakture.
 4. Pregled → Nova faktura. Proveri klijenta, datume, račun, stavke i prikaz dokumenta. Za kasniji nastavak sačuvaj nacrt. Za izdavanje klikni „Izdaj fakturu“. Ako već postoji nacrt, korak „Prva faktura“ vodi na listu nacrta.
 
+## Jezik i podešavanje lista
+
+U meniju sa inicijalima izaberi Jezik za srpski, engleski ili ruski prikaz. Na prijavi je izbor jezika iznad obrasca. Imena, opisi i drugi uneti podaci ostaju u izvornom obliku.
+
+Na listama koje imaju dugme „Kolone“ isključi podatke koje ne želiš da vidiš. „Prikaži sve“ vraća sve kolone. Izbor se pamti za nalog i listu u istom pregledaču.
+
+U Klijentima, Prihodima, Zaduženjima i Uvezenim stavkama klikni „Grupno brisanje“. Dostupni su zapisi sa trenutne strane koji nisu povezani sa fakturom. Proveri izbor pre potvrde. Ako se neki zapis promenio, osveži listu i ponovi izbor.
+
 ## Izgled fakture i dokumenti firme
 
 U Moja firma → Podaci o kompaniji → Izgled fakture izaberi logo firme u PNG, JPG ili WebP formatu do 2 MB. Tu su opcija „Prikaži e-poštu na fakturi“ i odvojene napomene za domaću i stranu fakturu. Sačuvaj izmene. Za podatke vlasnika koristi Moja firma → Podaci o vlasniku. JMBG unosi samo u odgovarajuće polje aplikacije.

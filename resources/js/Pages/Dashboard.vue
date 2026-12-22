@@ -1,4 +1,6 @@
 <script setup>
+import { tr, formatLocale, plural } from '../locale'
+
 import { router as guideRouter } from '@inertiajs/vue3'
 function finishGuide() {
     guideRouter.post('/admin/preferences', { guide: true })
@@ -30,15 +32,15 @@ const props = defineProps({
     recent: Array,
 })
 const steps = computed(() => [
-    { name: 'Podaci firme', done: props.guideProgress?.company, url: '/admin/company-info' },
-    { name: 'Bankovni račun', done: props.guideProgress?.account, url: '/admin/bank-accounts' },
+    { name: tr('Podaci firme'), done: props.guideProgress?.company, url: '/admin/company-info' },
+    { name: tr('Bankovni račun'), done: props.guideProgress?.account, url: '/admin/bank-accounts' },
     {
-        name: 'Klijent',
+        name: tr('Klijent'),
         done: props.guideProgress?.client,
         url: props.guideProgress?.client ? '/admin/clients' : '/admin/clients/create',
     },
     {
-        name: 'Prva faktura',
+        name: tr('Prva faktura'),
         done: !props.needsFirstInvoice,
         url: props.needsFirstInvoice
             ? props.drafts
@@ -48,25 +50,24 @@ const steps = computed(() => [
     },
 ])
 const [year, m, day] = props.today.split('-').map(Number)
-const monthName = 'januar februar mart april maj jun jul avgust septembar oktobar novembar decembar'.split(
-    ' ',
-)[m - 1]
-const monthLocative =
-    'januaru februaru martu aprilu maju junu julu avgustu septembru oktobru novembru decembru'.split(' ')[
-        m - 1
-    ]
+const monthName = tr(
+    'januar februar mart april maj jun jul avgust septembar oktobar novembar decembar',
+).split(' ')[m - 1]
+const monthLocative = tr(
+    'januaru februaru martu aprilu maju junu julu avgustu septembru oktobru novembru decembru',
+).split(' ')[m - 1]
 const monthUrl = '/workspace/invoices?month=' + props.today.slice(0, 7)
 const taxUrl = '/admin/tax-obligations'
-const format = (n) => Number(n).toLocaleString('sr-Latn-RS', { maximumFractionDigits: 2 })
+const format = (n) => Number(n).toLocaleString(formatLocale, { maximumFractionDigits: 2 })
 const displays = (amounts) =>
     Object.entries(amounts)
         .map(([currency, value]) => format(value) + ' ' + currency)
         .join(' · ')
 const names = {
-    graph: 'Promet u ' + year + '.',
-    limits: 'Limiti prometa',
-    bills: 'Poslednje fakture',
-    tasks: 'Za danas',
+    graph: tr('Promet u') + ' ' + year + '.',
+    limits: tr('Limiti prometa'),
+    bills: tr('Poslednje fakture'),
+    tasks: tr('Za danas'),
 }
 const storageKey = 'workspace-dashboard-' + props.viewerId
 const defaults = () => ({ order: Object.keys(names), hidden: [] })
@@ -102,57 +103,56 @@ function move(index, delta) {
     const list = settings.value.order
     list.splice(index + delta, 0, list.splice(index, 1)[0])
 }
-const invoiceCount = (n) =>
-    n + ' ' + (n % 10 >= 2 && n % 10 <= 4 && ![12, 13, 14].includes(n % 100) ? 'fakture' : 'faktura')
+const invoiceCount = (n) => n + ' ' + plural(n, tr('jedna faktura'), tr('dve fakture'), tr('pet faktura'))
 const summaries = [
     {
         icon: 'bill',
-        title: 'Fakturisano u ' + monthLocative,
+        title: tr('Fakturisano u') + ' ' + monthLocative,
         values: props.billed,
         detail: invoiceCount(props.issuedCount),
         href: monthUrl,
     },
     {
         icon: 'clock',
-        title: 'Za naplatu',
+        title: tr('Za naplatu'),
         values: props.outstanding,
-        detail: 'Otvorene fakture (' + props.openCount + ')',
+        detail: tr('Otvorene fakture (') + props.openCount + ')',
         href: '/workspace/invoices?status=open',
     },
     {
         icon: 'tax',
-        title: 'Obaveze za ' + monthName,
+        title: tr('Obaveze za') + ' ' + monthName,
         values: props.tax.due,
         empty: !props.tax.count,
         detail: props.tax.count
-            ? props.tax.paid + ' od ' + props.tax.count + ' plaćeno'
-            : 'Pogledaj poreski kalendar',
+            ? props.tax.paid + (' ' + tr('od') + ' ') + props.tax.count + (' ' + tr('plaćeno'))
+            : tr('Pogledaj poreski kalendar'),
         href: taxUrl,
     },
 ]
 const tasks = [
     props.late && {
         icon: 'clock',
-        title: 'Kašnjenje uplate',
+        title: tr('Kašnjenje uplate'),
         text: displays(props.overdue),
         href: '/workspace/invoices?status=late',
     },
     props.tax.paid < props.tax.count && {
         icon: 'tax',
-        title: 'Proveri obaveze za ' + monthName,
-        text: displays(props.tax.due) + ' za uplatu',
+        title: tr('Proveri obaveze za') + ' ' + monthName,
+        text: displays(props.tax.due) + (' ' + tr('za uplatu')),
         href: taxUrl,
     },
     props.drafts && {
         icon: 'file',
-        title: 'Nastavi rad na nacrtima',
-        text: 'Nacrti faktura (' + props.drafts + ')',
+        title: tr('Nastavi rad na nacrtima'),
+        text: tr('Nacrti faktura (') + props.drafts + ')',
         href: '/workspace/invoices?status=draft',
     },
     props.pending && {
         icon: 'check',
-        title: 'Otvorena zaduženja',
-        text: 'Preostalo ' + props.pending,
+        title: tr('Otvorena zaduženja'),
+        text: tr('Preostalo') + ' ' + props.pending,
         href: '/admin/obligations',
     },
 ].filter(Boolean)
@@ -171,35 +171,41 @@ const valid = computed(
 )
 const delta = computed(() => (mode.value === 'simulate' && valid.value ? Math.round(amount.value * 100) : 0))
 function balance(v) {
-    if (v === 0) return 'Limit dostignut'
-    return (v < 0 ? 'Preko limita za ' : 'Preostaje ') + format(Math.abs(v) / 100) + ' RSD'
+    if (v === 0) return tr('Limit dostignut')
+    return (v < 0 ? tr('Preko limita za') + ' ' : tr('Preostaje') + ' ') + format(Math.abs(v) / 100) + ' RSD'
 }
 </script>
 <template>
-    <Workspace title="Pregled finansija">
+    <Workspace :title="tr('Pregled finansija')">
         <div class="dashboard">
             <header class="row dash-title">
                 <div>
-                    <h1>Pregled finansija</h1>
+                    <h1>{{ tr('Pregled finansija') }}</h1>
                     <small>{{ company }} · {{ day }}. {{ monthName }} {{ year }}.</small>
                 </div>
                 <div class="row">
-                    <button @click="show('settings')"><UiIcon name="settings" :size="16" />Prilagodi</button>
+                    <button @click="show('settings')">
+                        <UiIcon name="settings" :size="16" />{{ tr('Prilagodi') }}
+                    </button>
                     <a class="action primary" href="/workspace/invoices/new"
-                        ><UiIcon name="plus" />Nova faktura</a
+                        ><UiIcon name="plus" />{{ tr('Nova faktura') }}</a
                     >
                 </div>
             </header>
             <section v-if="guide" class="dash-card first-guide">
                 <div class="row">
                     <div>
-                        <h2>Vodič do prve fakture</h2>
+                        <h2>{{ tr('Vodič do prve fakture') }}</h2>
                         <small
-                            >Gotovo {{ steps.filter((step) => step.done).length }} od
-                            {{ steps.length }} koraka</small
+                            >{{ tr('Gotovo') }} {{ steps.filter((step) => step.done).length }} {{ tr('od') }}
+                            {{ steps.length }} {{ tr('koraka') }}</small
                         >
                     </div>
-                    <button aria-label="Zatvori vodič" title="Zatvori vodič" @click="finishGuide">
+                    <button
+                        :aria-label="tr('Zatvori vodič')"
+                        :title="tr('Zatvori vodič')"
+                        @click="finishGuide"
+                    >
                         <UiIcon name="close" />
                     </button>
                 </div>
@@ -223,9 +229,9 @@ function balance(v) {
                     <RevenueChart v-if="key === 'graph'" :monthly="monthly" :year="year" :month="m - 1" />
                     <section class="dash-card limit-card" v-if="key === 'limits'">
                         <div class="row">
-                            <h2>Limiti prometa</h2>
+                            <h2>{{ tr('Limiti prometa') }}</h2>
                             <button class="text-btn" @click="show('limits')">
-                                Obračun <UiIcon name="out" :size="14" />
+                                {{ tr('Obračun') }} <UiIcon name="out" :size="14" />
                             </button>
                         </div>
                         <div
@@ -245,21 +251,23 @@ function balance(v) {
                             </div>
                             <strong
                                 >{{ format(Math.abs(cap - used) / 100) }}
-                                <small>RSD {{ used > cap ? 'preko limita' : 'preostalo' }}</small></strong
+                                <small
+                                    >RSD {{ used > cap ? tr('preko limita') : tr('preostalo') }}</small
+                                ></strong
                             >
-                            <small>{{ period }} · od {{ format(cap / 100) }} RSD</small>
+                            <small>{{ period }} {{ tr('· od') }} {{ format(cap / 100) }} RSD</small>
                         </div>
                         <div class="row limit-bottom">
-                            <small>Pre izdavanja fakture</small
+                            <small>{{ tr('Pre izdavanja fakture') }}</small
                             ><button @click="show('simulate')">
-                                Simuliraj iznos <UiIcon name="out" :size="13" />
+                                {{ tr('Simuliraj iznos') }} <UiIcon name="out" :size="13" />
                             </button>
                         </div>
                     </section>
                     <section v-if="key === 'summary'" class="dash-card dash-summary">
                         <a v-for="item in summaries" :key="item.icon" :href="item.href">
                             <small><UiIcon :name="item.icon" :size="16" />{{ item.title }}</small>
-                            <strong v-if="item.empty">Nema naloga</strong>
+                            <strong v-if="item.empty">{{ tr('Nema naloga') }}</strong>
                             <strong
                                 v-else
                                 v-for="(value, currency) in Object.keys(item.values).length
@@ -273,14 +281,14 @@ function balance(v) {
                     </section>
                     <section v-if="key === 'bills'" class="dash-card recent">
                         <div class="row">
-                            <h2>Poslednje fakture</h2>
+                            <h2>{{ tr('Poslednje fakture') }}</h2>
                             <a class="text-btn" href="/workspace/invoices"
-                                >Sve fakture <UiIcon name="arrow" :size="15"
+                                >{{ tr('Sve fakture') }} <UiIcon name="arrow" :size="15"
                             /></a>
                         </div>
                         <a class="dash-invoice" v-for="bill in recent" :key="bill.id" :href="bill.url">
                             <span
-                                >{{ bill.client || 'Bez klijenta'
+                                >{{ bill.client || tr('Bez klijenta')
                                 }}<small>{{ bill.invoice_number }}</small></span
                             >
                             <span class="pill" :class="[bill.status, { late: bill.late }]">{{
@@ -289,13 +297,13 @@ function balance(v) {
                             <b>{{ format(bill.net_amount ?? bill.amount) }} {{ bill.currency }}</b>
                         </a>
                         <div v-if="!recent.length" class="dash-empty">
-                            <UiIcon name="bill" :size="26" /><strong>Još nema faktura</strong
-                            ><a href="/workspace/invoices/new">Napravi prvu fakturu →</a>
+                            <UiIcon name="bill" :size="26" /><strong>{{ tr('Još nema faktura') }}</strong
+                            ><a href="/workspace/invoices/new">{{ tr('Napravi prvu fakturu →') }}</a>
                         </div>
                     </section>
                     <section v-if="key === 'tasks'" class="dash-card tasks">
                         <div class="row">
-                            <h2>Za danas</h2>
+                            <h2>{{ tr('Za danas') }}</h2>
                             <small>{{ day }}. {{ monthName }}</small>
                         </div>
                         <a v-for="task in tasks" :key="task.icon" class="dash-task" :href="task.href">
@@ -305,8 +313,10 @@ function balance(v) {
                             ><UiIcon name="arrow" :size="16" />
                         </a>
                         <div class="dash-empty" v-if="!tasks.length">
-                            <UiIcon name="check" :size="26" /><strong>Sve je rešeno za danas.</strong
-                            ><a href="/admin/obligations">Pogledaj zaduženja →</a>
+                            <UiIcon name="check" :size="26" /><strong>{{
+                                tr('Sve je rešeno za danas.')
+                            }}</strong
+                            ><a href="/admin/obligations">{{ tr('Pogledaj zaduženja →') }}</a>
                         </div>
                     </section>
                 </template>
@@ -322,16 +332,18 @@ function balance(v) {
                         <h2 id="drawer-title">
                             {{
                                 mode === 'settings'
-                                    ? 'Prilagodi pregled'
+                                    ? tr('Prilagodi pregled')
                                     : mode === 'simulate'
-                                      ? 'Simuliraj novu fakturu'
-                                      : 'Obračun limita'
+                                      ? tr('Simuliraj novu fakturu')
+                                      : tr('Obračun limita')
                             }}
                         </h2>
-                        <button @click="dialog.close()" aria-label="Zatvori"><UiIcon name="close" /></button>
+                        <button @click="dialog.close()" :aria-label="tr('Zatvori')">
+                            <UiIcon name="close" />
+                        </button>
                     </div>
                     <template v-if="mode === 'settings'">
-                        <p>Izaberi sekcije i njihov redosled. Osnovni iznosi ostaju vidljivi.</p>
+                        <p>{{ tr('Izaberi sekcije i njihov redosled. Osnovni iznosi ostaju vidljivi.') }}</p>
                         <div v-for="(key, i) in settings.order" :key="key" class="dash-option row">
                             <label
                                 ><input
@@ -347,13 +359,13 @@ function balance(v) {
                             <div class="row">
                                 <button
                                     :disabled="i === 0"
-                                    :aria-label="'Pomeri gore ' + names[key]"
+                                    :aria-label="tr('Pomeri gore') + ' ' + names[key]"
                                     @click="move(i, -1)"
                                 >
                                     ↑</button
                                 ><button
                                     :disabled="i === 3"
-                                    :aria-label="'Pomeri dole ' + names[key]"
+                                    :aria-label="tr('Pomeri dole') + ' ' + names[key]"
                                     @click="move(i, 1)"
                                 >
                                     ↓
@@ -361,31 +373,36 @@ function balance(v) {
                             </div>
                         </div>
                         <div class="row drawer-end">
-                            <button @click="settings = defaults()">Vrati početni raspored</button
-                            ><button class="primary" @click="dialog.close()">Gotovo</button>
+                            <button @click="settings = defaults()">{{ tr('Vrati početni raspored') }}</button
+                            ><button class="primary" @click="dialog.close()">{{ tr('Gotovo') }}</button>
                         </div>
                     </template>
                     <template v-else>
                         <p>
-                            Promet domaćih klijenata prema datumu izdavanja. Nacrti nisu uključeni. Obračun za
+                            {{
+                                tr(
+                                    'Promet domaćih klijenata prema datumu izdavanja. Nacrti nisu uključeni. Obračun za',
+                                )
+                            }}
                             {{ date(today) }}
                         </p>
                         <label v-if="mode === 'simulate'"
-                            >Iznos nove fakture u RSD<input
+                            >{{ tr('Iznos nove fakture u RSD')
+                            }}<input
                                 type="number"
                                 min="0"
                                 step="0.01"
                                 v-model="amount"
                                 placeholder="0,00"
-                            /><small>Procena za danas, bez čuvanja fakture.</small></label
+                            /><small>{{ tr('Procena za danas, bez čuvanja fakture.') }}</small></label
                         >
                         <p v-if="mode === 'simulate' && amount && !valid" role="alert">
-                            Unesi pozitivan iznos.
+                            {{ tr('Unesi pozitivan iznos.') }}
                         </p>
                         <div v-for="[name, period, cap, used] in limits" class="dash-option" :key="name">
                             <b>{{ name }}</b
                             ><small
-                                >{{ period }} · {{ format((used + delta) / 100) }} od
+                                >{{ period }} · {{ format((used + delta) / 100) }} {{ tr('od') }}
                                 {{ format(cap / 100) }} RSD</small
                             >
                             <strong :class="{ late: used + delta > cap }">{{
@@ -394,12 +411,16 @@ function balance(v) {
                         </div>
                         <div class="row drawer-end">
                             <button v-if="mode === 'limits'" @click="show('simulate')">
-                                Simuliraj iznos
+                                {{ tr('Simuliraj iznos') }}
                             </button>
-                            <button v-else @click="show('limits')">Obračun limita</button>
-                            <a class="action primary" href="/workspace/invoices/new">Nova faktura →</a>
+                            <button v-else @click="show('limits')">{{ tr('Obračun limita') }}</button>
+                            <a class="action primary" href="/workspace/invoices/new">{{
+                                tr('Nova faktura →')
+                            }}</a>
                         </div>
-                        <a href="/admin/analytics" class="text-btn">Projekcija za drugi datum ↗</a>
+                        <a href="/admin/analytics" class="text-btn">{{
+                            tr('Projekcija za drugi datum ↗')
+                        }}</a>
                     </template>
                 </div>
             </dialog>

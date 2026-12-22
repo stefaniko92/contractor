@@ -67,7 +67,7 @@ Pregled → Limiti prometa → Simuliraj iznos. Unesi iznos u RSD. Za promenu da
 Izbor perioda menja izveštaj i rangiranje klijenata kada klikneš Primeni. Grafikon prikazuje domaći promet za godinu iz naslova. Projekcija koristi zaseban datum.
 
 ## Kako da promenim jezik i gde je kurs?
-Klikni na inicijale. Jezik dokumenata nudi srpski, engleski i ruski. Za srednji kurs izaberi Kursna lista. Ako kurs nije dostupan, pokušaj kasnije.
+Klikni na inicijale. Jezik nudi srpski, engleski i ruski. Za srednji kurs izaberi Kursna lista. Ako kurs nije dostupan, pokušaj kasnije.
 
 ## Koliko košta pretplata i kako da je promenim?
 Podešavanja → Pretplata prikazuje opcije za tvoj nalog. Pogledaj potrošnju i prikazane cene. Ako je dostupno „Upravljaj pretplatom“, otvori portal i proveri ponuđene izmene i uslove pre potvrde.

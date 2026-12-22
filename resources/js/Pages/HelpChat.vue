@@ -1,4 +1,6 @@
 <script setup>
+import { tr } from '../locale'
+
 import { ref } from 'vue'
 import UiIcon from './UiIcon.vue'
 const props = defineProps({ agent: String })
@@ -11,25 +13,27 @@ function open() {
 }
 </script>
 <template>
-    <button class="chat-launch" aria-label="Pomoć" aria-haspopup="dialog" @click="open">
-        <UiIcon name="chat" /><span>Pomoć</span>
+    <button class="chat-launch" :aria-label="tr('Pomoć')" aria-haspopup="dialog" @click="open">
+        <UiIcon name="chat" /><span>{{ tr('Pomoć') }}</span>
     </button>
-    <dialog class="help-chat" ref="chat" aria-label="Paušalci pomoć" @click.self="chat.close()">
+    <dialog class="help-chat" ref="chat" :aria-label="tr('Paušalci pomoć')" @click.self="chat.close()">
         <div class="help-content">
             <div class="row">
-                <strong>Paušalci · AI pomoć</strong
-                ><button aria-label="Zatvori pomoć" autofocus @click="chat.close()">
+                <strong>{{ tr('Paušalci · AI pomoć') }}</strong
+                ><button :aria-label="tr('Zatvori pomoć')" autofocus @click="chat.close()">
                     <UiIcon name="close" />
                 </button>
             </div>
-            <small>Ne šalji lozinke, API ključeve ili lične podatke.</small>
+            <small>{{ tr('Ne šalji lozinke, API ključeve ili lične podatke.') }}</small>
             <iframe
                 v-if="started"
-                title="Razgovor sa Paušalci asistentom"
+                :title="tr('Razgovor sa Paušalci asistentom')"
                 :src="url"
                 referrerpolicy="origin"
             ></iframe>
-            <a :href="url" target="_blank" rel="noopener noreferrer">Otvori razgovor u novoj kartici ↗</a>
+            <a :href="url" target="_blank" rel="noopener noreferrer">{{
+                tr('Otvori razgovor u novoj kartici ↗')
+            }}</a>
         </div>
     </dialog>
 </template>

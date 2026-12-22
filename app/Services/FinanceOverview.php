@@ -37,8 +37,8 @@ class FinanceOverview
         return [
             'monthly' => $monthly,
             'limits' => [
-                ['Godišnji limit', (string) $year, 600000000, array_sum($monthly)],
-                ['Pokretni limit', 'Poslednjih 365 dana', $rolling['limit'] * 100, (int) round($rolling['income'] * 100)],
+                [__('Godišnji limit'), (string) $year, 600000000, array_sum($monthly)],
+                [__('Pokretni limit'), __('Poslednjih 365 dana'), $rolling['limit'] * 100, (int) round($rolling['income'] * 100)],
             ],
         ];
     }

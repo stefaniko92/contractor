@@ -55,7 +55,7 @@ class ManagementController extends Controller
         }
         $record->forceFill($data)->save();
 
-        return redirect('/admin/subscriptions')->with('notice', 'Lokalna evidencija pretplate je sačuvana.');
+        return redirect('/admin/subscriptions')->with('notice', __('Lokalna evidencija pretplate je sačuvana.'));
     }
 
     public function deleteSubscription(Request $request, int $id)
@@ -65,12 +65,12 @@ class ManagementController extends Controller
         return DB::transaction(function () use ($id) {
             $subscription = Subscription::lockForUpdate()->findOrFail($id);
             if ($subscription->valid()) {
-                return back()->with('notice', 'Aktivna pretplata se ne može obrisati.');
+                return back()->with('notice', __('Aktivna pretplata se ne može obrisati.'));
             }
             $subscription->items()->delete();
             $subscription->delete();
 
-            return redirect('/admin/subscriptions')->with('notice', 'Zapis je obrisan.');
+            return redirect('/admin/subscriptions')->with('notice', __('Zapis je obrisan.'));
         });
     }
 
@@ -103,7 +103,7 @@ class ManagementController extends Controller
                     $allowed = $record && ! $record->valid() && $record->stripe_id === $row['identity'];
                 }
                 if (! $allowed) {
-                    throw ValidationException::withMessages(['rows' => 'Izbor sadrži zaštićen ili promenjen zapis. Ništa nije obrisano.']);
+                    throw ValidationException::withMessages(['rows' => __('Izbor sadrži zaštićen ili promenjen zapis. Ništa nije obrisano.')]);
                 }
                 if ($record instanceof Subscription) {
                     $record->items()->delete();
@@ -112,7 +112,7 @@ class ManagementController extends Controller
             }
         });
 
-        return back()->with('notice', 'Obrisano zapisa · '.count($data['rows']));
+        return back()->with('notice', __('Obrisano zapisa ·').' '.count($data['rows']));
     }
 
     public function deleteUser(Request $request, int $id)
@@ -124,11 +124,11 @@ class ManagementController extends Controller
             abort_if($user->isAdmin() || $user->is($request->user()), 403);
             $request->validate(['email' => ['required', Rule::in([$user->email])]]);
             if (! $this->emptyAccounts()->whereKey($id)->exists()) {
-                return back()->with('notice', 'Nalog ima povezane podatke i ne može se obrisati.');
+                return back()->with('notice', __('Nalog ima povezane podatke i ne može se obrisati.'));
             }
             $user->delete();
 
-            return redirect('/admin/users')->with('notice', 'Nalog je obrisan.');
+            return redirect('/admin/users')->with('notice', __('Nalog je obrisan.'));
         });
     }
 
@@ -173,7 +173,7 @@ class ManagementController extends Controller
         unset($data['verified_at']);
         $user->fill($data)->save();
 
-        return redirect('/admin/users')->with('notice', 'Nalog je sačuvan.');
+        return redirect('/admin/users')->with('notice', __('Nalog je sačuvan.'));
     }
 
     public function getOperations(): array
@@ -222,11 +222,11 @@ class ManagementController extends Controller
                     ->count(),
             ],
             'funnel' => [
-                $this->funnelStep('Registrovani korisnici', $registered, $registered),
-                $this->funnelStep('Uneli podatke o kompaniji', $withCompany, $registered),
-                $this->funnelStep('Dodali prvog klijenta', $withClient, $registered),
-                $this->funnelStep('Kreirali prvu fakturu', $withInvoice, $registered),
-                $this->funnelStep('Izdali prvu fakturu', $issuedInvoice, $registered),
+                $this->funnelStep(__('Registrovani korisnici'), $registered, $registered),
+                $this->funnelStep(__('Uneli podatke o kompaniji'), $withCompany, $registered),
+                $this->funnelStep(__('Dodali prvog klijenta'), $withClient, $registered),
+                $this->funnelStep(__('Kreirali prvu fakturu'), $withInvoice, $registered),
+                $this->funnelStep(__('Izdali prvu fakturu'), $issuedInvoice, $registered),
             ],
             'blockers' => $this->getBlockers($since),
             'drafts' => Invoice::query()
@@ -240,7 +240,7 @@ class ManagementController extends Controller
                 ->map(fn (Invoice $invoice): array => [
                     'invoice_number' => $invoice->invoice_number,
                     'user' => $invoice->user->name,
-                    'client' => $invoice->client?->company_name ?? 'Bez klijenta',
+                    'client' => $invoice->client?->company_name ?? __('Bez klijenta'),
                     'age' => $invoice->created_at->diffForHumans(),
                     'url' => '/admin/users/'.$invoice->user_id.'/edit',
                 ]),
@@ -252,7 +252,7 @@ class ManagementController extends Controller
                 ->limit(8)
                 ->get()
                 ->map(fn (EfakturaInvoice $sefInvoice): array => [
-                    'invoice_number' => $sefInvoice->invoice?->invoice_number ?? 'Obrisana faktura',
+                    'invoice_number' => $sefInvoice->invoice?->invoice_number ?? __('Obrisana faktura'),
                     'user' => $sefInvoice->user->name,
                     'status' => $sefInvoice->status,
                     'error' => str($sefInvoice->last_error)->squish()->limit(140),
@@ -270,9 +270,9 @@ class ManagementController extends Controller
     protected function getBlockers(\DateTimeInterface $since): Collection
     {
         return collect([
-            ...$this->blockerUsers('Nema podatke o kompaniji', $since, fn ($query) => $query->whereDoesntHave('userCompany')),
-            ...$this->blockerUsers('Nema nijednog klijenta', $since, fn ($query) => $query->whereHas('userCompany')->whereDoesntHave('clients')),
-            ...$this->blockerUsers('Nema nijednu fakturu', $since, fn ($query) => $query->whereHas('clients')->whereDoesntHave('invoices', function ($query): void {
+            ...$this->blockerUsers(__('Nema podatke o kompaniji'), $since, fn ($query) => $query->whereDoesntHave('userCompany')),
+            ...$this->blockerUsers(__('Nema nijednog klijenta'), $since, fn ($query) => $query->whereHas('userCompany')->whereDoesntHave('clients')),
+            ...$this->blockerUsers(__('Nema nijednu fakturu'), $since, fn ($query) => $query->whereHas('clients')->whereDoesntHave('invoices', function ($query): void {
                 $query->where('invoice_document_type', 'faktura');
             })),
         ])

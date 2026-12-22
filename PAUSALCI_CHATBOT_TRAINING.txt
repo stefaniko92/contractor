@@ -7,7 +7,7 @@ Nazivi su sa ekrana prijavljenog korisnika. Na telefonu otvori meni gore levo. N
 - Pregled → Prilagodi menja raspored kartica.
 - Vodič u zaglavlju ili Moj nalog → Vodič za početak vodi do prve fakture.
 - Pomoć u zaglavlju otvara AI razgovor. Na telefonu potraži ikonicu oblačića.
-- Moj nalog je meni sa inicijalima gore desno. Tu su Kursna lista, Jezik dokumenata, Pretplata, Promena lozinke i Odjavi se.
+- Moj nalog je meni sa inicijalima gore desno. Tu su Kursna lista, Jezik, Pretplata, Promena lozinke i Odjavi se.
 
 ## Poslovanje
 
@@ -60,6 +60,14 @@ Na stranici Pregled kartica „Vodič do prve fakture“ ima četiri koraka. Ozn
 2. Moja firma → Bankovni računi → Dodaj. Odaberi banku, tip računa i valutu. Proveri broj, a za devizni račun proveri i IBAN i SWIFT. Sačuvaj. Ako se traže podaci firme, prvo završi prvi korak.
 3. Poslovanje → Klijenti → Novi klijent. Sačuvaj podatke klijenta. Možeš ga uneti i tokom izrade fakture.
 4. Pregled → Nova faktura. Proveri klijenta, datume, račun, stavke i prikaz dokumenta. Za kasniji nastavak sačuvaj nacrt. Za izdavanje klikni „Izdaj fakturu“. Ako već postoji nacrt, korak „Prva faktura“ vodi na listu nacrta.
+
+## Jezik i podešavanje lista
+
+U meniju sa inicijalima izaberi Jezik za srpski, engleski ili ruski prikaz. Na prijavi je izbor jezika iznad obrasca. Imena, opisi i drugi uneti podaci ostaju u izvornom obliku.
+
+Na listama koje imaju dugme „Kolone“ isključi podatke koje ne želiš da vidiš. „Prikaži sve“ vraća sve kolone. Izbor se pamti za nalog i listu u istom pregledaču.
+
+U Klijentima, Prihodima, Zaduženjima i Uvezenim stavkama klikni „Grupno brisanje“. Dostupni su zapisi sa trenutne strane koji nisu povezani sa fakturom. Proveri izbor pre potvrde. Ako se neki zapis promenio, osveži listu i ponovi izbor.
 
 ## Izgled fakture i dokumenti firme
 
@@ -218,7 +226,7 @@ Pregled → Limiti prometa → Simuliraj iznos. Unesi iznos u RSD. Za promenu da
 Izbor perioda menja izveštaj i rangiranje klijenata kada klikneš Primeni. Grafikon prikazuje domaći promet za godinu iz naslova. Projekcija koristi zaseban datum.
 
 ## Kako da promenim jezik i gde je kurs?
-Klikni na inicijale. Jezik dokumenata nudi srpski, engleski i ruski. Za srednji kurs izaberi Kursna lista. Ako kurs nije dostupan, pokušaj kasnije.
+Klikni na inicijale. Jezik nudi srpski, engleski i ruski. Za srednji kurs izaberi Kursna lista. Ako kurs nije dostupan, pokušaj kasnije.
 
 ## Koliko košta pretplata i kako da je promenim?
 Podešavanja → Pretplata prikazuje opcije za tvoj nalog. Pogledaj potrošnju i prikazane cene. Ako je dostupno „Upravljaj pretplatom“, otvori portal i proveri ponuđene izmene i uslove pre potvrde.

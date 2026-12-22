@@ -16,6 +16,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use Billable, HasFactory, Notifiable;
 
+    protected $attributes = ['language' => 'sr'];
+
     /**
      * The attributes that are mass assignable.
      *

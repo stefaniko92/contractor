@@ -1,4 +1,6 @@
 <script setup>
+import { tr, formatLocale } from '../locale'
+
 import { computed, nextTick, reactive, ref, watch, onUnmounted } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import axios from 'axios'
@@ -60,10 +62,12 @@ const errorBox = ref()
 const docForm = ref()
 const confirmDelete = ref(false)
 const title = props.draftId
-    ? 'Nacrt ' + props.initial.invoice_number
-    : { profaktura: 'Nova profaktura', avansna_faktura: 'Nova avansna faktura', faktura: 'Nova faktura' }[
-          props.documentType
-      ]
+    ? tr('Nacrt') + ' ' + props.initial.invoice_number
+    : {
+          profaktura: tr('Nova profaktura'),
+          avansna_faktura: tr('Nova avansna faktura'),
+          faktura: tr('Nova faktura'),
+      }[props.documentType]
 const form = useForm({
     invoice_document_type: props.documentType,
     invoice_type: 'domestic',
@@ -174,7 +178,7 @@ async function saveClient(lookup) {
         message.value =
             Object.values(e.response?.data?.errors || {})
                 .flat()
-                .join(' ') || 'Proveri podatke i pokušaj ponovo.'
+                .join(' ') || tr('Proveri podatke i pokušaj ponovo.')
     } finally {
         saving.value = false
     }
@@ -192,7 +196,7 @@ const cents = (line) => {
 }
 const total = computed(() => form.invoice_items.reduce((sum, line) => sum + cents(line), 0))
 const money = (value) =>
-    (value / 100).toLocaleString('sr-Latn-RS', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    (value / 100).toLocaleString(formatLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 async function addLine(copy) {
     const item = copy ? { ...copy, key: ++seq } : newLine()
     form.invoice_items.push(item)
@@ -203,7 +207,7 @@ function submit(status) {
     if (adding.value || form.processing || !props.allowed) return
     form.clearErrors()
     if (!form.client_id) {
-        form.setError('client_id', 'Izaberi klijenta pre čuvanja fakture.')
+        form.setError('client_id', tr('Izaberi klijenta pre čuvanja fakture.'))
         searchBox.value?.focus()
         return
     }
@@ -267,7 +271,7 @@ function warn(event) {
 }
 const unsubscribe = router.on('before', (event) => {
     if (event.detail.visit.method === 'get' && (form.isDirty || adding.value) && !form.processing)
-        return window.confirm('Izmene nisu sačuvane. Napustiti stranicu?')
+        return window.confirm(tr('Izmene nisu sačuvane. Napustiti stranicu?'))
 })
 onUnmounted(unsubscribe)
 window.addEventListener('keydown', shortcut)
@@ -283,7 +287,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                 <div class="composer-heading">
                     <Link
                         class="action"
-                        aria-label="Nazad na listu"
+                        :aria-label="tr('Nazad na listu')"
                         :href="
                             documentType === 'profaktura'
                                 ? '/admin/profakturas'
@@ -296,56 +300,64 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                     <div>
                         <h1>{{ title }}</h1>
                         <small
-                            >{{ copyNumber ? 'Kopija dokumenta ' + copyNumber : company }} ·
+                            >{{ copyNumber ? tr('Kopija dokumenta') + ' ' + copyNumber : company }} ·
                             {{
                                 form.isDirty || adding
-                                    ? 'Nesačuvane izmene'
+                                    ? tr('Nesačuvane izmene')
                                     : draftId
-                                      ? 'Sačuvano'
-                                      : 'Novi dokument'
+                                      ? tr('Sačuvano')
+                                      : tr('Novi dokument')
                             }}</small
                         >
                     </div>
                 </div>
                 <button v-if="allowed" type="button" :aria-pressed="preview" @click="preview = !preview">
-                    <UiIcon name="eye" :size="17" />{{ preview ? 'Sakrij pregled' : 'Prikaži pregled' }}
+                    <UiIcon name="eye" :size="17" />{{
+                        preview ? tr('Sakrij pregled') : tr('Prikaži pregled')
+                    }}
                 </button>
             </header>
             <div v-if="$page.props.hasCompany === false" class="feedback">
-                <Link href="/admin/company-info">Unesite podatke o kompaniji pre kreiranja fakture →</Link>
+                <Link href="/admin/company-info">{{
+                    tr('Unesite podatke o kompaniji pre kreiranja fakture →')
+                }}</Link>
             </div>
             <p v-if="!allowed" role="alert">
-                Dostigli ste mesečni limit faktura.
-                <a href="/admin/subscription-management">Pogledaj planove</a>
+                {{ tr('Dostigli ste mesečni limit faktura.') }}
+                <a href="/admin/subscription-management">{{ tr('Pogledaj planove') }}</a>
             </p>
             <form v-else class="composer-layout" ref="docForm" @submit.prevent :class="{ split: preview }">
                 <div class="editor">
                     <section v-if="draftId" class="row draftbar">
                         <template v-if="!confirmDelete">
-                            <strong>{{ form.isDirty ? 'Nesačuvane izmene' : 'Nacrt je sačuvan' }}</strong>
+                            <strong>{{
+                                form.isDirty ? tr('Nesačuvane izmene') : tr('Nacrt je sačuvan')
+                            }}</strong>
                             <a
                                 v-if="!form.isDirty"
                                 :href="'/invoices/' + draftId + '/download'"
                                 target="_blank"
                                 rel="noopener"
-                                >Preuzmi PDF ↓</a
+                                >{{ tr('Preuzmi PDF ↓') }}</a
                             >
-                            <button type="button" @click="confirmDelete = true">Obriši nacrt</button>
+                            <button type="button" @click="confirmDelete = true">
+                                {{ tr('Obriši nacrt') }}
+                            </button>
                         </template>
                         <template v-else>
-                            <strong>Trajno obrisati ovaj nacrt?</strong>
-                            <button type="button" @click="confirmDelete = false">Odustani</button>
+                            <strong>{{ tr('Trajno obrisati ovaj nacrt?') }}</strong>
+                            <button type="button" @click="confirmDelete = false">{{ tr('Odustani') }}</button>
                             <button type="button" class="late" :disabled="form.processing" @click="discard">
-                                Potvrdi brisanje
+                                {{ tr('Potvrdi brisanje') }}
                             </button>
                         </template>
                     </section>
                     <section>
                         <div class="row">
-                            <h2><UiIcon name="users" :size="18" />Klijent</h2>
+                            <h2><UiIcon name="users" :size="18" />{{ tr('Klijent') }}</h2>
                             <div class="tabs">
                                 <button
-                                    v-for="(title, key) in { domestic: 'Domaći', foreign: 'Strani' }"
+                                    v-for="(title, key) in { domestic: tr('Domaći'), foreign: tr('Strani') }"
                                     :key="key"
                                     type="button"
                                     :disabled="saving"
@@ -358,11 +370,10 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                         </div>
                         <div v-if="selected" class="row chosen">
                             <div>
-                                <strong>{{ selected.company_name }}</strong><small
-                                    >PIB {{ selected.tax_id }} · {{ selected.address }}</small
-                                >
+                                <strong>{{ selected.company_name }}</strong
+                                ><small>{{ tr('PIB') }} {{ selected.tax_id }} · {{ selected.address }}</small>
                             </div>
-                            <button type="button" @click="changeClient">Promeni</button>
+                            <button type="button" @click="changeClient">{{ tr('Promeni') }}</button>
                         </div>
                         <template v-else-if="!adding">
                             <p v-if="form.errors.client_id" role="alert">{{ form.errors.client_id }}</p>
@@ -371,7 +382,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                     <UiIcon name="search" />
                                     <input
                                         ref="searchBox"
-                                        aria-label="Pretraži klijente"
+                                        :aria-label="tr('Pretraži klijente')"
                                         role="combobox"
                                         aria-autocomplete="list"
                                         aria-expanded="true"
@@ -383,7 +394,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                         @keydown.up.prevent="navigateClients(-1)"
                                         @keydown.esc="query = ''"
                                         v-model="query"
-                                        placeholder="Naziv ili PIB klijenta"
+                                        :placeholder="tr('Naziv ili PIB klijenta')"
                                         @keydown.enter.prevent="
                                             results.length
                                                 ? selectClient(results[Math.max(0, highlighted)])
@@ -392,13 +403,13 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                     />
                                 </div>
                                 <button type="button" @click="startClient">
-                                    <UiIcon name="plus" :size="16" /> Novi klijent
+                                    <UiIcon name="plus" :size="16" /> {{ tr('Novi klijent') }}
                                 </button>
                             </div>
                             <div
                                 id="client-matches"
                                 role="listbox"
-                                aria-label="Klijenti"
+                                :aria-label="tr('Klijenti')"
                                 class="results"
                                 :class="{ suggested: !query }"
                             >
@@ -414,47 +425,54 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                 >
                                     <b>{{ c.company_name }}</b> <span v-if="query">{{ c.tax_id }}</span>
                                 </button>
-                                <small v-if="!results.length"
-                                    >Nema rezultata. Dodaj klijenta ručno ili pretraži po PIB-u.</small
-                                >
+                                <small v-if="!results.length">{{
+                                    tr('Nema rezultata. Dodaj klijenta ručno ili pretraži po PIB-u.')
+                                }}</small>
                                 <small v-else-if="query && results.length > 40"
-                                    >Ukupno {{ results.length }} · Unesi deo naziva za uži izbor.</small
+                                    >{{ tr('Ukupno') }} {{ results.length }}
+                                    {{ tr('· Unesi deo naziva za uži izbor.') }}</small
                                 >
                             </div>
                         </template>
                         <fieldset v-else :disabled="saving">
                             <div class="fields">
                                 <label
-                                    >PIB / poreski broj<input
+                                    >{{ tr('PIB / poreski broj')
+                                    }}<input
                                         v-model="client.tax_id"
                                         @keydown.enter.prevent="domestic && saveClient(true)"
                                 /></label>
                                 <button type="button" v-if="domestic" @click="saveClient(true)">
-                                    {{ saving ? 'Učitavam…' : 'Preuzmi po PIB-u' }}
+                                    {{ saving ? tr('Učitavam…') : tr('Preuzmi po PIB-u') }}
                                 </button>
                                 <label v-if="domestic"
-                                    >Matični broj<input v-model="client.registration_number"
+                                    >{{ tr('Matični broj') }}<input v-model="client.registration_number"
                                 /></label>
-                                <label v-else>VAT broj<input v-model="client.vat_number" /></label>
+                                <label v-else
+                                    >{{ tr('VAT broj') }}<input v-model="client.vat_number"
+                                /></label>
                                 <label class="wide"
-                                    >Naziv klijenta<input v-model="client.company_name"
+                                    >{{ tr('Naziv klijenta') }}<input v-model="client.company_name"
                                 /></label>
-                                <label class="wide">Adresa<input v-model="client.address" /></label>
+                                <label class="wide"
+                                    >{{ tr('Adresa') }}<input v-model="client.address"
+                                /></label>
                                 <template v-if="!domestic"
-                                    ><label>Grad<input v-model="client.city" /></label
-                                    ><label>Država<input v-model="client.country" /></label
+                                    ><label>{{ tr('Grad') }}<input v-model="client.city" /></label
+                                    ><label>{{ tr('Država') }}<input v-model="client.country" /></label
                                 ></template>
                                 <label
-                                    >Valuta<select v-model="client.currency">
+                                    >{{ tr('Valuta')
+                                    }}<select v-model="client.currency">
                                         <option v-for="c in currencies" :key="c">{{ c }}</option>
                                     </select></label
                                 >
                             </div>
                             <p role="alert" v-if="message">{{ message }}</p>
                             <div class="row">
-                                <button type="button" @click="adding = false">Odustani</button
+                                <button type="button" @click="adding = false">{{ tr('Odustani') }}</button
                                 ><button type="button" class="primary" @click="saveClient(false)">
-                                    Sačuvaj i izaberi
+                                    {{ tr('Sačuvaj i izaberi') }}
                                 </button>
                             </div>
                         </fieldset>
@@ -462,29 +480,38 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                     <section class="invoice-data">
                         <h2>
                             <UiIcon name="calendar" :size="18" />{{
-                                documentType === 'profaktura' ? 'Podaci o profakturi' : 'Podaci o fakturi'
+                                documentType === 'profaktura'
+                                    ? tr('Podaci o profakturi')
+                                    : tr('Podaci o fakturi')
                             }}
                         </h2>
                         <div class="fields">
                             <label
-                                >Datum izdavanja<input type="date" v-model="form.issue_date" required
+                                >{{ tr('Datum izdavanja')
+                                }}<input type="date" v-model="form.issue_date" required
                             /></label>
                             <label
-                                >Datum prometa<input type="date" v-model="form.delivery_date" required
+                                >{{ tr('Datum prometa')
+                                }}<input type="date" v-model="form.delivery_date" required
                             /></label>
-                            <label>Rok plaćanja<input type="date" v-model="form.due_date" required /></label>
                             <label
-                                >Valuta<select v-model="form.currency">
+                                >{{ tr('Rok plaćanja') }}<input type="date" v-model="form.due_date" required
+                            /></label>
+                            <label
+                                >{{ tr('Valuta')
+                                }}<select v-model="form.currency">
                                     <option v-for="c in currencies" :key="c">{{ c }}</option>
                                 </select></label
                             >
                             <label class="double"
                                 ><span class="account-label"
-                                    >Račun{{ account ? ' · ' + account.bank_name : '' }}</span
-                                ><select v-model="form.bank_account_id" aria-label="Račun">
+                                    >{{ tr('Račun') }}{{ account ? ' · ' + account.bank_name : '' }}</span
+                                ><select v-model="form.bank_account_id" :aria-label="tr('Račun')">
                                     <option :value="null">
                                         {{
-                                            accounts.length ? 'Bez izbora' : 'Nema računa za ' + form.currency
+                                            accounts.length
+                                                ? tr('Bez izbora')
+                                                : tr('Nema računa za') + ' ' + form.currency
                                         }}
                                     </option>
                                     <option v-for="a in accounts" :key="a.id" :value="a.id">
@@ -500,7 +527,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                             >{{ account.bank_name }} · {{ account.iban || account.account_number }}</small
                         >
                         <div class="term">
-                            <small>Rok od izdavanja</small
+                            <small>{{ tr('Rok od izdavanja') }}</small
                             ><button
                                 v-for="n in [0, 7, 15, 30, 45, 60]"
                                 :key="n"
@@ -508,28 +535,31 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                 :aria-pressed="days === n"
                                 @click="setTerm(n)"
                             >
-                                {{ n ? n + ' dana' : 'Odmah' }}
+                                {{ n ? n + (' ' + tr('dana')) : tr('Odmah') }}
                             </button>
                         </div>
                         <details ref="details">
-                            <summary>Broj, mesto prometa i reference</summary>
+                            <summary>{{ tr('Broj, mesto prometa i reference') }}</summary>
                             <div class="fields">
                                 <label
-                                    >Broj fakture<input
-                                        v-model="form.invoice_number"
-                                        placeholder="Automatski"
+                                    >{{ tr('Broj fakture')
+                                    }}<input v-model="form.invoice_number" :placeholder="tr('Automatski')"
                                 /></label>
-                                <label>Mesto prometa<input v-model="form.trading_place" required /></label>
-                                <label>Porudžbenica<input v-model="form.order_reference" /></label>
-                                <label>Ugovor<input v-model="form.contract_reference" /></label>
-                                <label>Partija<input v-model="form.lot_reference" /></label>
+                                <label
+                                    >{{ tr('Mesto prometa') }}<input v-model="form.trading_place" required
+                                /></label>
+                                <label
+                                    >{{ tr('Porudžbenica') }}<input v-model="form.order_reference"
+                                /></label>
+                                <label>{{ tr('Ugovor') }}<input v-model="form.contract_reference" /></label>
+                                <label>{{ tr('Partija') }}<input v-model="form.lot_reference" /></label>
                             </div>
                         </details>
                     </section>
                     <section class="line-items">
                         <div class="row">
                             <h2>
-                                <UiIcon name="bill" :size="18" />Stavke
+                                <UiIcon name="bill" :size="18" />{{ tr('Stavke') }}
                                 <span>{{ form.invoice_items.length }}</span>
                             </h2>
                             <button
@@ -539,7 +569,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                     collapsed = collapsed.length ? [] : form.invoice_items.map((l) => l.key)
                                 "
                             >
-                                {{ collapsed.length ? 'Proširi sve' : 'Skupi sve' }}
+                                {{ collapsed.length ? tr('Proširi sve') : tr('Skupi sve') }}
                             </button>
                         </div>
                         <article
@@ -551,7 +581,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                             <div class="row">
                                 <button
                                     type="button"
-                                    :aria-label="'Stavka ' + (index + 1)"
+                                    :aria-label="tr('Stavka') + ' ' + (index + 1)"
                                     :aria-expanded="!collapsed.includes(line.key)"
                                     @click="toggleLine(line.key)"
                                 >
@@ -563,21 +593,21 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                     v-if="collapsed.includes(line.key)"
                                     @click="toggleLine(line.key)"
                                 >
-                                    {{ line.description || 'Nova stavka' }}
+                                    {{ line.description || tr('Nova stavka') }}
                                 </button>
                                 <strong v-if="collapsed.includes(line.key)">{{ money(cents(line)) }}</strong>
                                 <select
                                     v-show="!collapsed.includes(line.key)"
                                     v-model="line.type"
-                                    aria-label="Vrsta stavke"
+                                    :aria-label="tr('Vrsta stavke')"
                                 >
-                                    <option value="service">Usluga</option>
-                                    <option value="product">Proizvod</option>
+                                    <option value="service">{{ tr('Usluga') }}</option>
+                                    <option value="product">{{ tr('Proizvod') }}</option>
                                 </select>
                                 <button
                                     type="button"
                                     :disabled="!index"
-                                    aria-label="Pomeri stavku gore"
+                                    :aria-label="tr('Pomeri stavku gore')"
                                     @click="move(index, -1)"
                                 >
                                     <UiIcon name="arrow" style="transform: rotate(-90deg)" :size="16" />
@@ -585,27 +615,27 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                 <button
                                     type="button"
                                     :disabled="index === form.invoice_items.length - 1"
-                                    aria-label="Pomeri stavku dole"
+                                    :aria-label="tr('Pomeri stavku dole')"
                                     @click="move(index, 1)"
                                 >
                                     <UiIcon name="arrow" style="transform: rotate(90deg)" :size="16" />
                                 </button>
                                 <button
                                     type="button"
-                                    title="Dupliraj"
-                                    aria-label="Dupliraj"
+                                    :title="tr('Dupliraj')"
+                                    :aria-label="tr('Dupliraj')"
                                     @click="addLine(line)"
                                 >
-                                    <UiIcon name="copy" :size="15" /><span>Dupliraj</span>
+                                    <UiIcon name="copy" :size="15" /><span>{{ tr('Dupliraj') }}</span>
                                 </button>
                                 <button
                                     type="button"
                                     :disabled="form.invoice_items.length === 1"
-                                    title="Ukloni"
-                                    aria-label="Ukloni"
+                                    :title="tr('Ukloni')"
+                                    :aria-label="tr('Ukloni')"
                                     @click="removeLine(index)"
                                 >
-                                    <UiIcon name="trash" :size="15" /><span>Ukloni</span>
+                                    <UiIcon name="trash" :size="15" /><span>{{ tr('Ukloni') }}</span>
                                 </button>
                             </div>
                             <div v-show="!collapsed.includes(line.key)">
@@ -613,19 +643,23 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                     :id="'desc-' + line.key"
                                     v-model="line.description"
                                     rows="2"
-                                    placeholder="Naziv i opis usluge ili proizvoda…"
+                                    :placeholder="tr('Naziv i opis usluge ili proizvoda…')"
                                     maxlength="10000"
-                                    aria-label="Opis stavke"
+                                    :aria-label="tr('Opis stavke')"
                                     required
                                 ></textarea>
                                 <div class="numbers">
                                     <label
-                                        >Jedinica<select v-model="line.unit">
-                                            <option v-for="u in units" :key="u">{{ u }}</option>
+                                        >{{ tr('Jedinica')
+                                        }}<select v-model="line.unit">
+                                            <option v-for="u in units" :key="u" :value="u">
+                                                {{ tr(u) }}
+                                            </option>
                                         </select></label
                                     >
                                     <label
-                                        >Količina<input
+                                        >{{ tr('Količina')
+                                        }}<input
                                             type="number"
                                             step="0.01"
                                             min="0.01"
@@ -633,7 +667,8 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                             required
                                     /></label>
                                     <label
-                                        >Cena<input
+                                        >{{ tr('Cena')
+                                        }}<input
                                             type="number"
                                             step="0.01"
                                             min="0"
@@ -642,7 +677,8 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                             required
                                     /></label>
                                     <label
-                                        >Popust<input
+                                        >{{ tr('Popust')
+                                        }}<input
                                             type="number"
                                             step="0.01"
                                             min="0"
@@ -650,13 +686,14 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                             required
                                     /></label>
                                     <label
-                                        >Tip<select v-model="line.discount_type">
+                                        >{{ tr('Tip')
+                                        }}<select v-model="line.discount_type">
                                             <option value="percent">%</option>
                                             <option value="fixed">{{ form.currency }}</option>
                                         </select></label
                                     >
                                     <strong
-                                        ><small>Iznos · {{ form.currency }}</small
+                                        ><small>{{ tr('Iznos ·') }} {{ form.currency }}</small
                                         >{{ money(cents(line)) }}</strong
                                     >
                                 </div>
@@ -671,16 +708,16 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                         </article>
                         <div class="row">
                             <button type="button" @click="addLine()" class="add-item">
-                                <UiIcon name="plus" :size="16" /> Dodaj stavku
+                                <UiIcon name="plus" :size="16" /> {{ tr('Dodaj stavku') }}
                             </button>
                             <button v-if="removed" type="button" @click="undo">
-                                ↶ Vrati uklonjenu stavku
+                                {{ tr('↶ Vrati uklonjenu stavku') }}
                             </button>
-                            <small>Ctrl / ⌘ + Enter za novu stavku</small>
+                            <small>{{ tr('Ctrl / ⌘ + Enter za novu stavku') }}</small>
                         </div>
                         <details>
-                            <summary>Interna napomena</summary>
-                            <textarea v-model="form.description" aria-label="Napomena"></textarea>
+                            <summary>{{ tr('Interna napomena') }}</summary>
+                            <textarea v-model="form.description" :aria-label="tr('Napomena')"></textarea>
                         </details>
                     </section>
                     <p ref="errorBox" v-if="form.hasErrors" role="alert">
@@ -689,7 +726,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                     <footer>
                         <div>
                             <small v-if="form.invoice_items.some((l) => Number(l.discount_value) > 0)"
-                                >Popust
+                                >{{ tr('Popust') }}
                                 {{
                                     money(
                                         form.invoice_items.reduce(
@@ -701,14 +738,15 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                                     )
                                 }}
                                 {{ form.currency }}</small
-                            ><small>Ukupno za uplatu</small><b>{{ money(total) }} {{ form.currency }}</b>
+                            ><small>{{ tr('Ukupno za uplatu') }}</small
+                            ><b>{{ money(total) }} {{ form.currency }}</b>
                         </div>
                         <button
                             type="button"
                             :disabled="adding || form.processing"
                             @click="submit('in_preparation')"
                         >
-                            {{ draftId ? 'Sačuvaj izmene' : 'Sačuvaj nacrt' }}<kbd>{{ saveKey }}</kbd>
+                            {{ draftId ? tr('Sačuvaj izmene') : tr('Sačuvaj nacrt') }}<kbd>{{ saveKey }}</kbd>
                         </button>
                         <button
                             class="primary"
@@ -716,19 +754,22 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                             :disabled="adding || form.processing"
                             @click="submit('issued')"
                         >
-                            {{ documentType === 'profaktura' ? 'Izdaj profakturu' : 'Izdaj fakturu'
+                            {{ documentType === 'profaktura' ? tr('Izdaj profakturu') : tr('Izdaj fakturu')
                             }}<UiIcon name="arrow" :size="16" />
                         </button>
                     </footer>
                 </div>
                 <aside v-if="preview" ref="previewPanel">
                     <section class="document-summary">
-                        <div class="row"><span>Ukupno za uplatu</span><UiIcon name="bill" /></div>
+                        <div class="row">
+                            <span>{{ tr('Ukupno za uplatu') }}</span
+                            ><UiIcon name="bill" />
+                        </div>
                         <strong
                             >{{ money(total) }} <em>{{ form.currency }}</em></strong
                         >
                         <div class="row">
-                            <span>Rok plaćanja</span
+                            <span>{{ tr('Rok plaćanja') }}</span
                             ><b>{{
                                 form.due_date ? form.due_date.split('-').reverse().join('.') + '.' : '—'
                             }}</b>
@@ -745,7 +786,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                             form.issue_date === today
                         "
                     >
-                        <strong>Preostaje nakon izdavanja</strong>
+                        <strong>{{ tr('Preostaje nakon izdavanja') }}</strong>
                         <div v-for="[title, period, cap, used] in limits" :key="title" class="limit">
                             <small>{{ title }} · {{ period }}</small
                             ><progress :value="Math.max(0, used + total)" :max="cap"></progress

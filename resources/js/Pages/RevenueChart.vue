@@ -1,4 +1,6 @@
 <script setup>
+import { tr, formatLocale } from '../locale'
+
 import { computed, ref } from 'vue'
 import UiIcon from './UiIcon.vue'
 const props = defineProps({ monthly: Array, year: Number, month: Number })
@@ -10,7 +12,9 @@ function chooseMonth(month) {
     hover.value = null
 }
 const index = computed(() => hover.value ?? chosen.value)
-const months = 'Januar Februar Mart April Maj Jun Jul Avgust Septembar Oktobar Novembar Decembar'.split(' ')
+const months = tr('Januar Februar Mart April Maj Jun Jul Avgust Septembar Oktobar Novembar Decembar').split(
+    ' ',
+)
 const values = computed(() =>
     props.monthly.map((v, i) =>
         cumulative.value ? props.monthly.slice(0, i + 1).reduce((a, b) => a + b, 0) : v,
@@ -34,19 +38,21 @@ const graph = computed(() => {
             .join(' L')
     return { path, area: path + ' V' + y(0) + ' H0Z', pts, zero: y(0) }
 })
-const format = (v) => (v / 100).toLocaleString('sr-Latn-RS', { maximumFractionDigits: 2 })
+const format = (v) => (v / 100).toLocaleString(formatLocale, { maximumFractionDigits: 2 })
 const href = computed(
     () => '/workspace/invoices?month=' + props.year + '-' + String(chosen.value + 1).padStart(2, '0'),
 )
 </script>
 <template>
-    <section class="dash-card revenue" aria-label="Promet po mesecima">
+    <section class="dash-card revenue" :aria-label="tr('Promet po mesecima')">
         <div class="row">
             <div class="trend-switch">
-                <button @click="cumulative = true" :aria-pressed="cumulative">Od početka godine</button>
-                <button @click="cumulative = false" :aria-pressed="!cumulative">Mesečno</button>
+                <button @click="cumulative = true" :aria-pressed="cumulative">
+                    {{ tr('Od početka godine') }}
+                </button>
+                <button @click="cumulative = false" :aria-pressed="!cumulative">{{ tr('Mesečno') }}</button>
             </div>
-            <a class="period-link" :href="href" :aria-label="'Fakture za ' + months[chosen]"
+            <a class="period-link" :href="href" :aria-label="tr('Fakture za') + ' ' + months[chosen]"
                 >{{ months[chosen] }} <UiIcon name="out" :size="13"
             /></a>
         </div>
@@ -98,11 +104,11 @@ const href = computed(
         </div>
         <div class="chart-foot">
             <small>{{
-                cumulative ? 'Promet od januara do izabranog meseca' : 'Promet u izabranom mesecu'
+                cumulative ? tr('Promet od januara do izabranog meseca') : tr('Promet u izabranom mesecu')
             }}</small>
             <a :href="href"
                 >{{ months[index].slice(0, 3) }} ·
-                {{ cumulative ? format(monthly[index]) + ' RSD' : 'Otvori fakture' }}
+                {{ cumulative ? format(monthly[index]) + ' RSD' : tr('Otvori fakture') }}
                 <UiIcon name="out" :size="13"
             /></a>
         </div>

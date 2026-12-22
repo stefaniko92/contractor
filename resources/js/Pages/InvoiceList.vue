@@ -1,4 +1,7 @@
 <script setup>
+import { tr, formatLocale, plural } from '../locale'
+
+import ListTools from './ListTools.vue'
 import { computed, ref, reactive, onUnmounted, watch } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import Workspace from './Workspace.vue'
@@ -16,22 +19,22 @@ const props = defineProps({
     today: String,
 })
 const types = {
-    invoices: 'Fakture',
-    profakturas: 'Profakture',
-    'avansna-fakturas': 'Avansne fakture',
-    credits: 'Knjižna odobrenja',
-    'invoices-overview': 'Svi dokumenti',
+    invoices: tr('Fakture'),
+    profakturas: tr('Profakture'),
+    'avansna-fakturas': tr('Avansne fakture'),
+    credits: tr('Knjižna odobrenja'),
+    'invoices-overview': tr('Svi dokumenti'),
 }
 const titles = {
-    faktura: 'Faktura',
-    profaktura: 'Profaktura',
-    avansna_faktura: 'Avansna faktura',
-    knjizno_odobrenje: 'Knjižno odobrenje',
+    faktura: tr('Faktura'),
+    profaktura: tr('Profaktura'),
+    avansna_faktura: tr('Avansna faktura'),
+    knjizno_odobrenje: tr('Knjižno odobrenje'),
 }
 const title = types[props.kind]
 const createLabel =
-    { profakturas: 'Nova profaktura', 'avansna-fakturas': 'Nova avansna faktura' }[props.kind] ||
-    'Nova faktura'
+    { profakturas: tr('Nova profaktura'), 'avansna-fakturas': tr('Nova avansna faktura') }[props.kind] ||
+    tr('Nova faktura')
 const createUrl =
     '/workspace/invoices/new' +
     (['profakturas', 'avansna-fakturas'].includes(props.kind) ? '?kind=' + props.kind : '')
@@ -40,13 +43,13 @@ const filter = reactive({ sort: '', ...props.filters })
 const advanced = ref(Boolean(filter.states || filter.currency?.includes(',')))
 const currencies = ['RSD', 'EUR', 'USD', 'GBP', 'CHF']
 const states = {
-    issued: 'Izdata',
-    sent: 'Poslata',
-    uncharged: 'Nenaplaćena',
-    charged: 'Naplaćena',
-    in_preparation: 'Nacrt',
-    storned: 'Stornirana',
-    credited: 'Odobrena u celosti',
+    issued: tr('Izdata'),
+    sent: tr('Poslata'),
+    uncharged: tr('Nenaplaćena'),
+    charged: tr('Naplaćena'),
+    in_preparation: tr('Nacrt'),
+    storned: tr('Stornirana'),
+    credited: tr('Odobrena u celosti'),
 }
 function toggle(key, value) {
     const values = new Set((filter[key] || '').split(',').filter(Boolean))
@@ -56,15 +59,19 @@ function toggle(key, value) {
     if (key === 'states') filter.status = ''
     apply()
 }
-const tabs = { '': 'Sve', open: 'Otvorene', late: 'Kasne', paid: 'Naplaćene', draft: 'Nacrti' }
+const tabs = {
+    '': tr('Sve'),
+    open: tr('Otvorene'),
+    late: tr('Kasne'),
+    paid: tr('Naplaćene'),
+    draft: tr('Nacrti'),
+}
 const active = computed(
     () => filter.q || filter.currency || filter.status || filter.month || filter.year || filter.states,
 )
-const documentCount = computed(() => {
-    const n = props.rows.total
-    if (n % 100 >= 11 && n % 100 <= 14) return 'dokumenata'
-    return n % 10 === 1 ? 'dokument' : [2, 3, 4].includes(n % 10) ? 'dokumenta' : 'dokumenata'
-})
+const documentCount = computed(() =>
+    plural(props.rows.total, tr('dokument'), tr('dokumenta'), tr('dokumenata')),
+)
 const search = ref()
 let timer
 const off = router.on('start', () => clearTimeout(timer))
@@ -122,15 +129,19 @@ const initials = (name) =>
 const share = (t) => Math.round((100 * Number(t.collected)) / Number(t.billed))
 const period = computed(() =>
     /^\d{4}-(0[1-9]|1[0-2])$/.test(props.filters.month)
-        ? new Date(props.filters.month + '-01T12:00:00').toLocaleDateString('sr-Latn-RS', {
+        ? new Date(props.filters.month + '-01T12:00:00').toLocaleDateString(formatLocale, {
               month: 'long',
               year: 'numeric',
           })
-        : props.filters.year || 'Svi periodi',
+        : props.filters.year || tr('Svi periodi'),
 )
 const bulk = useForm({ action: '', date: props.today, rows: [] })
 const checked = ref([])
-const modes = { pay: 'Evidentiraj uplate', proforma: 'Označi kao plaćene', delete: 'Obriši nacrte' }
+const modes = {
+    pay: tr('Evidentiraj uplate'),
+    proforma: tr('Označi kao plaćene'),
+    delete: tr('Obriši nacrte'),
+}
 const eligible = computed(() =>
     props.rows.data.filter((r) =>
         bulk.action === 'pay' ? r.remaining : bulk.action === 'proforma' ? r.proforma : r.revision,
@@ -158,10 +169,15 @@ watch(
 function submitBulk() {
     const message =
         bulk.action === 'pay'
-            ? 'Evidentirati uplate za ' + date(bulk.date) + ' u iznosu od ' + sums + '?'
+            ? tr('Evidentirati uplate za') +
+              ' ' +
+              date(bulk.date) +
+              (' ' + tr('u iznosu od') + ' ') +
+              sums +
+              '?'
             : bulk.action === 'proforma'
-              ? 'Označiti izabrane profakture kao plaćene bez knjiženja prihoda?'
-              : 'Obrisati izabrane nacrte?'
+              ? tr('Označiti izabrane profakture kao plaćene bez knjiženja prihoda?')
+              : tr('Obrisati izabrane nacrte?')
     if (!selected.value.length || !confirm(message)) return
     bulk.rows = selected.value.map(({ id, remaining, currency, revision, proforma }) => ({
         proforma,
@@ -180,15 +196,16 @@ function submitBulk() {
                 <div>
                     <h1>{{ title }}</h1>
                     <small
-                        >{{ period }} · {{ filters.currency || 'Sve valute' }} · {{ rows.total }}
+                        >{{ period }} · {{ filters.currency || tr('Sve valute') }} · {{ rows.total }}
                         {{ documentCount }}</small
                     >
                 </div>
                 <div class="row">
                     <label class="type-selector"
-                        ><UiIcon name="folder" :size="16" />Dokumenti<UiIcon name="down" :size="14" /><select
+                        ><UiIcon name="folder" :size="16" />{{ tr('Dokumenti')
+                        }}<UiIcon name="down" :size="14" /><select
                             :value="kind"
-                            aria-label="Vrsta dokumenta"
+                            :aria-label="tr('Vrsta dokumenta')"
                             @change="router.visit(path($event.target.value))"
                         >
                             <option v-for="(label, key) in types" :key="key" :value="key">{{ label }}</option>
@@ -205,17 +222,17 @@ function submitBulk() {
                         <small
                             ><UiIcon name="bill" :size="16" />{{
                                 kind === 'profakturas'
-                                    ? 'Po profakturama'
+                                    ? tr('Po profakturama')
                                     : kind === 'credits'
-                                      ? 'Odobreno'
-                                      : 'Fakturisano'
+                                      ? tr('Odobreno')
+                                      : tr('Fakturisano')
                             }}</small
                         ><b
                             >{{ money(t.billed) }} <em>{{ t.currency }}</em></b
                         >
                     </div>
                     <div>
-                        <small><UiIcon name="wallet" :size="16" />Naplaćeno</small
+                        <small><UiIcon name="wallet" :size="16" />{{ tr('Naplaćeno') }}</small
                         ><b
                             >{{ money(t.collected) }} <em>{{ t.currency }}</em></b
                         >
@@ -223,13 +240,13 @@ function submitBulk() {
                             v-if="t.billed > 0 && t.collected >= 0"
                             class="paid-ring"
                             :style="{ '--paid': Math.min(100, share(t)) + '%' }"
-                            :title="'Naplaćeno ' + share(t) + '%'"
+                            :title="tr('Naplaćeno') + ' ' + share(t) + '%'"
                         >
                             <span>{{ share(t) }}%</span>
                         </div>
                     </div>
                     <div>
-                        <small><UiIcon name="clock" :size="16" />Za naplatu</small
+                        <small><UiIcon name="clock" :size="16" />{{ tr('Za naplatu') }}</small
                         ><b
                             >{{ money(t.billed - t.collected) }} <em>{{ t.currency }}</em></b
                         >
@@ -237,7 +254,7 @@ function submitBulk() {
                 </div>
             </div>
             <section class="ledger-card">
-                <div class="ledger-tabs" aria-label="Status dokumenta">
+                <div class="ledger-tabs" :aria-label="tr('Status dokumenta')">
                     <button
                         v-for="(label, key) in tabs"
                         :key="key"
@@ -253,10 +270,10 @@ function submitBulk() {
                 <form @submit.prevent="apply" class="ledger-tools">
                     <label class="ledger-find"
                         ><UiIcon name="search" /><input
-                            aria-label="Broj dokumenta, klijent ili PIB"
+                            :aria-label="tr('Broj dokumenta, klijent ili PIB')"
                             ref="search"
                             type="search"
-                            placeholder="Pretraži po broju, klijentu ili PIB-u"
+                            :placeholder="tr('Pretraži po broju, klijentu ili PIB-u')"
                             v-model="filter.q"
                             @input="debounce"
                         /><kbd v-if="!filter.q">/</kbd></label
@@ -264,22 +281,22 @@ function submitBulk() {
                     <label class="month-picker"
                         ><UiIcon name="calendar" :size="16" /><span>{{ period }}</span
                         ><input
-                            aria-label="Mesec izdavanja"
+                            :aria-label="tr('Mesec izdavanja')"
                             type="month"
                             v-model="filter.month"
                             @change="clearPeriod('year')"
                             @click="openPicker"
                     /></label>
                     <select
-                        aria-label="Godina izdavanja"
+                        :aria-label="tr('Godina izdavanja')"
                         v-model="filter.year"
                         @change="clearPeriod('month')"
                     >
-                        <option value="">Sve godine</option>
+                        <option value="">{{ tr('Sve godine') }}</option>
                         <option v-for="y in years" :key="y" :value="String(y)">{{ y }}</option>
                     </select>
-                    <select v-model="filter.currency" aria-label="Valuta" @change="apply">
-                        <option value="">Sve valute</option>
+                    <select v-model="filter.currency" :aria-label="tr('Valuta')" @change="apply">
+                        <option value="">{{ tr('Sve valute') }}</option>
                         <option v-if="filter.currency?.includes(',')" :value="filter.currency">
                             {{ filter.currency.replaceAll(',', ' · ') }}
                         </option>
@@ -287,156 +304,196 @@ function submitBulk() {
                     </select>
                     <label class="ledger-sort"
                         ><UiIcon name="sort" :size="16" /><select
-                            aria-label="Redosled"
+                            :aria-label="tr('Redosled')"
                             v-model="filter.sort"
                             @change="apply"
                         >
-                            <option value="">Najnovije</option>
-                            <option value="oldest">Najstarije</option>
-                            <option value="due">Po dospeću</option>
-                            <option value="highest">Najveći iznos</option>
+                            <option value="">{{ tr('Najnovije') }}</option>
+                            <option value="oldest">{{ tr('Najstarije') }}</option>
+                            <option value="due">{{ tr('Po dospeću') }}</option>
+                            <option value="highest">{{ tr('Najveći iznos') }}</option>
                         </select></label
                     >
-                    <Link v-if="active" :href="path(kind)" aria-label="Ukloni filtere" title="Ukloni filtere"
+                    <Link
+                        v-if="active"
+                        :href="path(kind)"
+                        :aria-label="tr('Ukloni filtere')"
+                        :title="tr('Ukloni filtere')"
+                        :data-label="tr('Ukloni filtere')"
                         ><UiIcon name="close"
                     /></Link>
                 </form>
-                <div class="batch">
-                    <button v-if="!bulk.action" :aria-expanded="advanced" @click="advanced = !advanced">
-                        Dodatni filteri {{ advanced ? '−' : '+' }}
-                    </button>
-                    <template v-if="!bulk.action">
-                        <button v-if="rows.data.some((r) => r.remaining)" @click="bulk.action = 'pay'">
-                            Grupna naplata
-                        </button>
-                        <button v-if="rows.data.some((r) => r.proforma)" @click="bulk.action = 'proforma'">
-                            Plaćene profakture
-                        </button>
-                        <button v-if="rows.data.some((r) => r.revision)" @click="bulk.action = 'delete'">
-                            Brisanje nacrta
-                        </button>
-                    </template>
-                    <template v-else>
-                        <label
-                            ><input
-                                type="checkbox"
-                                :checked="checked.length === eligible.length"
-                                :indeterminate="!!checked.length && checked.length < eligible.length"
-                                @change="checked = $event.target.checked ? eligible.map((r) => r.id) : []"
-                            />
-                            Sve dostupne na strani ({{ eligible.length }})</label
-                        >
-                        <template v-if="bulk.action === 'pay'">
-                            <label>Datum uplate <input type="date" :max="today" v-model="bulk.date" /></label>
-                            <strong>{{ sums }}</strong>
-                        </template>
-                        <strong v-if="bulk.action === 'proforma'"
-                            >Samo promena statusa, bez knjiženja prihoda.</strong
-                        >
-                        <button @click="resetSelection" :disabled="bulk.processing">Odustani</button>
-                        <button
-                            :class="bulk.action === 'delete' ? 'danger' : 'primary'"
-                            :disabled="
-                                bulk.processing ||
-                                !checked.length ||
-                                (bulk.action === 'pay' && (!bulk.date || bulk.date > today))
-                            "
-                            @click="submitBulk"
-                        >
-                            {{ modes[bulk.action] }} ({{ checked.length }})
-                        </button>
-                        <div role="alert" v-if="bulk.hasErrors">
-                            {{ Object.values(bulk.errors).join(' ') }}
+                <ListTools :area="kind" :columns="[tr('Broj'), tr('Izdata'), tr('Dospeće'), tr('Status')]">
+                    <template #tools>
+                        <div class="batch">
+                            <button
+                                v-if="!bulk.action"
+                                :aria-expanded="advanced"
+                                @click="advanced = !advanced"
+                            >
+                                {{ tr('Dodatni filteri') }} {{ advanced ? '−' : '+' }}
+                            </button>
+                            <template v-if="!bulk.action">
+                                <button
+                                    v-if="rows.data.some((r) => r.remaining)"
+                                    @click="bulk.action = 'pay'"
+                                >
+                                    {{ tr('Grupna naplata') }}
+                                </button>
+                                <button
+                                    v-if="rows.data.some((r) => r.proforma)"
+                                    @click="bulk.action = 'proforma'"
+                                >
+                                    {{ tr('Plaćene profakture') }}
+                                </button>
+                                <button
+                                    v-if="rows.data.some((r) => r.revision)"
+                                    @click="bulk.action = 'delete'"
+                                >
+                                    {{ tr('Brisanje nacrta') }}
+                                </button>
+                            </template>
+                            <template v-else>
+                                <label
+                                    ><input
+                                        type="checkbox"
+                                        :checked="checked.length === eligible.length"
+                                        :indeterminate="!!checked.length && checked.length < eligible.length"
+                                        @change="
+                                            checked = $event.target.checked ? eligible.map((r) => r.id) : []
+                                        "
+                                    />
+                                    {{ tr('Sve dostupne na strani (') }}{{ eligible.length }})</label
+                                >
+                                <template v-if="bulk.action === 'pay'">
+                                    <label
+                                        >{{ tr('Datum uplate') }}
+                                        <input type="date" :max="today" v-model="bulk.date"
+                                    /></label>
+                                    <strong>{{ sums }}</strong>
+                                </template>
+                                <strong v-if="bulk.action === 'proforma'">{{
+                                    tr('Samo promena statusa, bez knjiženja prihoda.')
+                                }}</strong>
+                                <button @click="resetSelection" :disabled="bulk.processing">
+                                    {{ tr('Odustani') }}
+                                </button>
+                                <button
+                                    :class="bulk.action === 'delete' ? 'danger' : 'primary'"
+                                    :disabled="
+                                        bulk.processing ||
+                                        !checked.length ||
+                                        (bulk.action === 'pay' && (!bulk.date || bulk.date > today))
+                                    "
+                                    @click="submitBulk"
+                                >
+                                    {{ modes[bulk.action] }} ({{ checked.length }})
+                                </button>
+                                <div role="alert" v-if="bulk.hasErrors">
+                                    {{ Object.values(bulk.errors).join(' ') }}
+                                </div>
+                            </template>
+                        </div>
+                        <div v-if="advanced && !bulk.action" class="batch">
+                            <strong>{{ tr('Status') }}</strong>
+                            <label v-for="(text, key) in states" :key="key"
+                                ><input
+                                    type="checkbox"
+                                    :checked="filter.states?.split(',').includes(key)"
+                                    @change="toggle('states', key)"
+                                />{{ text }}</label
+                            >
+                            <div class="batch-currencies">
+                                <strong>{{ tr('Valute') }}</strong
+                                ><label v-for="c in currencies" :key="c"
+                                    ><input
+                                        type="checkbox"
+                                        :checked="filter.currency?.split(',').includes(c)"
+                                        @change="toggle('currency', c)"
+                                    />{{ c }}</label
+                                >
+                            </div>
                         </div>
                     </template>
-                </div>
-                <div v-if="advanced && !bulk.action" class="batch">
-                    <strong>Status</strong>
-                    <label v-for="(text, key) in states" :key="key"
-                        ><input
-                            type="checkbox"
-                            :checked="filter.states?.split(',').includes(key)"
-                            @change="toggle('states', key)"
-                        />{{ text }}</label
-                    >
-                    <div class="batch-currencies">
-                        <strong>Valute</strong
-                        ><label v-for="c in currencies" :key="c"
-                            ><input
-                                type="checkbox"
-                                :checked="filter.currency?.split(',').includes(c)"
-                                @change="toggle('currency', c)"
-                            />{{ c }}</label
-                        >
+                    <div class="ledger-head" :class="{ picking: bulk.action }" v-if="rows.total">
+                        <span>{{ tr('Klijent') }}</span
+                        ><span>{{ tr('Broj') }}</span
+                        ><span>{{ tr('Izdata') }}</span
+                        ><span>{{ tr('Dospeće') }}</span
+                        ><span>{{ tr('Status') }}</span
+                        ><span>{{ bulk.action === 'pay' ? tr('Preostalo') : tr('Iznos') }}</span>
                     </div>
-                </div>
-                <div class="ledger-head" :class="{ picking: bulk.action }" v-if="rows.total">
-                    <span>Klijent</span><span>Broj</span><span>Izdata</span><span>Dospeće</span
-                    ><span>Status</span><span>{{ bulk.action === 'pay' ? 'Preostalo' : 'Iznos' }}</span>
-                </div>
-                <div v-for="row in rows.data" :key="row.id" class="ledger-row">
-                    <input
-                        v-if="bulk.action"
-                        class="pick"
-                        type="checkbox"
-                        :aria-label="'Izaberi ' + row.invoice_number"
-                        :disabled="!eligible.includes(row) || bulk.processing"
-                        :value="row.id"
-                        v-model="checked"
-                    />
-                    <Link class="entry" :href="'/workspace/invoices/' + row.id">
-                        <div class="ledger-name">
-                            <i :data-tone="(row.client?.charCodeAt(0) || 0) % 5">{{ initials(row.client) }}</i
-                            ><strong :title="row.client">{{ row.client || 'Bez klijenta' }}</strong>
-                        </div>
-                        <span class="ledger-no"
-                            >{{ row.invoice_number
-                            }}<small v-if="kind === 'invoices-overview'">{{
-                                titles[row.invoice_document_type]
-                            }}</small
-                            ><small v-if="row.sef">SEF · {{ row.sef }}</small></span
-                        >
-                        <span class="ledger-issued">{{ date(row.issue_date) }}</span>
-                        <span class="ledger-due" :class="{ late: row.late }">{{ date(row.due_date) }}</span>
-                        <span class="ledger-state"
-                            ><b class="pill" :class="[row.status, { late: row.late }]">{{
-                                state(row)
-                            }}</b></span
-                        >
-                        <strong class="ledger-amount"
-                            >{{
-                                money(
-                                    bulk.action === 'pay' && row.remaining
-                                        ? row.remaining / 100
-                                        : (row.net_amount ?? row.amount),
-                                )
-                            }}
-                            <em>{{ row.currency }}</em></strong
-                        >
-                    </Link>
-                    <a
-                        class="quick-pdf"
-                        :href="'/invoices/' + row.id + '/download'"
-                        target="_blank"
-                        rel="noopener"
-                        :aria-label="'Preuzmi PDF ' + row.invoice_number"
-                        title="Preuzmi PDF"
-                        ><UiIcon name="download" :size="16"
-                    /></a>
-                </div>
+                    <div v-for="row in rows.data" :key="row.id" class="ledger-row">
+                        <input
+                            v-if="bulk.action"
+                            class="pick"
+                            type="checkbox"
+                            :aria-label="tr('Izaberi') + ' ' + row.invoice_number"
+                            :disabled="!eligible.includes(row) || bulk.processing"
+                            :value="row.id"
+                            v-model="checked"
+                        />
+                        <Link class="entry" :href="'/workspace/invoices/' + row.id">
+                            <div class="ledger-name">
+                                <i :data-tone="(row.client?.charCodeAt(0) || 0) % 5">{{
+                                    initials(row.client)
+                                }}</i
+                                ><strong :title="row.client">{{ row.client || tr('Bez klijenta') }}</strong>
+                            </div>
+                            <span class="ledger-no"
+                                >{{ row.invoice_number
+                                }}<small v-if="kind === 'invoices-overview'">{{
+                                    titles[row.invoice_document_type]
+                                }}</small
+                                ><small v-if="row.sef">SEF · {{ row.sef }}</small></span
+                            >
+                            <span class="ledger-issued">{{ date(row.issue_date) }}</span>
+                            <span
+                                class="ledger-due"
+                                :data-label="tr('Dospeće') + ' · '"
+                                :class="{ late: row.late }"
+                                >{{ date(row.due_date) }}</span
+                            >
+                            <span class="ledger-state"
+                                ><b class="pill" :class="[row.status, { late: row.late }]">{{
+                                    state(row)
+                                }}</b></span
+                            >
+                            <strong class="ledger-amount"
+                                >{{
+                                    money(
+                                        bulk.action === 'pay' && row.remaining
+                                            ? row.remaining / 100
+                                            : (row.net_amount ?? row.amount),
+                                    )
+                                }}
+                                <em>{{ row.currency }}</em></strong
+                            >
+                        </Link>
+                        <a
+                            class="quick-pdf"
+                            :href="'/invoices/' + row.id + '/download'"
+                            target="_blank"
+                            rel="noopener"
+                            :aria-label="tr('Preuzmi PDF') + ' ' + row.invoice_number"
+                            :title="tr('Preuzmi PDF')"
+                            ><UiIcon name="download" :size="16"
+                        /></a>
+                    </div>
+                </ListTools>
                 <div class="ledger-empty" v-if="!rows.total">
                     <UiIcon name="bill" :size="28" />
-                    <h2>{{ active ? 'Nema dokumenata za ovaj izbor' : 'Još nema dokumenata' }}</h2>
-                    <Link v-if="active" :href="path(kind)">Ukloni filtere</Link
+                    <h2>{{ active ? tr('Nema dokumenata za ovaj izbor') : tr('Još nema dokumenata') }}</h2>
+                    <Link v-if="active" :href="path(kind)">{{ tr('Ukloni filtere') }}</Link
                     ><Link v-else :href="createUrl">{{ createLabel }} →</Link>
                 </div>
                 <div class="row ledger-pages" v-else>
-                    <span>{{ rows.from }}–{{ rows.to }} od {{ rows.total }}</span>
+                    <span>{{ rows.from }}–{{ rows.to }} {{ tr('od') }} {{ rows.total }}</span>
                     <div class="row">
                         <Link v-if="rows.prev_page_url" class="action" :href="rows.prev_page_url"
-                            ><UiIcon name="back" :size="15" />Prethodna</Link
+                            ><UiIcon name="back" :size="15" />{{ tr('Prethodna') }}</Link
                         ><Link v-if="rows.next_page_url" class="action" :href="rows.next_page_url"
-                            >Sledeća<UiIcon name="arrow" :size="15"
+                            >{{ tr('Sledeća') }}<UiIcon name="arrow" :size="15"
                         /></Link>
                     </div>
                 </div>

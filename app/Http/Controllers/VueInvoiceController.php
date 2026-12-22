@@ -185,7 +185,7 @@ class VueInvoiceController extends Controller
                 abort_unless($draft->invoice_document_type === ($data['invoice_document_type'] ?? 'faktura'), 403);
             }
             if (! $draft && ($data['invoice_document_type'] ?? 'faktura') === 'faktura' && ! $user->canCreateInvoice()) {
-                throw ValidationException::withMessages(['limit' => 'Dostigli ste mesečni limit faktura.']);
+                throw ValidationException::withMessages(['limit' => __('Dostigli ste mesečni limit faktura.')]);
             }
             $client = $user->clients()->findOrFail($data['client_id']);
             $data['invoice_type'] = $client->is_domestic ? 'domestic' : 'foreign';
@@ -200,7 +200,7 @@ class VueInvoiceController extends Controller
     {
         $draft = $request->user()->invoices()->lockForUpdate()->findOrFail($id);
         if (! $this->workspace->canEdit($draft) || $this->workspace->revision($draft) !== $request->input('revision')) {
-            throw ValidationException::withMessages(['revision' => 'Faktura je već izmenjena. Osveži stranicu pre nastavka.']);
+            throw ValidationException::withMessages(['revision' => __('Faktura je već izmenjena. Osveži stranicu pre nastavka.')]);
         }
 
         return $draft;
@@ -253,14 +253,14 @@ class VueInvoiceController extends Controller
                         continue;
                     }
                 }
-                throw ValidationException::withMessages(['rows' => 'Dokument je promenjen ili akcija nije dostupna. Ništa nije izmenjeno. Osveži listu.']);
+                throw ValidationException::withMessages(['rows' => __('Dokument je promenjen ili akcija nije dostupna. Ništa nije izmenjeno. Osveži listu.')]);
             }
         });
 
         $message = match ($data['action']) {
-            'delete' => 'Obrisano nacrta',
-            'proforma' => 'Profakture označene kao plaćene bez knjiženja prihoda',
-            'pay' => 'Evidentirano uplata',
+            'delete' => __('Obrisano nacrta'),
+            'proforma' => __('Profakture označene kao plaćene bez knjiženja prihoda'),
+            'pay' => __('Evidentirano uplata'),
         };
 
         return back()->with('notice', $message.' · '.count($data['rows']));
@@ -287,7 +287,7 @@ class VueInvoiceController extends Controller
             $next = $paid - (int) round(($previous?->amount ?? 0) * 100) + $amount;
             $allowed = $previous ? $this->workspace->canCorrect($invoice) : $this->workspace->canPay($invoice);
             if (! $allowed || $paid !== $request->integer('paid') || ($amount > 0 && $next > $net)) {
-                throw ValidationException::withMessages(['amount' => 'Proveri preostali iznos i osveži podatke o uplatama.']);
+                throw ValidationException::withMessages(['amount' => __('Proveri preostali iznos i osveži podatke o uplatama.')]);
             }
             // A correction replaces the old entry and retains it for audit.
             $previous?->delete();
@@ -320,7 +320,7 @@ class VueInvoiceController extends Controller
         $data = $request->validate(['tax_id' => 'required|digits:9']);
         $result = $lookup->fetchByPib($data['tax_id']);
         if (! $result['success']) {
-            throw ValidationException::withMessages(['tax_id' => 'Podaci nisu dostupni. Proverite PIB ili unesite podatke ručno.']);
+            throw ValidationException::withMessages(['tax_id' => __('Podaci nisu dostupni. Proverite PIB ili unesite podatke ručno.')]);
         }
 
         return response()->json([
