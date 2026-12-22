@@ -21,10 +21,10 @@ Nazivi su sa ekrana prijavljenog korisnika. Na telefonu otvori meni gore levo. N
 ## Finansije
 
 - Poreske obaveze → Rešenja za otpremanje PDF-a. Izaberi mesec i otvori red za IPS QR.
-- Prihodi → Dodaj za ručni unos prihoda.
+- Prihodi → Novi prihod za ručni unos prihoda.
 - KPO knjiga → Godišnja knjiga za PDF, Uvezi KPO za postojeću knjigu, Uvezene stavke za redove.
 - Analitika → period → Primeni za izveštaj. Datum projekcije menja obračun pokretnog limita.
-- Zaduženja → Dodaj za ručni unos zaduženja.
+- Zaduženja → Novo zaduženje za ručni unos zaduženja.
 
 ## Moja firma
 

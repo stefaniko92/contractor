@@ -1,0 +1,251 @@
+.register {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+}
+.workspace .stack .register section.register-panel,
+.workspace .stack.register section.register-panel {
+    padding: 0;
+    overflow: hidden;
+}
+.register .record-tools,
+.record-pages,
+.year-tools,
+.register .actions a,
+.register button,
+.register .action,
+.record-price a,
+.year-tools h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.record-tools,
+.record-pages {
+    flex-wrap: wrap;
+    padding: 16px 20px;
+}
+.record-tools h2 {
+    margin-right: auto;
+}
+.register .record-tools select {
+    width: auto;
+    max-width: min(240px, 100%);
+    font-size: 13px;
+    flex: 0 1 auto;
+}
+.record-tools .find-record {
+    position: relative;
+    flex: 1 0 180px;
+    max-width: 100%;
+}
+.find-record svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+}
+.find-record input {
+    padding-left: 38px;
+}
+.record-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15% 17% 19% 92px;
+    align-items: center;
+    gap: 12px;
+    padding: 17px 20px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.record-row:hover {
+    background: #fbfbff;
+}
+.record-head {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 550;
+    padding-block: 11px;
+    background: #f8f9fc;
+}
+.record-head span:nth-child(4),
+.record-price {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.record-price a {
+    justify-content: end;
+}
+.record-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.record-name i {
+    background: var(--tint);
+    color: var(--accent);
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    flex: none;
+}
+.record-name b,
+.record-name a {
+    font-weight: 620;
+}
+.record-name details {
+    font-size: 12px;
+    line-height: 1.6;
+}
+.record-name summary {
+    color: var(--accent);
+    cursor: pointer;
+    margin-top: 5px;
+}
+.record-row small {
+    display: block;
+    font-size: 12px;
+    margin-top: 4px;
+}
+.record-tag {
+    display: inline-block;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+    background: var(--tint);
+    color: var(--accent);
+    font-weight: 560;
+}
+.record-tag.green {
+    background: #e2f7ee;
+    color: #147458;
+}
+.record-tag.amber {
+    background: #fff4de;
+    color: #8c5609;
+}
+.record-tag.red {
+    background: #ffebed;
+    color: #ae3244;
+}
+.record-row .actions button,
+.record-row .file-download {
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.entry-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+.entry-form h2 {
+    margin-bottom: 18px;
+}
+.entry-fields .wide {
+    grid-column: span 2;
+}
+.workspace .stack section.annual-book {
+    background: linear-gradient(118deg, #171a36, #413482);
+    color: white;
+    padding: 22px 25px;
+}
+.year-tools {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+.stack .year-tools select {
+    width: auto;
+    background: #ffffff19;
+    border-color: #ffffff38;
+    color: #fff;
+}
+.year-tools option {
+    background: white;
+    color: var(--ink);
+}
+.year-tools + .year-tools {
+    margin-top: 20px;
+}
+.year-tools small {
+    color: #d5d1fd;
+}
+.year-tools strong {
+    display: block;
+    font-size: clamp(21px, 3cqw, 30px);
+    letter-spacing: -0.7px;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+}
+.workspace .stack .annual-book .action {
+    background: white;
+    color: #42369c;
+    border: none;
+}
+@container (max-width:760px) {
+    .record-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px;
+        padding: 16px;
+    }
+    .record-head {
+        display: none;
+    }
+    .record-name {
+        grid-column: 1/-1;
+    }
+    .record-row > span:nth-child(3) {
+        text-align: right;
+    }
+    .record-price {
+        text-align: left;
+    }
+    .record-price a {
+        justify-content: start;
+    }
+    .record-tools {
+        padding: 14px;
+    }
+    .register .record-tools select {
+        flex: 1 0 120px;
+        max-width: 100%;
+    }
+    .record-tools .find-record {
+        flex-basis: 100%;
+    }
+    .entry-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .entry-fields .wide {
+        grid-column: 1/-1;
+    }
+}
+@container (max-width:610px) {
+    .register .overview-strip {
+        grid-template-columns: 1fr;
+    }
+    .workspace .stack .register .overview-strip > div,
+    .workspace .stack.register .overview-strip > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: 13px 15px;
+    }
+    .register .overview-strip strong + strong {
+        width: 100%;
+        text-align: right;
+    }
+    .register .overview-strip > div:before {
+        display: none;
+    }
+    .entry-fields {
+        grid-template-columns: 1fr;
+    }
+}

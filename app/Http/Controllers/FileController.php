@@ -8,6 +8,7 @@ use App\Jobs\ProcessTaxResolutionJob;
 use App\Models\Document;
 use App\Models\KpoUpload;
 use App\Models\TaxResolution;
+use App\Services\KpoBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -25,9 +26,23 @@ class FileController extends Controller
 
     public function index(Request $request, string $area)
     {
-        $years = $area === 'kpo-books' ? $request->user()->invoices()->whereNotNull('issue_date')->latest('issue_date')->get(['issue_date', 'currency', 'amount'])->groupBy(fn ($i) => $i->issue_date->year)->map(fn ($items, $year) => ['year' => $year, 'count' => $items->count(), 'totals' => $items->groupBy('currency')->map(fn ($rows) => round($rows->sum('amount'), 2))])->values() : [];
+        $kpo = $area === 'kpo-books';
+        $years = $kpo ? KpoBook::documents($request->user())->latest('issue_date')
+            ->get(['issue_date', 'currency', 'amount', 'is_storno'])
+            ->groupBy(fn ($doc) => $doc->issue_date->year)
+            ->map(fn ($items, $year) => ['year' => $year, 'count' => $items->count(), 'totals' => KpoBook::totals($items)])->values() : [];
+        $files = $this->files($request, $area)->latest()->latest('id');
+        if ($kpo) {
+            $files->withCount(['entries' => fn ($query) => $query->where('user_id', $request->user()->id)]);
+        }
 
-        return Inertia::render('Files', ['area' => $area, 'years' => $years, 'types' => Document::getDocumentTypes(), 'rows' => $this->files($request, $area)->latest()->get()->map->only(['id', 'name', 'description', 'document_type', 'file_name', 'status', 'processed_entries', 'created_at'])]);
+        return Inertia::render('Files', [
+            'area' => $area, 'years' => $years, 'types' => Document::getDocumentTypes(),
+            'rows' => $files->get()->map(fn ($file) => [
+                ...$file->only(['id', 'name', 'description', 'document_type', 'file_name', 'file_size', 'status', 'entries_count', 'clients_created']),
+                'uploaded' => $file->created_at?->format('Y-m-d'),
+            ]),
+        ]);
     }
 
     public function upload(FileRequest $request, string $area)

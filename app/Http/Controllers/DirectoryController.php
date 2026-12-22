@@ -23,13 +23,13 @@ class DirectoryController extends Controller
     {
         return match ($area) {
             'clients' => $user->clients()->withMax(['invoices as last_invoice' => fn ($q) => $q->where('invoice_document_type', 'faktura')->countsTowardsPausalIncome()], 'issue_date'),
-            'incomes' => $user->incomes()->with('invoice:id,currency'),
+            'incomes' => $user->incomes()->with(['invoice' => fn ($q) => $q->where('user_id', $user->id)->select(['id', 'invoice_number', 'client_id', 'currency']), 'invoice.client' => fn ($q) => $q->where('user_id', $user->id)->select(['id', 'company_name'])]),
             'obligations' => $user->obligations(),
             'company-info' => $user->userCompany(),
             'owner-info' => CompanyOwner::where('user_company_id', $user->userCompany?->id ?? -1),
             'bank-accounts' => BankAccount::where('user_company_id', $user->userCompany?->id ?? -1),
             'sef-efaktura-settings' => $user->sefEfakturaSettings(),
-            'kpo-entries' => KpoEntry::where('user_id', $user->id),
+            'kpo-entries' => KpoEntry::where('user_id', $user->id)->with(['kpoUpload' => fn ($q) => $q->where('user_id', $user->id)->select(['id', 'file_name']), 'invoice' => fn ($q) => $q->where('user_id', $user->id)->select(['id', 'invoice_number'])]),
         };
     }
 
@@ -55,7 +55,10 @@ class DirectoryController extends Controller
                     }
                 }
                 if ($area === 'incomes') {
-                    $data += ['invoice_id' => $item->invoice_id, 'currency' => $item->invoice?->currency ?? 'RSD'];
+                    $data += ['invoice_id' => $item->invoice?->id, 'invoice_number' => $item->invoice?->invoice_number, 'client_name' => $item->invoice?->client?->company_name, 'currency' => $item->invoice?->currency ?? 'RSD'];
+                }
+                if ($area === 'kpo-entries') {
+                    $data += ['upload' => $item->kpoUpload?->file_name, 'upload_id' => $item->kpoUpload?->id, 'client_id' => $item->client_id, 'invoice_id' => $item->invoice?->id, 'invoice_number' => $item->invoice?->invoice_number];
                 }
                 if ($area === 'clients') {
                     $data += ['verification' => $item->efaktura_status, 'verifiedAt' => $item->efaktura_verified_at?->format('d.m.Y. H:i'), 'verificationError' => $item->efaktura_verification_error, 'last_invoice' => substr($item->last_invoice ?? '', 0, 10)];
@@ -69,6 +72,9 @@ class DirectoryController extends Controller
     {
         $user = $request->user()->unsetRelation('userCompany');
         $data = $request->safe()->except(['id', 'logo']);
+        if ($area === 'obligations' && $data['status'] === 'pending') {
+            $data['payment_date'] = null;
+        }
         DB::transaction(function () use ($request, $user, $area, $data) {
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $query = $this->query($user, $area);

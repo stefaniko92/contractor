@@ -21,10 +21,10 @@ Nazivi su sa ekrana prijavljenog korisnika. Na telefonu otvori meni gore levo. N
 ## Finansije
 
 - Poreske obaveze → Rešenja za otpremanje PDF-a. Izaberi mesec i otvori red za IPS QR.
-- Prihodi → Dodaj za ručni unos prihoda.
+- Prihodi → Novi prihod za ručni unos prihoda.
 - KPO knjiga → Godišnja knjiga za PDF, Uvezi KPO za postojeću knjigu, Uvezene stavke za redove.
 - Analitika → period → Primeni za izveštaj. Datum projekcije menja obračun pokretnog limita.
-- Zaduženja → Dodaj za ručni unos zaduženja.
+- Zaduženja → Novo zaduženje za ručni unos zaduženja.
 
 ## Moja firma
 
@@ -62,7 +62,7 @@ Na stranici Pregled kartica „Vodič do prve fakture“ ima četiri koraka. Ozn
 
 U Moja firma → Podaci o kompaniji → Izgled fakture izaberi logo firme u PNG, JPG ili WebP formatu do 2 MB. Tu su opcija „Prikaži e-poštu na fakturi“ i odvojene napomene za domaću i stranu fakturu. Sačuvaj izmene. Za podatke vlasnika koristi Moja firma → Podaci o vlasniku. JMBG unosi samo u odgovarajuće polje aplikacije.
 
-U Moja firma → Dokumenta unesi naziv, vrstu i po potrebi opis, izaberi fajl i klikni „Otpremi“. Podržani su PDF, PNG, JPG/JPEG, DOC/DOCX i XLS/XLSX do 10 MB. Klik na naziv preuzima dokument. Pre brisanja proveri naziv i sačuvaj kopiju. Za obradu poreskog rešenja ili KPO koristi odgovarajuću stranicu u Finansijama.
+U Moja firma → Dokumenta otvori „Dodaj dokument“ ako obrazac već nije otvoren. Unesi naziv, vrstu i po potrebi opis, izaberi fajl i klikni „Otpremi“. Podržani su PDF, PNG, JPG/JPEG, DOC/DOCX i XLS/XLSX do 10 MB. Dokument možeš da pronađeš po nazivu ili opisu i filtriraš po vrsti. Klik na naziv preuzima dokument. Pre brisanja proveri naziv i sačuvaj kopiju. Za obradu poreskog rešenja ili KPO koristi odgovarajuću stranicu u Finansijama.
 
 ## Klijenti i provera na SEF-u
 
@@ -84,7 +84,7 @@ Za domaćeg klijenta sa PIB-om u koloni SEF klikni „Proveri“ ili postojeći 
 
 ## Evidentiranje naplate i prihodi
 
-Na listi Fakture pronađi dokument po broju ili klijentu. Proveri status, mesec i valutu. Otvori detalje → Uplate. Proveri „Preostalo“, unesi datum i stvarno primljeni iznos pa klikni „Evidentiraj uplatu“. Proveri istoriju uplata pre ponovnog unosa. Kod delimične naplate evidentiraj samo pristigli deo. Ako je od 300 RSD primljeno 125 RSD, ostaje 175 RSD. Finansije → Prihodi → Dodaj služi za zaseban ručni unos datuma, opisa i iznosa. Izbegni dupliranje već evidentirane uplate.
+Na listi Fakture pronađi dokument po broju ili klijentu. Proveri status, mesec i valutu. Otvori detalje → Uplate. Proveri „Preostalo“, unesi datum i stvarno primljeni iznos pa klikni „Evidentiraj uplatu“. Proveri istoriju uplata pre ponovnog unosa. Kod delimične naplate evidentiraj samo pristigli deo. Ako je od 300 RSD primljeno 125 RSD, ostaje 175 RSD. Finansije → Prihodi → Novi prihod služi za zaseban ručni unos datuma, opisa i iznosa. Izbegni dupliranje već evidentirane uplate.
 
 Za pogrešan iznos ili datum otvori detalje fakture → Uplate → Ispravi. Proveri iznos i datum pa klikni „Sačuvaj ispravku“. Za pogrešno evidentiranu uplatu koristi „Poništi uplatu“ i proveri podatke pre potvrde. Ove radnje menjaju evidenciju u aplikaciji. Povraćaj novca se rešava odvojeno. Kod avansa koji je već primenjen na aktivnu konačnu fakturu ove izmene su zaključane.
 
@@ -113,11 +113,11 @@ Finansije → Poreske obaveze. Izaberi godinu, zatim mesec ili Sve. Za uplatu pr
 - Rešenja → Dodaj rešenje. Proveri godinu, izaberi Porez ili PIO, izaberi PDF do 10 MB i klikni Otpremi. Osveži stranicu za status obrade. Uporedi nastale stavke sa originalom rešenja.
 - Za uplatu otvori neplaćeni red i izaberi IPS QR. Proveri iznos i podatke u banci pre potvrde. Ako kod nije dostupan, proveri podatke u rešenju.
 - Nakon izvršene uplate unesi datum i izaberi „Označi kao plaćeno“. Za ispravku evidencije otvori plaćeni red i klikni „Vrati u neplaćeno“. Ove radnje menjaju evidenciju u aplikaciji. Bankarsku transakciju izvršavaš odvojeno.
-- Za ručnu evidenciju idi na Finansije → Zaduženja → Dodaj. Unesi godinu, mesec, vrstu, iznos, status i po potrebi datum plaćanja.
+- Za ručnu evidenciju idi na Finansije → Zaduženja → Novo zaduženje. Unesi godinu, mesec, vrstu, iznos, status i po potrebi datum plaćanja.
 
 ## KPO knjiga
 
-KPO je knjiga o ostvarenom prometu paušalno oporezovanih obveznika. U Finansije → KPO knjiga → Godišnja knjiga izaberi godinu i „Preuzmi PDF“. Ako već imaš knjigu u PDF-u, u delu „Uvezi KPO“ izaberi fajl do 10 MB i klikni „Otpremi“. Osveži stranicu i proveri status obrade i broj stavki. Klikni „Uvezene stavke“ za pregled. Pre ponovnog uvoza proveri da li su redovi već prisutni.
+KPO je knjiga o ostvarenom prometu paušalno oporezovanih obveznika. U Finansije → KPO knjiga → Godišnja knjiga izaberi godinu i „Preuzmi PDF“. Ako već imaš knjigu u PDF-u, u delu „Uvezi KPO“ izaberi fajl do 10 MB i klikni „Otpremi“. U odeljku „Istorija uvoza“ klikni „Osveži“ i proveri status obrade. Klik na broj stavki prikazuje samo stavke tog fajla. Za pregled svih uvoza klikni „Uvezene stavke“. Stavke možeš da pretražiš po klijentu ili broju dokumenta. Pre ponovnog uvoza proveri da li su redovi već prisutni.
 
 ## Pregled finansija i analitika
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\KpoUpload;
 use App\Models\TaxObligation;
 use App\Models\User;
 use App\Services\FinanceOverview;
@@ -118,6 +119,55 @@ class FinanceDashboardTest extends TestCase
         $this->assertSame('2026-08-15', $calendar['props']['taxes'][0]['due_date']);
         $this->post('/admin/tax-obligations/'.$tax->id, ['paid' => true])->assertSessionHasNoErrors();
         $this->assertSame(1, $this->get('/admin')->viewData('page')['props']['tax']['paid']);
+    }
+
+    public function test_kpo_book_keeps_currencies_and_reversals_separate_and_excludes_drafts(): void
+    {
+        $user = auth()->user();
+        $this->invoice($user, 'A', 'issued', 125.50);
+        $this->invoice($user, 'B', 'issued', 300, 'EUR');
+        $this->invoice($user, 'C', 'storned', 25.50)->updateQuietly(['is_storno' => true]);
+        $this->invoice($user, 'D', 'issued', -7, 'EUR')->updateQuietly(['invoice_document_type' => 'knjizno_odobrenje']);
+        $this->invoice($user, 'E', 'in_preparation', 200);
+        $this->invoice($user, 'F', 'issued', 300)->updateQuietly(['invoice_document_type' => 'profaktura']);
+        $this->invoice(User::factory()->create(), 'G', 'issued', 400);
+        $year = $this->get('/admin/kpo-books')->assertOk()->viewData('page')['props']['years'][0];
+        $this->assertSame(4, $year['count']);
+        $this->assertEquals(['EUR' => 293, 'RSD' => 100], (array) $year['totals']);
+        $this->get('/kpo/download/2026')->assertOk()->assertDownload('KPO-Knjiga-2026.pdf');
+    }
+
+    public function test_income_and_import_references_are_private_and_linked_entries_are_protected(): void
+    {
+        $user = auth()->user();
+        $invoice = $this->invoice($user, 'INVOICE', 'charged', 20, 'EUR');
+        $invoice->incomes()->create(['user_id' => $user->id, 'amount' => 20, 'date' => today(), 'description' => 'Uplata']);
+        $income = $this->get('/admin/incomes')->assertOk()->viewData('page')['props']['rows'][0];
+        $this->assertSame('EUR', $income['currency']);
+        $this->assertSame($invoice->invoice_number, $income['invoice_number']);
+        $this->assertSame($invoice->client->company_name, $income['client_name']);
+        $upload = KpoUpload::create(['user_id' => $user->id, 'file_name' => 'primer.pdf', 'file_path' => 'private/kpo.pdf', 'file_size' => 1234, 'status' => 'completed']);
+        $entry = $upload->entries()->create(['user_id' => $user->id, 'client_id' => $invoice->client_id, 'client_name' => 'Studio', 'invoice_id' => $invoice->id, 'income_amount' => 20, 'currency' => 'EUR', 'date' => today()]);
+        $book = $this->get('/admin/kpo-books')->assertOk()->assertDontSee('private/kpo.pdf')->viewData('page')['props']['rows'][0];
+        $this->assertSame(1, $book['entries_count']);
+        $row = $this->get('/admin/kpo-entries')->assertOk()->viewData('page')['props']['rows'][0];
+        $this->assertSame('primer.pdf', $row['upload']);
+        $this->assertEquals($invoice->id, $row['invoice_id']);
+        $this->delete('/admin/kpo-entries/'.$entry->id);
+        $this->assertDatabaseHas('kpo_entries', ['id' => $entry->id]);
+        $this->actingAs(User::factory()->create());
+        foreach (['kpo-books', 'kpo-entries', 'incomes'] as $area) {
+            $this->assertCount(0, $this->get('/admin/'.$area)->viewData('page')['props']['rows']);
+        }
+    }
+
+    public function test_pending_obligation_does_not_keep_old_payment_date(): void
+    {
+        $data = ['year' => 2026, 'month' => 8, 'type' => 'pension', 'amount' => 125.30, 'status' => 'paid', 'payment_date' => '2026-08-01'];
+        $this->post('/admin/obligations', $data)->assertSessionHasNoErrors();
+        $obligation = auth()->user()->obligations()->sole();
+        $this->post('/admin/obligations', ['id' => $obligation->id, 'status' => 'pending'] + $data)->assertSessionHasNoErrors();
+        $this->assertNull($obligation->refresh()->payment_date);
     }
 
     private function invoice(User $user, string $number, string $status, float $amount, string $currency = 'RSD'): Invoice

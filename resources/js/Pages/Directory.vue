@@ -4,6 +4,7 @@ import { router, useForm } from '@inertiajs/vue3'
 import axios from 'axios'
 import Workspace from './Workspace.vue'
 import BusinessForm from './BusinessForm.vue'
+import LedgerBook from './LedgerBook.vue'
 import ClientBook from './ClientBook.vue'
 import UiIcon from './UiIcon.vue'
 import './business.css'
@@ -27,6 +28,7 @@ const title = {
     'sef-efaktura-settings': 'SEF / eFaktura',
     'kpo-entries': 'KPO stavke',
 }[area]
+const ledger = ['incomes', 'obligations', 'kpo-entries'].includes(area)
 const company = area === 'company-info'
 const contacts = area === 'clients'
 const loading = ref(false)
@@ -85,7 +87,11 @@ function edit(row) {
     editing.value = true
     window.scrollTo(0, 0)
 }
-if (single || p.selected) edit(single ? p.rows[0] : p.rows.find((r) => r.id == p.selected))
+if (single) edit(p.rows[0])
+else if (p.selected) {
+    const selectedRow = p.rows.find((r) => r.id == p.selected)
+    if (!selectedRow?.invoice_id && (selectedRow || area !== 'kpo-entries')) edit(selectedRow)
+}
 function save() {
     form.post(path, {
         onSuccess: () => {
@@ -141,7 +147,20 @@ function inputType(k) {
 <template>
     <Workspace :title="title"
         ><div class="stack">
-            <header class="row business-heading">
+            <LedgerBook
+                v-if="ledger"
+                :area="area"
+                :rows="rows"
+                :options="options"
+                :fields="fields"
+                :form="form"
+                :editing="editing"
+                @edit="edit"
+                @remove="remove"
+                @close="editing = false"
+                @save="save"
+            />
+            <header v-else class="row business-heading">
                 <div>
                     <h1>
                         {{ contacts && editing ? (form.id ? 'Izmena klijenta' : 'Novi klijent') : title }}
@@ -175,7 +194,7 @@ function inputType(k) {
                 @close="editing = false"
             />
             <ClientBook v-show="!editing" v-if="contacts" :rows="rows" @edit="edit" @remove="remove" />
-            <template v-if="!company && !contacts">
+            <template v-if="!ledger && !company && !contacts">
                 <section v-if="needsCompany">
                     <a href="/admin/company-info">Prvo unesi podatke firme →</a>
                 </section>

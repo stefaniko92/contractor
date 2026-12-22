@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Invoice;
+use App\Services\KpoBook;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,10 +14,8 @@ class KpoController extends Controller
         $user = Auth::user();
 
         // Get all invoices for the specified year with items
-        $invoices = Invoice::with(['client', 'items'])
-            ->where('user_id', $user->id)
+        $invoices = KpoBook::documents($user)->with(['client' => fn ($q) => $q->where('user_id', $user->id), 'items'])
             ->whereYear('issue_date', $year)
-            ->whereNotNull('issue_date')
             ->orderBy('issue_date')
             ->orderBy('invoice_number')
             ->get();
@@ -34,9 +32,6 @@ class KpoController extends Controller
             $owner = $company->companyOwner()->first();
         }
 
-        // Calculate totals
-        $totalAmount = $invoices->sum('amount');
-
         // Generate PDF
         $pdf = Pdf::loadView('pdf.kpo-book', [
             'invoices' => $invoices,
@@ -44,7 +39,7 @@ class KpoController extends Controller
             'company' => $company,
             'owner' => $owner,
             'user' => $user,
-            'totalAmount' => $totalAmount,
+            'totals' => KpoBook::totals($invoices),
         ]);
 
         // Set PDF options
