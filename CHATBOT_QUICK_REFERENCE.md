@@ -38,3 +38,10 @@ Nazivi su sa ekrana prijavljenog korisnika. Na telefonu otvori meni gore levo. N
 - SEF / eFaktura za integraciju i obaveštenja.
 - Pretplata za plan, potrošnju, cene i upravljanje pretplatom.
 - Promena lozinke za prijavljenog korisnika.
+
+## Javni sajt bez prijave
+
+- [Kalkulator paušalnog poreza i doprinosa](https://pausalci.com/kalkulator-pausalnog-poreza) za procenu na osnovu mesečne paušalne osnovice.
+- [Test samostalnosti](https://pausalci.com/test-samostalnosti-besplatno) za informativnu samoproveru.
+- [Napravi fakturu besplatno](https://pausalci.com/napravi-fakturu-besplatno) za izradu pojedinačne fakture.
+- [Blog](https://pausalci.com/blog) za vodiče i [Kontakt](https://pausalci.com/kontakt) za pitanje timu.

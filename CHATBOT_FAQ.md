@@ -77,3 +77,9 @@ Sačuvaj lokalno tekst koji još nije upisan ako je to bezbedno. Proveri da li s
 
 ## Pomoć se otvara prazna. Šta da radim?
 Klikni „Otvori razgovor u novoj kartici“ u dnu prozora. Proveri da li mreža ili pregledač blokira Chatbase. Za korake do prve fakture možeš otvoriti i Vodič preko inicijala.
+
+## Koji kalkulator da otvorim?
+Za procenu poreza i doprinosa koristi [javni kalkulator](https://pausalci.com/kalkulator-pausalnog-poreza). Ako proveravaš uticaj sledeće fakture na limit prometa, prijavi se i izaberi Pregled → Limiti prometa → Simuliraj iznos.
+
+## Mogu li bez naloga da napravim fakturu ili proverim samostalnost?
+Da. Otvori [Napravi fakturu besplatno](https://pausalci.com/napravi-fakturu-besplatno) ili [Test samostalnosti](https://pausalci.com/test-samostalnosti-besplatno). Podatke unesi direktno u odabrani alat.

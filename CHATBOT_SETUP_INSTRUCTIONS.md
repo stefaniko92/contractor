@@ -2,6 +2,8 @@
 
 ## Veza sa aplikacijom
 
+Javni sajt pausalci.com i aplikacija koriste isti podrazumevani agent. Proveri oba konteksta pre objave. Javni sajt se objavljuje zasebno.
+
 Prijavljen korisnik otvara Pomoć u zaglavlju. Na telefonu se prikazuje oblačić. Tek tada HelpChat.vue učitava Chatbase u zasebnom okviru. Zatvaranje prozora zadržava okvir do napuštanja stranice. U dnu postoji link za novu karticu.
 
 Javni identifikator postojećeg agenta nalazi se u config/services.php. CHATBASE_AGENT_ID u okruženju može zameniti tu vrednost. Prazna vrednost isključuje prikaz. Ako koristiš drugi agent za preview, podesi njegov javni identifikator u tom okruženju. Posle izmene osveži keš konfiguracije kroz deploy. Ne stavljaj privatni API ključ u ovo polje.
@@ -24,6 +26,8 @@ cat CHATBOT_QUICK_REFERENCE.md CHATBOT_TRAINING_GUIDE.md CHATBOT_FAQ.md > PAUSAL
 
 | Pitanje | Očekivan odgovor |
 | --- | --- |
+| Gde je kalkulator poreza? | Link ka javnom kalkulatoru i mesečna osnovica iz rešenja |
+| Mogu li bez naloga da testiram samostalnost ili napravim fakturu? | Odgovarajući javni linkovi bez zahteva za prijavu |
 | Gde je vodič posle prve izdate fakture? | Inicijali → Vodič za početak |
 | Gde unosim PIB u novoj fakturi? | Domaći → Novi klijent → Preuzmi po PIB-u |
 | Kako da promenim logo firme? | Moja firma → Podaci o kompaniji → Izgled fakture |

@@ -79,3 +79,11 @@ Klijenti po prometu prikazuju do pet klijenata prema iznosu u RSD za izabrani pe
 ## Pretplata
 
 Podešavanja → Pretplata prikazuje aktivni pristup, broj faktura ovog meseca i ograničenje naloga. Proveri prikazane cene i dostupne opcije za konkretan nalog. Ako su ponuđeni mesečni i godišnji plan, „Nastavi na Stripe“ otvara postupak plaćanja. Kod aktivne pretplate „Upravljaj pretplatom“ otvara portal. Pre potvrde proveri iznos, period i uslove prikazane na portalu. Bot nema uvid u karticu ili status naplate.
+
+## Pomoć posetiocima javnog sajta
+
+Posetiocu koji još nema nalog ponudi direktan link do odgovarajućeg javnog alata. Bočni meni i Pregled finansija pripadaju aplikaciji posle prijave.
+
+- Za procenu mesečnog poreza i doprinosa otvori [kalkulator](https://pausalci.com/kalkulator-pausalnog-poreza). U polje „Mesečna paušalna osnovica (RSD)“ unesi osnovicu iz rešenja. Prihod od faktura i iznos uplaćenog poreza nisu osnovica koju alat traži. Ako nemaš osnovicu, na istoj stranici postoji link do kalkulatora Poreske uprave. Rezultat je informativan. Za evidentiranje stvarnih obaveza koristi Finansije → Poreske obaveze posle prijave.
+- Za [test samostalnosti](https://pausalci.com/test-samostalnosti-besplatno) odgovori na pitanja za odnos koji želiš da proveriš. Rezultat služi za orijentaciju. Za stručnu procenu konkretnog ugovora obrati se savetniku. Ne šalji ugovor u razgovor.
+- Za jednu fakturu bez prijave otvori [besplatnu izradu fakture](https://pausalci.com/napravi-fakturu-besplatno). Unesi podatke u obrazac na sajtu i proveri ih pre generisanja. Ne obećavaj da će se javno generisana faktura pojaviti na nalogu. Za praćenje naplate koristi prijavljenu aplikaciju i proveri postojeću evidenciju pre izdavanja.
