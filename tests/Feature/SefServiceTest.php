@@ -2,18 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\Clients\Pages\EditClient;
 use App\Models\Client;
 use App\Models\SefEfakturaSetting;
 use App\Models\User;
 use App\Services\Sef\RecipientResolver;
 use App\Services\Sef\VatProfileResolver;
 use App\Services\SefService;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -50,7 +47,7 @@ class SefServiceTest extends TestCase
     public function test_client_verification_screen_does_not_overwrite_api_errors_as_not_found(): void
     {
         $this->actingAs($this->user);
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->withoutVite();
         SefEfakturaSetting::factory()->create([
             'user_id' => $this->user->id, 'is_enabled' => true, 'api_key' => 'test-api-key',
         ]);
@@ -60,8 +57,7 @@ class SefServiceTest extends TestCase
         ]);
         Http::fake(['*' => Http::response(['unexpected' => true])]);
 
-        Livewire::test(EditClient::class, ['record' => $client->getRouteKey()])
-            ->callAction('verify_efaktura');
+        $this->post('/admin/clients/'.$client->id.'/verify')->assertRedirect();
 
         $this->assertSame('error', $client->refresh()->efaktura_status);
         $this->assertStringContainsString('neočekivan odgovor', $client->efaktura_verification_error);
@@ -115,7 +111,7 @@ class SefServiceTest extends TestCase
         $this->user = User::factory()->create();
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_configuration_error_when_sef_is_not_enabled()
     {
         // Create SEF settings but keep them disabled
@@ -136,7 +132,7 @@ class SefServiceTest extends TestCase
         $this->assertStringContainsString('onemogućena', $status['message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_configuration_error_when_api_key_is_missing()
     {
         // Create SEF settings enabled but without API key
@@ -157,7 +153,7 @@ class SefServiceTest extends TestCase
         $this->assertStringContainsString('API ključ nije postavljen', $status['message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_available_when_properly_configured()
     {
         // Create properly configured SEF settings
@@ -184,7 +180,7 @@ class SefServiceTest extends TestCase
         $this->assertEquals('SS', $service->getDefaultVatCategory());
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_settings_not_found_when_no_settings_exist()
     {
         $service = SefService::forUser($this->user->id);
@@ -199,7 +195,7 @@ class SefServiceTest extends TestCase
         $this->assertStringContainsString('podešavanja nisu pronađena', $status['message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_configuration_error_for_api_requests_when_not_configured()
     {
         $service = SefService::forUser($this->user->id);
@@ -211,7 +207,7 @@ class SefServiceTest extends TestCase
         $this->assertStringContainsString('nije konfigurisana ili omogućena', $result['error']);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_create_service_for_authenticated_user()
     {
         $this->actingAs($this->user);
@@ -378,7 +374,7 @@ class SefServiceTest extends TestCase
         $this->assertSame('Mali poreski obveznik.', $profile->exemptionReasonText);
     }
 
-    /** @test */
+    #[Test]
     public function it_handles_multiple_users_independently()
     {
         $user2 = User::factory()->create();

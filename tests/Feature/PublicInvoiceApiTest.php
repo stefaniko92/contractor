@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use GuzzleHttp\Client;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -21,13 +24,14 @@ class PublicInvoiceApiTest extends TestCase
         Storage::fake('public');
         Cache::flush();
 
-        // Mock Gotenberg HTTP responses
-        \Illuminate\Support\Facades\Http::fake([
-            '*/forms/chromium/convert/html' => \Illuminate\Support\Facades\Http::response(
-                '%PDF-1.4 fake pdf content',
-                200
-            ),
-        ]);
+        // Gotenberg uses PSR-18 directly, outside the Laravel HTTP facade.
+        $this->app->bind(Client::class, fn () => new Client([
+            'handler' => function ($request) {
+                $this->assertSame('/forms/chromium/convert/html', $request->getUri()->getPath());
+
+                return Create::promiseFor(new Response(200, ['Content-Type' => 'application/pdf'], '%PDF-1.4 fake pdf content'));
+            },
+        ]));
     }
 
     public function test_successful_invoice_generation_with_new_user(): void

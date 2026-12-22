@@ -13,11 +13,11 @@ A comprehensive web application designed specifically for Serbian "pausalci" (fl
 
 ## Technology Stack
 
-- **Backend**: Laravel 11+
-- **Admin Panel**: Filament v4 Beta
+- **Backend**: Laravel 12
+- **Admin Panel**: Vue 3 with Inertia.js 2
 - **Database**: SQLite (default, can be changed to MySQL/PostgreSQL)
 - **PDF Generation**: DomPDF
-- **Authentication**: Filament Authentication
+- **Authentication**: Laravel session authentication
 
 ## Installation
 
@@ -38,15 +38,17 @@ A comprehensive web application designed specifically for Serbian "pausalci" (fl
    ```bash
    php artisan migrate
    ```
-6. Create admin user:
+6. Build the workspace assets
    ```bash
-   php artisan make:filament-user
+   npm ci
+   npm run build
    ```
+7. Register at `/admin/register`. Regular accounts can use the workspace. The operations, users and subscriptions pages require the `is_admin` flag on a trusted account.
 
 ## Usage
 
 1. Access the admin panel at `/admin`
-2. Login with your admin credentials
+2. Sign in with your workspace account
 3. Start by adding clients in the "Klijenti" section
 4. Create invoices and track payments
 5. Monitor your annual income and tax obligations on the dashboard

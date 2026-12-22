@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Mail\PublicInvoiceGenerated;
+use App\Mail\WelcomeNewUser;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
@@ -244,7 +246,7 @@ class PublicInvoiceService
             ];
         }
 
-        $httpClient = new HttpClient($httpOptions);
+        $httpClient = app()->makeWith(HttpClient::class, ['config' => $httpOptions]);
 
         // Generate PDF
         $response = Gotenberg::send($request, $httpClient);
@@ -267,7 +269,7 @@ class PublicInvoiceService
     {
         // Always send invoice PDF immediately
         Mail::to($user->email)->send(
-            new \App\Mail\PublicInvoiceGenerated($invoice, $pdfPath)
+            new PublicInvoiceGenerated($invoice, $pdfPath)
         );
 
         // Send welcome email with password reset link for new users
@@ -282,7 +284,7 @@ class PublicInvoiceService
 
             // Send welcome email (can be queued for async delivery)
             Mail::to($user->email)->send(
-                new \App\Mail\WelcomeNewUser($user, $resetToken)
+                new WelcomeNewUser($user, $resetToken)
             );
 
             return $resetUrl;

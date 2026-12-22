@@ -50,7 +50,7 @@ class PausalIncomeAnalytics
     {
         return (float) Invoice::query()
             ->where('invoices.user_id', $userId)
-            ->countsTowardsPausalIncome()
+            ->whereIn('invoice_document_type', ['faktura', 'knjizno_odobrenje'])->countsTowardsPausalIncome()
             ->join('clients', 'invoices.client_id', '=', 'clients.id')
             ->where('clients.is_domestic', true)
             ->whereNotNull('invoices.issue_date')

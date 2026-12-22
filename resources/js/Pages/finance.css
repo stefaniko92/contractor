@@ -1,0 +1,220 @@
+.finance-view .months button {
+    position: relative;
+}
+.finance-view .months i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #dc5346;
+    position: absolute;
+    right: 6px;
+    top: 6px;
+}
+.tax-list > .row {
+    margin-bottom: 14px;
+}
+.tax-item {
+    border-top: 1px solid var(--line);
+}
+.tax-item summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px 20% 86px;
+    gap: 15px;
+    align-items: center;
+    padding: 19px 0;
+    cursor: pointer;
+    list-style: none;
+}
+.tax-item summary::-webkit-details-marker {
+    display: none;
+}
+.tax-item:last-child:not([open]) summary {
+    padding-bottom: 0;
+}
+.tax-item small,
+.ranking small,
+.payment-info small,
+.rankings > small,
+.forecast small {
+    display: block;
+    font-weight: 450;
+    margin-top: 4px;
+}
+.tax-item summary strong {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.payment-title {
+    overflow-wrap: anywhere;
+}
+.payment-title svg {
+    flex: none;
+}
+.payment-status {
+    font-size: 12px;
+    background: #fff3d9;
+    color: #925300;
+    border-radius: 20px;
+    padding: 5px 10px;
+    justify-self: start;
+    font-weight: 600;
+}
+.settled {
+    background: #e1f7ef;
+    color: #157555;
+}
+.expired {
+    background: #ffeeed;
+}
+.expired,
+.arrears {
+    color: #ba352e;
+}
+.payment-open {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: end;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+.tax-item[open] .payment-open svg {
+    transform: rotate(180deg);
+}
+.payment-body {
+    background: #f7f8fc;
+    padding: 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+}
+.payment-body img {
+    max-width: 100%;
+    background: white;
+}
+.payment-info {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    overflow-wrap: anywhere;
+}
+.payment-info small {
+    margin: 0 0 6px;
+}
+.payment-body .actions {
+    align-items: end;
+}
+.workspace .stack form.period-filter {
+    width: auto;
+}
+.report-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.report-summary strong {
+    font-size: clamp(16px, 2cqw, 25px);
+}
+.report-summary strong.secondary {
+    font-size: 14px;
+    letter-spacing: 0;
+    font-weight: 500;
+}
+.report-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+}
+.report-panels .dashboard {
+    order: -1;
+    width: 100%;
+    margin: 0;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+}
+.workspace .stack .report-panels .dashboard .revenue a {
+    color: #ddd8ff;
+}
+.rankings > small {
+    margin-bottom: 12px;
+}
+.ranking {
+    display: grid;
+    align-items: center;
+    grid-template-columns: auto 1fr minmax(30%, auto);
+    gap: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px 0;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--line);
+}
+.ranking:last-child {
+    padding-bottom: 0;
+}
+.ranking b {
+    text-align: right;
+    max-width: 15ch;
+}
+.ranking .portrait {
+    width: 29px;
+    height: 29px;
+    border-radius: 9px;
+}
+.forecast progress {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 10px;
+}
+@container (max-width:870px) {
+    .report-panels {
+        grid-template-columns: 100%;
+    }
+    .report-summary,
+    .payment-info {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@container (max-width:700px) {
+    .tax-item summary {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px 6px;
+    }
+    .tax-item summary strong {
+        text-align: left;
+    }
+    .payment-title svg {
+        display: none;
+    }
+    .payment-status {
+        justify-self: end;
+    }
+    .finance-view .overview-strip:not(.report-summary) {
+        grid-template-columns: 100%;
+    }
+    .workspace .stack .finance-view .overview-strip:not(.report-summary) > div {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 14px;
+    }
+    .finance-view .overview-strip span {
+        gap: 5px;
+    }
+    .finance-view .overview-strip svg {
+        width: 15px;
+    }
+    .finance-view .period-filter,
+    .finance-view .payment-body .actions {
+        justify-content: start;
+    }
+    .payment-body .payment-info {
+        grid-template-columns: 100%;
+    }
+}
+
+.tax-item summary strong {
+    color: #232641;
+    font-size: 15px;
+}

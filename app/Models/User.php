@@ -4,7 +4,6 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -16,6 +15,8 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use Billable, HasFactory, Notifiable;
+
+    protected $attributes = ['language' => 'sr'];
 
     /**
      * The attributes that are mass assignable.
@@ -67,21 +68,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Determine if the user can access the Filament admin panel
-     */
-    public function canAccessPanel(Panel $panel): bool
-    {
-        // Allow all registered users to access the admin panel
-        // This is a multi-tenant app where each user manages their own data
-        return true;
-    }
-
-    /**
      * Check if user is an admin
      */
     public function isAdmin(): bool
     {
-        return $this->is_admin;
+        return $this->is_admin ?? false;
     }
 
     /**

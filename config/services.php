@@ -46,6 +46,10 @@ return [
         'licence_id' => env('NBS_LICENCE_ID'),
     ],
 
+    'chatbase' => [
+        'agent_id' => env('CHATBASE_AGENT_ID', 'WXi41rusdLk7aMCPkR2oc'),
+    ],
+
     'sef' => [
         'api_key' => env('SEF_API_KEY'),
         'base_url' => env('SEF_BASE_URL', 'https://efaktura.mfin.gov.rs/api'),

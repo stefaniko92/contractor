@@ -2,9 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\CreateInvoicePage;
-use App\Filament\Resources\Invoices\Pages\EditInvoice;
-use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Models\BankAccount;
 use App\Models\Client;
 use App\Models\Invoice;
@@ -17,15 +14,11 @@ use App\Services\Sef\InvoiceValidator;
 use App\Services\Sef\RecipientResolver;
 use App\Services\Sef\VatProfileResolver;
 use App\Services\SefService;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
-use Filament\Notifications\Notification;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class InvoiceManagementTest extends TestCase
@@ -50,18 +43,73 @@ class InvoiceManagementTest extends TestCase
         ]);
 
         $this->actingAs($this->user);
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->withoutVite();
+    }
+
+    public function test_clients_list_searches_by_tax_id_and_shows_last_issued_invoice(): void
+    {
+        $client = $this->createClient();
+        $foreign = $this->createClient(['company_name' => 'Foreign', 'tax_id' => '987654321', 'is_domestic' => false]);
+        $this->createInvoice($client, ['issue_date' => '2025-08-01', 'status' => 'issued']);
+        $this->createInvoice($client, ['issue_date' => '2025-09-01', 'invoice_number' => '11/2026']);
+
+        $clients = collect($this->get('/admin/clients')->assertOk()->viewData('page')['props']['rows']);
+        $this->assertSame('2025-08-01', $clients->firstWhere('tax_id', '123456789')['last_invoice']);
+        $this->assertSame($foreign->id, $clients->firstWhere('is_domestic', false)['id']);
+    }
+
+    public function test_preview_renders_print_layout_without_issuing_an_invoice(): void
+    {
+        $description = str_repeat('Izrada i održavanje ', 18).'<test>';
+        $this->postJson(route('invoices.draft-preview'), [
+            'client_id' => $this->createClient()->id,
+            'bank_account_id' => $this->createBankAccount()->id,
+            'currency' => 'RSD',
+            'invoice_items' => ['row-id' => [
+                'description' => $description,
+                'quantity' => 2,
+                'unit_price' => 100,
+                'discount_type' => 'percent',
+                'discount_value' => 10,
+            ]],
+        ])->assertOk()->assertSee('invoice-header')->assertSee('Client Company')
+            ->assertSee($description)->assertSee('180.00')->assertSee('draft-qr')
+            ->assertDontSee('QR Code for Payment');
+
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('invoice_items', 0);
+    }
+
+    public function test_preview_accepts_empty_form_and_restores_locale_for_foreign_invoices(): void
+    {
+        app()->setLocale('sr');
+        $this->postJson(route('invoices.draft-preview'), [])->assertOk();
+        $this->postJson(route('invoices.draft-preview'), [
+            'invoice_type' => 'foreign',
+            'currency' => 'EUR',
+            'invoice_items' => [['description' => null, 'unit_price' => null]],
+        ])->assertOk()->assertSee('Invoice')->assertSee('EUR')->assertDontSee('draft-qr');
+        $this->assertSame('sr', app()->getLocale());
+    }
+
+    public function test_preview_rejects_another_users_client_and_bank_account(): void
+    {
+        $other = User::factory()->create();
+        $company = UserCompany::create(['user_id' => $other->id, 'company_name' => 'Other']);
+        $client = $this->createClient(['user_id' => $other->id]);
+        $account = $this->createBankAccount(['user_company_id' => $company->id]);
+
+        $this->postJson(route('invoices.draft-preview'), ['client_id' => $client->id])->assertNotFound();
+        $this->postJson(route('invoices.draft-preview'), ['bank_account_id' => $account->id])->assertNotFound();
     }
 
     public function test_create_invoice_page_preselects_primary_bank_account(): void
     {
         $bankAccount = $this->createBankAccount();
 
-        Livewire::test(CreateInvoicePage::class)
-            ->assertFormSet([
-                'currency' => 'RSD',
-                'bank_account_id' => $bankAccount->id,
-            ]);
+        $account = $this->get('/workspace/invoices/new')->viewData('page')['props']['accounts'][0];
+        $this->assertSame($bankAccount->id, $account['id']);
+        $this->assertSame('RSD', $account['currency']);
     }
 
     public function test_failed_sef_precheck_keeps_edit_modal_open_with_persistent_notification(): void
@@ -69,17 +117,7 @@ class InvoiceManagementTest extends TestCase
         Http::fake();
         $invoice = $this->createInvoice($this->createClient(), ['status' => 'issued']);
 
-        $component = Livewire::test(EditInvoice::class, ['record' => $invoice->getRouteKey()])
-            ->callAction(TestAction::make('send_to_efaktura')->schemaComponent('form-actions', 'content'), ['due_date' => now()->addMonth()->toDateString()])
-            ->assertHasErrors(['sef_submission'])
-            ->assertActionMounted(TestAction::make('send_to_efaktura')->schemaComponent('form-actions', 'content'))
-            ->assertNotified(Notification::make()
-                ->title('SEF nije dostupan')
-                ->body(SefService::forUser($this->user->id)->getAvailabilityStatus()['message'])
-                ->warning()
-                ->persistent());
-
-        $this->assertStringContainsString('Slanje fakture nije potvrđeno', $component->instance()->getMountedAction()->getModalContent()->render());
+        $this->post('/workspace/invoices/'.$invoice->id.'/actions/send_to_efaktura')->assertSessionHasErrors(['sef_submission' => SefService::forUser($this->user->id)->getAvailabilityStatus()['message']]);
 
         Http::assertNothingSent();
         $this->assertNull($invoice->fresh()->efakturaInvoice);
@@ -91,12 +129,7 @@ class InvoiceManagementTest extends TestCase
         SefEfakturaSetting::factory()->create(['user_id' => $this->user->id]);
         $invoice = $this->createInvoice($this->createClient(), ['status' => 'issued']);
 
-        $component = Livewire::test(ListInvoices::class)
-            ->callTableAction('send_to_efaktura', $invoice, ['due_date' => now()->addMonth()->toDateString()])
-            ->assertHasErrors(['sef_submission'])
-            ->assertNotified('Klijent nije verifikovan');
-
-        $this->assertStringContainsString('Slanje fakture nije potvrđeno', $component->instance()->getMountedAction()->getModalContent()->render());
+        $this->post('/workspace/invoices/'.$invoice->id.'/actions/send_to_efaktura')->assertSessionHasErrors(['sef_submission']);
 
         Http::assertNothingSent();
     }
@@ -109,12 +142,8 @@ class InvoiceManagementTest extends TestCase
             '*' => Http::response(['EFakturaRegisteredCompany' => true]),
         ]);
 
-        $component = Livewire::test(EditInvoice::class, ['record' => $invoice->getRouteKey()])
-            ->callAction(TestAction::make('send_to_efaktura')->schemaComponent('form-actions', 'content'), ['due_date' => now()->addMonth()->toDateString()])
-            ->assertHasErrors(['sef_submission'])
-            ->assertActionMounted(TestAction::make('send_to_efaktura')->schemaComponent('form-actions', 'content'));
-
-        $this->assertStringContainsString('Invoice rejected by SEF', $component->instance()->getMountedAction()->getModalContent()->render());
+        $this->post('/workspace/invoices/'.$invoice->id.'/actions/send_to_efaktura')->assertSessionHasErrors(['sef_submission']);
+        $this->assertStringContainsString('Invoice rejected by SEF', session('errors')->first('sef_submission'));
         $this->assertSame('failed', $invoice->fresh()->efakturaInvoice->status);
     }
 
@@ -126,16 +155,7 @@ class InvoiceManagementTest extends TestCase
             '*' => Http::response(['EFakturaRegisteredCompany' => true]),
         ]);
 
-        $component = Livewire::test(ListInvoices::class)
-            ->callTableAction('send_to_efaktura', $invoice, ['due_date' => now()->addMonth()->toDateString()]);
-
-        $this->assertSame([], $component->errors()->all());
-        $component->assertNotified(Notification::make()
-            ->title('eFaktura uspešno poslata')
-            ->body("Faktura {$invoice->invoice_number} je uspešno poslata na SEF. Prihvatanje ili odbijanje od strane primaoca prati se zasebno kroz SEF status.")
-            ->success()
-            ->persistent());
-
+        $this->post('/workspace/invoices/'.$invoice->id.'/actions/send_to_efaktura')->assertSessionHasNoErrors()->assertSessionHas('notice');
         $this->assertSame('sent', $invoice->fresh()->efakturaInvoice->status);
         $this->assertSame('12345', (string) $invoice->fresh()->efakturaInvoice->sef_invoice_id);
     }
@@ -229,8 +249,7 @@ class InvoiceManagementTest extends TestCase
 
         $this->actingAs($user);
 
-        Livewire::test(CreateInvoicePage::class)
-            ->assertSee('Unesite podatke o kompaniji pre kreiranja fakture.')
+        $this->get('/workspace/invoices/new')->assertViewHas('page', fn ($page) => ! $page['props']['hasCompany'])
             ->assertDontSee('STEFAN RAKIĆ PR RAČUNARSKO PROGRAMIRANJE SR SOFTWARE NIŠ')
             ->assertDontSee('109270190');
     }
@@ -241,11 +260,7 @@ class InvoiceManagementTest extends TestCase
         $client = $this->createClient();
         $invoice = $this->createInvoice($client);
 
-        Livewire::test(EditInvoice::class, [
-            'record' => $invoice->getRouteKey(),
-        ])->assertFormSet([
-            'bank_account_id' => $bankAccount->id,
-        ]);
+        $this->assertSame($bankAccount->id, $this->get('/workspace/invoices/'.$invoice->id)->viewData('page')['props']['accounts'][0]['id']);
     }
 
     public function test_edit_invoice_page_does_not_show_a_manual_sent_action(): void
@@ -253,9 +268,7 @@ class InvoiceManagementTest extends TestCase
         $client = $this->createClient();
         $invoice = $this->createInvoice($client);
 
-        Livewire::test(EditInvoice::class, [
-            'record' => $invoice->getRouteKey(),
-        ])->assertDontSee('Označi kao poslatu');
+        $this->post('/workspace/invoices/'.$invoice->id.'/actions/sent')->assertForbidden();
     }
 
     public function test_invoice_total_is_recalculated_when_an_invoice_item_is_saved(): void
@@ -279,29 +292,57 @@ class InvoiceManagementTest extends TestCase
         $this->assertSame(60000.0, (float) $invoice->refresh()->amount);
     }
 
+    public function test_long_descriptions_and_discounted_totals_survive_invoice_creation(): void
+    {
+        $client = $this->createClient();
+        $bankAccount = $this->createBankAccount();
+
+        $this->post('/workspace/invoices', ['issue_date' => today()->toDateString(), 'delivery_date' => today()->toDateString(), 'due_date' => today()->toDateString(), 'currency' => 'RSD', 'trading_place' => 'Beograd', 'status' => 'issued',
+            'client_id' => $client->id,
+            'bank_account_id' => $bankAccount->id,
+            'invoice_number' => 'ISSUED-001/2026',
+            'description' => 'Issued through the default action',
+            'invoice_items' => [[
+                'type' => 'service',
+                'description' => str_repeat('Razvoj portala ', 23).'Kraj opisa',
+                'unit' => 'sat',
+                'quantity' => 1,
+                'unit_price' => 100,
+                'discount_value' => 10,
+                'discount_type' => 'percent',
+
+            ]],
+        ])->assertSessionHasNoErrors();
+
+        $invoice = Invoice::where('invoice_number', 'ISSUED-001/2026')->sole();
+        $item = $invoice->items()->sole();
+        $this->assertSame('90.00', $item->amount);
+        $this->assertSame(255, mb_strlen($item->title));
+        $this->assertStringEndsWith('Kraj opisa', $item->description);
+        $this->get(route('invoices.preview', $invoice))->assertOk()->assertSee('Kraj opisa');
+    }
+
     public function test_create_invoice_page_issues_invoice_when_using_the_default_create_action(): void
     {
         $client = $this->createClient();
         $bankAccount = $this->createBankAccount();
 
-        Livewire::test(CreateInvoicePage::class)
-            ->fillForm([
-                'client_id' => $client->id,
-                'bank_account_id' => $bankAccount->id,
-                'invoice_number' => 'ISSUED-001/2026',
-                'description' => 'Issued through the default action',
-                'invoice_items' => [[
-                    'type' => 'service',
-                    'description' => 'Consulting',
-                    'unit' => 'sat',
-                    'quantity' => 1,
-                    'unit_price' => 100,
-                    'discount_value' => 0,
-                    'discount_type' => 'percent',
-                    'total' => 100,
-                ]],
-            ])
-            ->call('create');
+        $this->post('/workspace/invoices', ['issue_date' => today()->toDateString(), 'delivery_date' => today()->toDateString(), 'due_date' => today()->toDateString(), 'currency' => 'RSD', 'trading_place' => 'Beograd', 'status' => 'issued',
+            'client_id' => $client->id,
+            'bank_account_id' => $bankAccount->id,
+            'invoice_number' => 'ISSUED-001/2026',
+            'description' => 'Issued through the default action',
+            'invoice_items' => [[
+                'type' => 'service',
+                'description' => 'Consulting',
+                'unit' => 'sat',
+                'quantity' => 1,
+                'unit_price' => 100,
+                'discount_value' => 0,
+                'discount_type' => 'percent',
+
+            ]],
+        ])->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('invoices', [
             'invoice_number' => 'ISSUED-001/2026',
@@ -314,24 +355,22 @@ class InvoiceManagementTest extends TestCase
         $client = $this->createClient();
         $bankAccount = $this->createBankAccount();
 
-        Livewire::test(CreateInvoicePage::class)
-            ->fillForm([
-                'client_id' => $client->id,
-                'bank_account_id' => $bankAccount->id,
-                'invoice_number' => 'DRAFT-001/2026',
-                'description' => 'Saved as a deliberate draft',
-                'invoice_items' => [[
-                    'type' => 'service',
-                    'description' => 'Consulting',
-                    'unit' => 'sat',
-                    'quantity' => 1,
-                    'unit_price' => 100,
-                    'discount_value' => 0,
-                    'discount_type' => 'percent',
-                    'total' => 100,
-                ]],
-            ])
-            ->call('saveAsDraft');
+        $this->post('/workspace/invoices', ['issue_date' => today()->toDateString(), 'delivery_date' => today()->toDateString(), 'due_date' => today()->toDateString(), 'currency' => 'RSD', 'trading_place' => 'Beograd', 'status' => 'in_preparation',
+            'client_id' => $client->id,
+            'bank_account_id' => $bankAccount->id,
+            'invoice_number' => 'DRAFT-001/2026',
+            'description' => 'Saved as a deliberate draft',
+            'invoice_items' => [[
+                'type' => 'service',
+                'description' => 'Consulting',
+                'unit' => 'sat',
+                'quantity' => 1,
+                'unit_price' => 100,
+                'discount_value' => 0,
+                'discount_type' => 'percent',
+
+            ]],
+        ])->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('invoices', [
             'invoice_number' => 'DRAFT-001/2026',
@@ -351,9 +390,9 @@ class InvoiceManagementTest extends TestCase
             'currency' => 'USD',
         ]);
 
-        Livewire::test(ListInvoices::class)
-            ->assertTableActionHidden('send_to_efaktura', $invoice)
-            ->assertTableActionHidden('create_credit_note', $invoice);
+        $actions = $this->get('/workspace/invoices/'.$invoice->id)->viewData('page')['props']['record']['actions'];
+        $this->assertArrayNotHasKey('send_to_efaktura', $actions);
+        $this->assertArrayNotHasKey('create_credit_note', $actions);
     }
 
     public function test_pausal_income_excludes_drafts_and_storno_invoices(): void
@@ -632,5 +671,47 @@ class InvoiceManagementTest extends TestCase
             'unit_price' => 100,
             'amount' => 100,
         ], $attributes));
+    }
+
+    public function test_domestic_advance_and_credit_can_be_sent_once_with_sef(): void
+    {
+        $invoice = $this->prepareInvoiceForSefFeedbackTest();
+        $credit = app(InvoiceDocumentFlowService::class)->createCreditNote($invoice, 1, 'Ispravka');
+        $advance = $this->createInvoice($invoice->client, ['invoice_document_type' => 'avansna_faktura', 'invoice_number' => 'A1/2026', 'status' => 'issued', 'delivery_date' => today()]);
+        $this->createInvoiceItem($advance);
+        Http::fake([
+            '*/publicApi/sales-invoice/ubl*' => Http::sequence()->push(['SalesInvoiceId' => 111])->push(['SalesInvoiceId' => 222]),
+            '*' => Http::response(['EFakturaRegisteredCompany' => true]),
+        ]);
+        $due = today()->addDays(12)->toDateString();
+        foreach ([$advance, $credit] as $record) {
+            $url = '/workspace/invoices/'.$record->id.'/actions/send_to_efaktura';
+            $this->post($url, ['due_date' => $due])->assertSessionHasNoErrors()->assertSessionHas('notice');
+            $this->assertSame('sent', $record->refresh()->efakturaInvoice->status);
+            $this->postJson($url)->assertForbidden();
+        }
+        $this->assertSame($due, $advance->refresh()->due_date->toDateString());
+    }
+
+    public function test_sef_retry_keeps_request_id_and_persists_due_date_only_after_success(): void
+    {
+        $invoice = $this->prepareInvoiceForSefFeedbackTest();
+        $url = '/workspace/invoices/'.$invoice->id.'/actions/';
+        $due = today()->addDays(5)->toDateString();
+        $initial = $invoice->due_date->toDateString();
+        Http::fake([
+            '*/publicApi/sales-invoice/ubl*' => Http::sequence()->push(['Message' => 'Greška'], 400)->push(['SalesInvoiceId' => 345]),
+            '*/publicApi/sales-invoice?*' => Http::response(['Status' => 'Accepted']),
+            '*' => Http::response(['EFakturaRegisteredCompany' => true]),
+        ]);
+        $this->postJson($url.'send_to_efaktura', ['due_date' => today()->subDay()->toDateString()])->assertJsonValidationErrors('due_date');
+        $this->post($url.'send_to_efaktura', ['due_date' => $due])->assertSessionHasErrors('sef_submission');
+        $this->assertSame($initial, $invoice->refresh()->due_date->toDateString());
+        $requestId = $invoice->efakturaInvoice->sef_request_id;
+        $this->post($url.'send_to_efaktura', ['due_date' => $due])->assertSessionHasNoErrors();
+        $this->assertSame($due, $invoice->refresh()->due_date->toDateString());
+        $this->assertSame($requestId, $invoice->efakturaInvoice->sef_request_id);
+        $this->post($url.'refresh_efaktura_status')->assertSessionHasNoErrors();
+        $this->assertSame('accepted', $invoice->refresh()->efakturaInvoice->status);
     }
 }

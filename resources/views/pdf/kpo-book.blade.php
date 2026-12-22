@@ -180,7 +180,7 @@
     <div class="company-box">
         <div class="line"><span class="label">PIB:</span> {{ $company->company_tax_id ?? 'N/A' }}</div>
         <div class="line"><span class="label">Obveznik:</span> {{ $company->company_name ?? $user->name }}</div>
-        <div class="line"><span class="label">Firma-radnje:</span> {{ $company->company_address ?? '' }}{{ $company->company_address_number ? ' ' . $company->company_address_number : '' }} {{ $company->company_city ?? '' }} {{ $company->company_postal_code ?? '' }}</div>
+        <div class="line"><span class="label">Firma-radnje:</span> {{ $company->company_address ?? '' }}{{ $company?->company_address_number ? ' ' . $company->company_address_number : '' }} {{ $company->company_city ?? '' }} {{ $company->company_postal_code ?? '' }}</div>
         <div class="line"><span class="label">Sedište:</span> {{ $company->company_municipality ?? $company->company_city ?? '' }}</div>
         <div class="line"><span class="label">MATIČNI BROJ:</span> {{ $company->company_registry_number ?? 'N/A' }}</div>
         <div class="line" style="margin-top: 8px;">{{ $company->company_activity_desc ?? '' }}</div>
@@ -225,15 +225,15 @@
                     foreach($invoice->items as $item) {
                         if ($item->type === 'service') {
                             if ($invoice->currency === 'RSD') {
-                                $serviceAmountRSD += $item->amount;
+                                $serviceAmountRSD += \App\Services\KpoBook::signed($invoice, $item->amount);
                             } else {
-                                $serviceAmountForeign += $item->amount;
+                                $serviceAmountForeign += \App\Services\KpoBook::signed($invoice, $item->amount);
                             }
                         } elseif ($item->type === 'product') {
                             if ($invoice->currency === 'RSD') {
-                                $productAmountRSD += $item->amount;
+                                $productAmountRSD += \App\Services\KpoBook::signed($invoice, $item->amount);
                             } else {
-                                $productAmountForeign += $item->amount;
+                                $productAmountForeign += \App\Services\KpoBook::signed($invoice, $item->amount);
                             }
                         }
                     }
@@ -242,8 +242,8 @@
                     <td class="text-center">{{ $index + 1 }}</td>
                     <td class="text-center">{{ $invoice->issue_date->format('d.m.Y') }}</td>
                     <td class="text-left">
-                        @if($invoice->invoice_document_type === 'profaktura')
-                            Profaktura
+                        @if($invoice->invoice_document_type === 'knjizno_odobrenje')
+                            Knjižno odobrenje
                         @elseif($invoice->invoice_document_type === 'avansna_faktura')
                             Avansna faktura
                         @else
@@ -261,23 +261,23 @@
                     </td>
                     {{-- Services --}}
                     <td class="text-right">
-                        @if($serviceAmountRSD > 0)
+                        @if($serviceAmountRSD != 0)
                             {{ number_format($serviceAmountRSD, 2, ',', '.') }}
                         @endif
                     </td>
                     <td class="text-right">
-                        @if($serviceAmountForeign > 0)
+                        @if($serviceAmountForeign != 0)
                             {{ number_format($serviceAmountForeign, 2, ',', '.') }} {{ $invoice->currency }}
                         @endif
                     </td>
                     {{-- Products --}}
                     <td class="text-right">
-                        @if($productAmountRSD > 0)
+                        @if($productAmountRSD != 0)
                             {{ number_format($productAmountRSD, 2, ',', '.') }}
                         @endif
                     </td>
                     <td class="text-right">
-                        @if($productAmountForeign > 0)
+                        @if($productAmountForeign != 0)
                             {{ number_format($productAmountForeign, 2, ',', '.') }} {{ $invoice->currency }}
                         @endif
                     </td>
@@ -311,21 +311,21 @@
                     foreach($invoice->items as $item) {
                         if ($item->type === 'service') {
                             if ($invoice->currency === 'RSD') {
-                                $totalServiceRSD += $item->amount;
+                                $totalServiceRSD += \App\Services\KpoBook::signed($invoice, $item->amount);
                             } else {
                                 if (!isset($totalServiceForeign[$invoice->currency])) {
                                     $totalServiceForeign[$invoice->currency] = 0;
                                 }
-                                $totalServiceForeign[$invoice->currency] += $item->amount;
+                                $totalServiceForeign[$invoice->currency] += \App\Services\KpoBook::signed($invoice, $item->amount);
                             }
                         } elseif ($item->type === 'product') {
                             if ($invoice->currency === 'RSD') {
-                                $totalProductRSD += $item->amount;
+                                $totalProductRSD += \App\Services\KpoBook::signed($invoice, $item->amount);
                             } else {
                                 if (!isset($totalProductForeign[$invoice->currency])) {
                                     $totalProductForeign[$invoice->currency] = 0;
                                 }
-                                $totalProductForeign[$invoice->currency] += $item->amount;
+                                $totalProductForeign[$invoice->currency] += \App\Services\KpoBook::signed($invoice, $item->amount);
                             }
                         }
                     }
@@ -360,7 +360,9 @@
         <div class="footer-left">
             <div class="total-box">
                 <div class="label">UKUPAN PRIHOD</div>
-                <div class="amount">{{ number_format($totalAmount, 2, ',', '.') }} RSD</div>
+                @foreach($totals as $currency => $amount)
+                    <div class="amount">{{ number_format($amount, 2, ',', '.') }} {{ $currency }}</div>
+                @endforeach
             </div>
         </div>
         <div class="footer-right">

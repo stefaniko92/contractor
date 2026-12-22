@@ -2,15 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\Analytics;
-use App\Filament\Widgets\TwelveMonthIncomeProgress;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\User;
 use App\PausalIncomeAnalytics;
+use App\Services\WorkspaceAnalytics;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class PausalIncomeAnalyticsTest extends TestCase
@@ -59,10 +57,8 @@ class PausalIncomeAnalyticsTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        Livewire::test(TwelveMonthIncomeProgress::class)
-            ->assertSee('Pokretni limit od 8M RSD')
-            ->assertSee('Prikaži stanje na datum')
-            ->assertSee('Projekcija koristi trenutno unete domaće fakture');
+        $this->withoutVite();
+        $this->get('/admin/analytics')->assertViewHas('page', fn ($p) => $p['props']['projection']['limit'] === 8000000);
     }
 
     public function test_analytics_page_separates_currency_totals_and_lists_top_clients(): void
@@ -91,20 +87,17 @@ class PausalIncomeAnalyticsTest extends TestCase
 
         $this->actingAs($user);
 
-        Livewire::test(Analytics::class)
-            ->assertSee('Analitika fakturisanja')
-            ->assertSee('Promet po mesecima')
-            ->assertSee('Status naplate')
-            ->assertSee('Najveći domaći klijent')
-            ->assertSee('250 RSD')
-            ->assertSee('35 USD')
-            ->set('period', '30_days')
-            ->assertSee('Poslednjih 30 dana');
+        $this->withoutVite();
+        $report = $this->get('/admin/analytics')->viewData('page')['props']['report'];
+        $this->assertSame('Najveći domaći klijent', $report['clients'][0]['name']);
+        $this->assertStringContainsString('250 RSD', $report['invoiced']);
+        $this->assertStringContainsString('35 USD', $report['invoiced']);
+        $this->assertSame('Poslednjih 30 dana', $this->get('/admin/analytics?period=30_days')->viewData('page')['props']['report']['period']['label']);
     }
 
     public function test_custom_period_includes_both_boundary_dates(): void
     {
-        $bounds = Analytics::periodBounds('custom', '2026-02-01', '2026-02-28');
+        $bounds = WorkspaceAnalytics::periodBounds('custom', '2026-02-01', '2026-02-28');
 
         $this->assertSame('2026-02-01 00:00:00', $bounds['start']->format('Y-m-d H:i:s'));
         $this->assertSame('2026-02-28 23:59:59', $bounds['end']->format('Y-m-d H:i:s'));
@@ -114,19 +107,9 @@ class PausalIncomeAnalyticsTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        Livewire::test(Analytics::class)
-            ->set('period', 'custom')
-            ->set('dateFrom', '2026-09-01')
-            ->set('dateTo', '2026-08-01')
-            ->call('applyDateRange')
-            ->assertHasErrors(['dateTo' => 'after_or_equal'])
-            ->assertSet('appliedDateFrom', now()->startOfYear()->toDateString())
-            ->set('dateTo', '2026-09-30')
-            ->call('applyDateRange')
-            ->assertHasNoErrors()
-            ->assertSet('appliedDateFrom', '2026-09-01')
-            ->assertSet('appliedDateTo', '2026-09-30')
-            ->assertSee('01.09.2026 - 30.09.2026');
+        $this->withoutVite();
+        $this->get('/admin/analytics?period=custom&dateFrom=2026-09-01&dateTo=2026-08-01')->assertSessionHasErrors('dateTo');
+        $this->get('/admin/analytics?period=custom&dateFrom=2026-09-01&dateTo=2026-09-30')->assertOk()->assertViewHas('page', fn ($p) => $p['props']['report']['period']['start']->toDateString() === '2026-09-01');
     }
 
     protected function createInvoice(User $user, Client $client, string $issueDate, float $amount, string $status = 'issued'): void

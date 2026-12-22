@@ -1,797 +1,109 @@
-# Pausalci - Chatbot Training Guide
-
-## Application Overview
-
-**Pausalci** is a comprehensive web application designed specifically for Serbian "pausalci" (flat-tax entrepreneurs) to manage their business operations, track income, calculate taxes, create invoices, and monitor payment obligations.
-
-### Target Users
-- Serbian flat-tax entrepreneurs (paušalci)
-- Small business owners who need to manage:
-  - Client relationships
-  - Invoice creation and tracking
-  - Income monitoring
-  - Tax obligations (PIO and Porez)
-  - KPO (Knjiga Primljenih Overa) book management
-
-### Key Technology
-- Built on Laravel 11+ with Filament v4 Admin Panel
-- All text is in Serbian language
-- Accessible at `/admin` URL path
-
----
-
-## Main Features & Modules
-
-### 1. **Dashboard (Kontrolna tabla)**
-The main dashboard shows:
-- **Welcome Widget**: Greeting and overview
-- **Unpaid Invoices (Neplaćene fakture)**: List of invoices awaiting payment
-- **Pending Obligations (Obaveze za plaćanje)**: Upcoming tax and contribution payments
-- **Current Year Income (Prihod tekuće godine)**: Income statistics and progress toward annual limits
-- **12-Month Income (Prihod 12 meseci)**: Rolling 12-month income tracking
-
-Users see their annual income progress and how close they are to paušal limits.
-
-### 2. **Invoicing Module (Fakturisanje)**
-
-#### 2.1 Invoices (Fakture)
-- **Purpose**: Create, manage, and track regular invoices
-- **Features**:
-  - Automatic invoice numbering (e.g., "25/2025")
-  - PDF generation for each invoice
-  - Status tracking: issued, charged, storno
-  - Support for multiple currencies (RSD, EUR, USD)
-  - Link invoices to clients
-  - Track payment due dates
-  - Export to eFaktura system (Serbian government e-invoicing)
-
-**Invoice Types:**
-- **Faktura**: Regular invoice
-- **Profaktura**: Pro forma invoice (not counted as income)
-- **Avansna faktura**: Advance invoice
-- **Storno faktura**: Cancellation invoice (negative amount)
-
-#### 2.2 Clients (Klijenti)
-- **Purpose**: Manage client/customer database
-- **Features**:
-  - Store client company information
-  - Tax ID (PIB) and registration numbers
-  - Contact details (email, phone, address)
-  - Client type: domestic (domaći) or foreign (strani)
-  - Default place of sale for invoicing
-  - Track all invoices per client
-
-**Client Fields:**
-- Company name (Naziv kompanije)
-- Tax ID / PIB
-- Address, city, country
-- VAT number (for EU clients)
-- Email and phone
-- Currency preference
-
-#### 2.3 Pro Forma Invoices (Profakture)
-- Similar to regular invoices but marked as "profaktura"
-- Used for quotes and preliminary invoicing
-- Not counted toward annual income limits
-
-#### 2.4 Advance Invoices (Avansne fakture)
-- Invoices for advance payments
-- Prefix "A" in invoice number (e.g., "A1/2025")
-- Tracked separately from regular invoices
-
-### 3. **My Company Module (Moja kompanija)**
-
-#### 3.1 Company Info (Podaci o kompaniji)
-- **Purpose**: Store entrepreneur's business details
-- **Fields**:
-  - Company name
-  - Tax ID (PIB/JMBG)
-  - Registration number (Matični broj)
-  - Business address
-  - City and ZIP code
-  - Contact information
-  - Business activity code
-
-#### 3.2 Owner Info (Podaci o vlasniku)
-- **Purpose**: Personal information about the business owner
-- **Fields**:
-  - Full name
-  - Personal identification number (JMBG)
-  - Address
-  - Contact details
-
-#### 3.3 Bank Accounts (Bankovni računi)
-- **Purpose**: Manage business bank accounts
-- **Features**:
-  - Add multiple bank accounts
-  - Link to specific banks
-  - Set default account for invoicing
-  - Display account details on invoices
-
-#### 3.4 Documents (Dokumenta)
-- **Purpose**: Upload and manage important business documents
-- **Features**:
-  - Upload PDFs, images, and other file types
-  - Categorize documents
-  - Secure storage on AWS S3
-  - Quick access to important files
-
-#### 3.5 KPO Books (KPO knjiga)
-- **Purpose**: Manage KPO (Knjiga Primljenih Overa) - Book of Received Items
-- **Features**:
-  - Upload KPO PDF files
-  - Automatic extraction of entries from PDF
-  - View by year with statistics
-  - Download compiled KPO books
-  - Automatic client matching and creation
-
-**How KPO Upload Works:**
-1. User uploads KPO PDF file
-2. System processes PDF and extracts all entries
-3. System matches clients by name automatically
-4. Creates new clients if they don't exist
-5. Generates consolidated KPO book
-
-#### 3.6 Incomes (Prihodi)
-- **Purpose**: Track all income entries
-- **Features**:
-  - Linked to invoices or standalone
-  - Track payment dates
-  - Monitor annual income limits
-  - Currency conversion tracking
-  - Income statistics and reporting
-
-#### 3.7 Obligations (Zaduženja / Obaveze)
-- **Purpose**: Track tax and contribution obligations
-- **Types**:
-  - **PIO (Penzijsko i Invalidsko Osiguranje)**: Pension and disability insurance
-  - **Zdravstveno**: Health insurance
-  - **Porez na prihode**: Income tax
-
-**Features:**
-- Monthly obligation tracking
-- Payment status (pending, paid)
-- Due dates and amounts
-- Payment reference numbers
-- QR code generation for easy payment
-- Payment model and reference for bank transfers
-
-#### 3.8 Tax Obligations (Poreske obaveze)
-- **Purpose**: Advanced tax obligation management
-- **Features**:
-  - Upload tax resolutions (rešenja) from Poreska Uprava
-  - Automatic PDF processing
-  - View obligations by year
-  - Generate NBS IPS QR codes for payments
-  - Mark obligations as paid
-  - Download tax resolution PDFs
-
-**How Tax Resolution Upload Works:**
-1. User uploads PDF rešenje from tax authority
-2. Selects type (PIO or Porez) and year
-3. System processes PDF automatically
-4. Extracts obligation details
-5. Creates payment records with reference numbers
-
-### 4. **Settings Module (Postavke)**
-
-#### 4.1 SEF/EFaktura Integration
-- **Purpose**: Configure integration with Serbian government e-invoicing system
-- **Features**:
-  - Enable/disable eFaktura integration
-  - Store API credentials
-  - Set default VAT exemptions
-  - Configure webhook URL
-  - Automatic invoice submission to government system
-
-**Default VAT Settings:**
-- PDV-RS-33 (most common for paušalci)
-- PDV-RS-35-7
-- PDV-RS-36-5
-- PDV-RS-36b-4
-
-#### 4.2 Change Password (Promena lozinke)
-- Secure password update functionality
-
-### 5. **Subscription Management (Upravljanje pretplatom)**
-
-#### Subscription Plans:
-
-**Free Plan:**
-- Limited to 3 invoices per month
-- Access to basic features
-- No payment required
-
-**Basic Plan:**
-- **Monthly**: Regular monthly billing
-- **Yearly**: Annual billing with discount
-- Unlimited invoices
-- Full access to all features
-- 7-day trial period (may be temporarily disabled)
-
-**Grandfather Plan:**
-- Legacy plan for early adopters
-- Free unlimited access forever
-- All features included
-
-**How to Subscribe:**
-1. Navigate to "Pretplata" in user menu
-2. Choose monthly or yearly plan
-3. Click subscribe button
-4. Complete Stripe checkout
-5. Subscription activates automatically
-
-**Managing Subscription:**
-- View current plan and status
-- Access Stripe billing portal
-- Cancel or modify subscription
-- View next billing date
-- Download invoices
-
----
-
-## Navigation Structure
-
-### Top Navigation Groups:
-
-1. **Dashboard (Kontrolna tabla)** - Home page with widgets
-
-2. **Fakturisanje (Invoicing)**
-   - Fakture (Invoices)
-   - Profakture (Pro Forma Invoices)
-   - Avansne fakture (Advance Invoices)
-   - Klijenti (Clients)
-
-3. **Moja kompanija (My Company)**
-   - Podaci o kompaniji (Company Info)
-   - Podaci o vlasniku (Owner Info)
-   - Bankovni računi (Bank Accounts)
-   - Dokumenta (Documents)
-   - KPO knjiga (KPO Books)
-   - Prihodi (Incomes)
-   - Poreske obaveze (Tax Obligations)
-
-4. **Postavke (Settings)**
-   - SEF/EFaktura
-   - Promena lozinke (Change Password)
-
-5. **User Menu (Top Right)**
-   - Pretplata (Subscription) - shows status badge
-   - Odjavi se (Logout)
-
----
-
-## Step-by-Step User Guides
-
-### How to Create a New Client
-
-1. Click on **"Klijenti"** in the Fakturisanje menu
-2. Click **"Novi Klijent"** or "Create" button
-3. Fill in required fields:
-   - Company name (Naziv kompanije)
-   - Tax ID / PIB
-   - Address
-   - Email (optional)
-   - Phone (optional)
-4. Select client type:
-   - Domaći (Domestic)
-   - Strani (Foreign)
-5. Choose currency preference (RSD, EUR, USD)
-6. Set default place of sale
-7. Click **"Kreiraj"** (Create)
-
-### How to Create an Invoice
-
-1. Click on **"Fakture"** in the Fakturisanje menu
-2. Click **"Nova Faktura"** or "Create" button
-3. Fill in invoice details:
-   - Select client from dropdown
-   - Select bank account
-   - Invoice date (Datum izdavanja)
-   - Due date (Datum dospeća)
-   - Currency
-   - Trading place (Mesto prometa)
-4. Add invoice items:
-   - Description (Opis)
-   - Quantity (Količina)
-   - Unit price (Jedinična cena)
-   - Total amount (calculated automatically)
-5. Review total amount
-6. Click **"Kreiraj"** (Create)
-7. System automatically:
-   - Generates invoice number
-   - Creates PDF
-   - Adds to income records
-   - Updates dashboard statistics
-
-### How to Cancel an Invoice (Storno)
-
-1. Go to **"Fakture"** list
-2. Find the invoice to cancel
-3. Click on the invoice to edit
-4. Click **"Stornirati"** (Cancel) action
-5. System automatically:
-   - Creates a storno invoice (negative amount)
-   - Links to original invoice
-   - Marks original as cancelled
-   - Adjusts income records
-6. Original invoice status changes to "stornirana"
-
-### How to Track Income
-
-1. Click on **"Prihodi"** in Moja kompanija menu
-2. View all income entries
-3. Income automatically created when:
-   - Invoice is marked as "charged" (naplaćeno)
-   - Manual income entry is added
-4. Filter by:
-   - Date range
-   - Amount
-   - Currency
-   - Invoice number
-5. View totals and statistics
-
-### How to Upload KPO Book
-
-1. Navigate to **"KPO knjiga"** in Moja kompanija
-2. Click **"Otpremi KPO"** button
-3. Select PDF file (max 10MB)
-4. Click **"Otpremi i Obradi"**
-5. Wait for processing (may take several minutes)
-6. System will:
-   - Extract all entries from PDF
-   - Match existing clients by name
-   - Create new clients if needed
-   - Display processed entries
-7. View results organized by year
-8. Download compiled KPO book as PDF
-
-### How to Upload Tax Resolution
-
-1. Go to **"Poreske obaveze"** in Moja kompanija
-2. Click **"Otpremi Rešenje"** button
-3. Select resolution type:
-   - DOPRINOS ZA PIO (Pension insurance)
-   - POREZ NA PRIHODE (Income tax)
-4. Select year
-5. Upload PDF file from tax authority
-6. Click **"Otpremi i Obradi"**
-7. System processes PDF and creates payment obligations
-8. View obligations with:
-   - Amount to pay
-   - Due date
-   - Payment reference numbers
-   - QR code for easy payment
-
-### How to Pay an Obligation
-
-1. Navigate to **"Poreske obaveze"** or **"Zaduženja"**
-2. Find the obligation to pay
-3. Option 1: Generate QR code
-   - Click QR code icon
-   - Scan with mobile banking app
-   - Complete payment
-4. Option 2: Manual bank transfer
-   - Copy payment details
-   - Account number
-   - Payment code
-   - Reference number
-   - Amount
-5. After payment, mark as paid:
-   - Check the "Plaćeno" checkbox
-   - Enter payment date
-   - System updates status
-
-### How to Configure eFaktura Integration
-
-1. Go to **"Postavke"** → **"SEF/EFaktura"**
-2. Toggle **"Omogući SEF/EFaktura"** to ON
-3. Enter your API key from SEF/eFaktura service
-4. Set default VAT exemption (usually PDV-RS-33)
-5. Copy the webhook URL provided
-6. Add webhook URL to your SEF/eFaktura account
-7. Click **"Sačuvaj postavke"** (Save settings)
-8. When creating invoices, they will automatically be sent to eFaktura system
-
-### How to Manage Subscription
-
-1. Click on user menu (top right)
-2. Select **"Pretplata"**
-3. View current plan status
-4. To upgrade:
-   - Click **"Pretplati se mesečno"** (Subscribe Monthly)
-   - Or **"Pretplati se godišnje"** (Subscribe Yearly)
-   - Complete Stripe checkout
-5. To manage billing:
-   - Click **"Upravljaj naplatom"** (Manage Billing)
-   - Opens Stripe portal
-   - Update payment method
-   - Cancel subscription
-   - Download invoices
-
----
-
-## Important Serbian Business Terms
-
-### Invoice Terms (Faktura)
-- **Faktura**: Regular invoice
-- **Profaktura**: Pro forma invoice
-- **Avansna faktura**: Advance invoice
-- **Storno faktura**: Cancellation invoice
-- **Broj fakture**: Invoice number
-- **Datum izdavanja**: Issue date
-- **Datum dospeća**: Due date
-- **Izdato**: Issued (status)
-- **Naplaćeno**: Charged/Paid (status)
-- **Stornirano**: Cancelled (status)
-- **Mesto prometa**: Place of trade/sale
-
-### Company Terms (Kompanija)
-- **PIB**: Tax identification number (Poreski Identifikacioni Broj)
-- **JMBG**: Personal ID number (Jedinstveni Matični Broj Građana)
-- **Matični broj**: Registration number
-- **Delatnost**: Business activity
-- **Domaći klijent**: Domestic client
-- **Strani klijent**: Foreign client
-
-### Tax & Obligations (Porezi i Obaveze)
-- **PIO**: Pension and disability insurance (Penzijsko i Invalidsko Osiguranje)
-- **Zdravstveno**: Health insurance
-- **Porez na prihode**: Income tax
-- **Poreska uprava**: Tax authority
-- **Rešenje**: Tax resolution/decision
-- **Obaveza**: Obligation
-- **Zaduženje**: Charge/obligation
-- **Model**: Payment model (for bank transfers)
-- **Poziv na broj**: Payment reference number
-
-### Income Terms (Prihod)
-- **Prihod**: Income
-- **Godišnji prihod**: Annual income
-- **Limit**: Income limit for paušal status
-- **Valuta**: Currency
-- **Iznos**: Amount
-
-### KPO Terms
-- **KPO**: Knjiga Primljenih Overa (Book of Received Items)
-- **Unos**: Entry
-- **Knjiga**: Book
-
-### Banking Terms
-- **Bankovni račun**: Bank account
-- **Banka**: Bank
-- **IBAN**: International bank account number
-- **Račun**: Account/Bill
-
----
-
-## Common User Questions & Answers
-
-### Q: How do I start using the application?
-**A:** After registration:
-1. Complete company information in "Podaci o kompaniji"
-2. Add owner information in "Podaci o vlasniku"
-3. Add at least one bank account in "Bankovni računi"
-4. Add your first client in "Klijenti"
-5. Create your first invoice in "Fakture"
-
-### Q: How many invoices can I create?
-**A:**
-- **Free plan**: 3 invoices per month
-- **Basic plan**: Unlimited invoices
-- **Grandfather plan**: Unlimited invoices
-
-### Q: What happens when I reach the invoice limit?
-**A:** On the free plan, after 3 invoices in a month, you'll need to either:
-- Wait until next month
-- Upgrade to Basic plan for unlimited invoices
-
-### Q: How do I cancel an invoice?
-**A:** Open the invoice and click "Stornirati" action. The system will create a storno invoice automatically.
-
-### Q: Can I delete an invoice?
-**A:** You can delete invoices, but it's better to use the storno function to maintain proper records and audit trail.
-
-### Q: How does automatic invoice numbering work?
-**A:** The system automatically generates invoice numbers in format:
-- Regular invoices: "1/2025", "2/2025", etc.
-- Advance invoices: "A1/2025", "A2/2025", etc.
-- Pro forma: "P1/2025", "P2/2025", etc.
-The number increases automatically per year and per type.
-
-### Q: Can I edit an invoice after creating it?
-**A:** Yes, you can edit invoices before they are marked as paid. Click on the invoice to open the edit page.
-
-### Q: How do I generate a PDF invoice?
-**A:** PDFs are generated automatically when you create an invoice. You can download them from the invoice list or detail page.
-
-### Q: What is eFaktura integration?
-**A:** eFaktura is the Serbian government's electronic invoicing system. When enabled, your invoices are automatically submitted to the government database, making it easier for B2G (business to government) transactions.
-
-### Q: How do I track my annual income limit?
-**A:** The dashboard shows your current year income with a progress bar indicating how close you are to the paušal income limit. The widget "Prihod tekuće godine" displays this information.
-
-### Q: What is KPO and why do I need it?
-**A:** KPO (Knjiga Primljenih Overa) is a legally required book for tracking all received items and income. Serbian entrepreneurs must maintain this book and submit it periodically. The system helps you generate and manage it automatically.
-
-### Q: How do I upload my tax resolution?
-**A:** Go to "Poreske obaveze" → "Otpremi Rešenje" → Select type and year → Upload PDF. The system will process it and create payment obligations automatically.
-
-### Q: Can I pay my obligations directly from the app?
-**A:** The app generates QR codes and provides payment details, but actual payment happens through your bank. After paying, mark the obligation as paid in the system.
-
-### Q: How do I change my subscription?
-**A:** Go to user menu → "Pretplata" → "Upravljaj naplatom". This opens the Stripe portal where you can change plans, update payment methods, or cancel.
-
-### Q: What currencies are supported?
-**A:** The system supports RSD (Serbian Dinar), EUR (Euro), and USD (US Dollar). You can create invoices in any of these currencies.
-
-### Q: How do I add a new bank account?
-**A:** Go to "Moja kompanija" → "Bankovni računi" → Click "Novi" → Fill in details → Save.
-
-### Q: Can I have multiple clients with the same name?
-**A:** Yes, but it's better to use unique identifiers like adding city or using full legal names to avoid confusion.
-
-### Q: How does the system match clients when uploading KPO?
-**A:** The system matches clients by company name. If an exact match is found, it uses that client. Otherwise, it creates a new client automatically.
-
-### Q: What happens if I don't pay my subscription?
-**A:** If payment fails:
-- Stripe will retry automatically
-- You'll receive email notifications
-- After several failed attempts, subscription may be cancelled
-- Your account reverts to Free plan (3 invoices/month)
-
-### Q: Can I export my data?
-**A:** Currently, you can:
-- Download individual invoice PDFs
-- Download KPO books as PDF
-- Download tax resolutions
-Full data export feature may be added in future updates.
-
-### Q: Is my data secure?
-**A:** Yes. The system uses:
-- Encrypted connections (HTTPS)
-- Secure AWS S3 storage for files
-- User authentication and authorization
-- Data isolation (you only see your own data)
-
-### Q: Can I use this application on mobile?
-**A:** Yes! The interface is responsive and works on mobile devices, tablets, and desktop computers.
-
-### Q: How do I get support?
-**A:** You can use this chat support system, or contact the support team through the contact information provided in your account.
-
----
-
-## Subscription & Billing
-
-### Free Plan Details:
-- Cost: FREE
-- Invoice limit: 3 per month
-- All basic features included
-- No credit card required
-
-### Basic Monthly Plan:
-- Cost: (Check current pricing in app)
-- Billing: Monthly
-- Unlimited invoices
-- All features included
-- Cancel anytime
-
-### Basic Yearly Plan:
-- Cost: (Check current pricing in app)
-- Billing: Annually
-- Unlimited invoices
-- Discount compared to monthly
-- All features included
-- Cancel anytime
-
-### Grandfather Plan:
-- Cost: FREE forever
-- For early adopters only
-- Unlimited everything
-- All features included
-- No expiration
-
-### Payment Methods:
-- Credit/Debit cards (via Stripe)
-- Secure checkout process
-- Automatic billing
-
-### Billing Portal:
-Access through: User Menu → Pretplata → Upravljaj naplatom
-Features:
-- Update payment method
-- View invoice history
-- Download receipts
-- Cancel subscription
-- Change plan
-
----
-
-## Troubleshooting
-
-### Issue: Can't create invoice
-**Solutions:**
-1. Check if you have reached monthly limit (Free plan)
-2. Ensure client is selected
-3. Verify bank account is added
-4. Check that all required fields are filled
-5. Try refreshing the page
-
-### Issue: PDF not generating
-**Solutions:**
-1. Wait a few moments and refresh
-2. Check if invoice was saved successfully
-3. Try opening invoice again
-4. Contact support if persists
-
-### Issue: KPO upload not processing
-**Solutions:**
-1. Ensure PDF is under 10MB
-2. Check PDF is not corrupted
-3. Wait at least 5 minutes for processing
-4. Refresh page to see updated status
-5. Check if file format is correct (PDF only)
-
-### Issue: eFaktura integration not working
-**Solutions:**
-1. Verify API key is correct
-2. Check if integration is enabled
-3. Ensure default VAT exemption is set
-4. Contact SEF/eFaktura support for API issues
-5. Check webhook URL is configured correctly
-
-### Issue: Can't mark obligation as paid
-**Solutions:**
-1. Verify you're logged in
-2. Check if obligation belongs to your account
-3. Try refreshing the page
-4. Ensure payment date is valid
-
-### Issue: Dashboard not loading
-**Solutions:**
-1. Refresh the browser
-2. Clear browser cache
-3. Check internet connection
-4. Try different browser
-5. Contact support
-
-### Issue: Subscription payment failed
-**Solutions:**
-1. Check card details in Stripe portal
-2. Ensure sufficient funds
-3. Try different payment method
-4. Contact your bank
-5. Stripe will retry automatically
-
----
-
-## Best Practices
-
-### Invoice Management:
-1. **Use storno instead of delete** for cancelled invoices
-2. **Fill in all client details** for professional invoices
-3. **Set realistic due dates** (typically 7-30 days)
-4. **Use consistent descriptions** for similar services
-5. **Download PDFs regularly** for backup
-
-### Client Management:
-1. **Keep PIB/Tax IDs updated** for accurate records
-2. **Use full legal names** not abbreviations
-3. **Store complete contact information** for easy communication
-4. **Mark client type correctly** (domestic vs foreign) for tax purposes
-5. **Set default currency** for regular clients
-
-### Income Tracking:
-1. **Review dashboard weekly** to track progress
-2. **Monitor annual limit** to maintain paušal status
-3. **Mark invoices as paid** when payment received
-4. **Record payment dates accurately** for tax purposes
-5. **Check monthly totals** against bank statements
-
-### Tax Obligations:
-1. **Upload tax resolutions promptly** when received
-2. **Pay obligations before due date** to avoid penalties
-3. **Mark as paid immediately** after payment for accurate records
-4. **Keep payment confirmations** from bank
-5. **Review quarterly** to ensure all obligations are paid
-
-### Data Security:
-1. **Use strong password** for your account
-2. **Don't share login credentials**
-3. **Log out on shared computers**
-4. **Regularly backup important PDFs**
-5. **Keep eFaktura API key secure**
-
----
-
-## Technical Notes
-
-### Browser Compatibility:
-- Chrome (recommended)
-- Firefox
-- Safari
-- Edge
-- Modern mobile browsers
-
-### File Upload Limits:
-- KPO PDFs: 10MB maximum
-- Tax resolutions: Standard PDF size
-- Documents: Varies by type
-
-### Data Processing Times:
-- Invoice PDF generation: Instant
-- KPO upload processing: 1-5 minutes
-- Tax resolution processing: 1-2 minutes
-- eFaktura submission: Few seconds
-
-### Session Management:
-- Auto-logout after inactivity
-- Secure session handling
-- Remember me option available
-
----
-
-## Glossary of All Terms
-
-**Avansna faktura**: Advance invoice
-**Bankovni račun**: Bank account
-**Datum dospeća**: Due date
-**Datum izdavanja**: Issue date
-**Delatnost**: Business activity
-**Domaći klijent**: Domestic client
-**eFaktura**: Electronic invoicing system (government)
-**Faktura**: Invoice
-**IBAN**: International Bank Account Number
-**Iznos**: Amount
-**JMBG**: Personal ID number
-**Klijent**: Client
-**Knjiga**: Book
-**KPO**: Book of Received Items
-**Matični broj**: Registration number
-**Mesto prometa**: Place of trade
-**Model**: Payment model
-**Naplaćeno**: Charged/Paid
-**Obaveza**: Obligation
-**PIB**: Tax identification number
-**PIO**: Pension and disability insurance
-**Porez na prihode**: Income tax
-**Poreska uprava**: Tax authority
-**Poziv na broj**: Payment reference
-**Pretplata**: Subscription
-**Prihod**: Income
-**Profaktura**: Pro forma invoice
-**Račun**: Account
-**Rešenje**: Tax resolution
-**Stornirano**: Cancelled
-**Storno faktura**: Cancellation invoice
-**Strani klijent**: Foreign client
-**Unos**: Entry
-**Valuta**: Currency
-**Zaduženje**: Obligation/Charge
-**Zdravstveno**: Health insurance
-
----
-
-## Contact & Support
-
-For technical issues, subscription questions, or feature requests:
-- Use this chatbot support
-- Email support (check in-app for current contact)
-- Response time: Usually within 24-48 hours
-
-For urgent issues:
-- Payment/billing problems
-- Cannot access account
-- Data loss concerns
-
-Priority support available for paid subscribers.
-
----
-
-*This guide covers the main features and workflows of the Pausalci application. For specific technical questions or feature requests, please use the chat support.*
-
-**Last Updated**: 2025-03-04
-**App Version**: Laravel 12 / Filament 4
+# Paušalci | Uputstvo za rad u aplikaciji
+
+## Prijava i prva faktura
+
+Za prijavu upiši e-poštu i lozinku. Ako si zaboravio lozinku, na prijavi zatraži link za promenu i proveri poštu i neželjene poruke. Prijavljen korisnik menja lozinku kroz Podešavanja → Promena lozinke. Prilikom registracije proveri ime i prezime, državljanstvo, jezik i adresu e-pošte. Za odjavu klikni na inicijale → Odjavi se.
+
+Na stranici Pregled kartica „Vodič do prve fakture“ ima četiri koraka. Oznaka pored koraka znači da zapis postoji. Proveri sadržaj pre izdavanja. Karticu možeš da zatvoriš. U zaglavlju ostaje Vodič do prve izdate redovne fakture. Posle toga vodič se uvek može otvoriti preko inicijala → Vodič za početak.
+
+1. Moja firma → Podaci o kompaniji. Upiši PIB i izaberi „Popuni po PIB-u“ ili popuni podatke ručno. Proveri naziv, pun naziv, matični broj, delatnost, sedište i kontakt. Klikni „Sačuvaj izmene“.
+2. Moja firma → Bankovni računi → Dodaj. Odaberi banku, tip računa i valutu. Proveri broj, a za devizni račun proveri i IBAN i SWIFT. Sačuvaj. Ako se traže podaci firme, prvo završi prvi korak.
+3. Poslovanje → Klijenti → Novi klijent. Sačuvaj podatke klijenta. Možeš ga uneti i tokom izrade fakture.
+4. Pregled → Nova faktura. Proveri klijenta, datume, račun, stavke i prikaz dokumenta. Za kasniji nastavak sačuvaj nacrt. Za izdavanje klikni „Izdaj fakturu“. Ako već postoji nacrt, korak „Prva faktura“ vodi na listu nacrta.
+
+## Jezik i podešavanje lista
+
+U meniju sa inicijalima izaberi Jezik za srpski, engleski ili ruski prikaz. Na prijavi je izbor jezika iznad obrasca. Imena, opisi i drugi uneti podaci ostaju u izvornom obliku.
+
+Na listama koje imaju dugme „Kolone“ isključi podatke koje ne želiš da vidiš. „Prikaži sve“ vraća sve kolone. Izbor se pamti za nalog i listu u istom pregledaču.
+
+U Klijentima, Prihodima, Zaduženjima i Uvezenim stavkama klikni „Grupno brisanje“. Dostupni su zapisi sa trenutne strane koji nisu povezani sa fakturom. Proveri izbor pre potvrde. Ako se neki zapis promenio, osveži listu i ponovi izbor.
+
+## Izgled fakture i dokumenti firme
+
+U Moja firma → Podaci o kompaniji → Izgled fakture izaberi logo firme u PNG, JPG ili WebP formatu do 2 MB. Tu su opcija „Prikaži e-poštu na fakturi“ i odvojene napomene za domaću i stranu fakturu. Sačuvaj izmene. Za podatke vlasnika koristi Moja firma → Podaci o vlasniku. JMBG unosi samo u odgovarajuće polje aplikacije.
+
+U Moja firma → Dokumenta otvori „Dodaj dokument“ ako obrazac već nije otvoren. Unesi naziv, vrstu i po potrebi opis, izaberi fajl i klikni „Otpremi“. Podržani su PDF, PNG, JPG/JPEG, DOC/DOCX i XLS/XLSX do 10 MB. Dokument možeš da pronađeš po nazivu ili opisu i filtriraš po vrsti. Klik na naziv preuzima dokument. Pre brisanja proveri naziv i sačuvaj kopiju. Za obradu poreskog rešenja ili KPO koristi odgovarajuću stranicu u Finansijama.
+
+## Klijenti i provera na SEF-u
+
+Kartice Svi klijenti, Domaći i Strani filtriraju listu. Pretraži po nazivu, PIB-u, gradu ili e-pošti. Sortiraj po nazivu, poslednjoj fakturi ili redosledu dodavanja. Ako klijenta nema, vrati izbor na Svi klijenti i očisti pretragu. Proveri i sledeću stranicu.
+
+Za domaćeg klijenta klikni Novi klijent, unesi PIB i koristi „Popuni po PIB-u“. Proveri vraćene podatke. Ako pretraga ne uspe, možeš uneti podatke ručno. Podesi tip klijenta, oznaku Domaći klijent, adresu, kontakt, valutu i mesto prometa. Za stranog klijenta ukloni oznaku Domaći klijent i proveri državu, VAT broj i valutu. Klikni „Sačuvaj klijenta“. Za promenu klikni naziv ili olovku.
+
+Za domaćeg klijenta sa PIB-om u koloni SEF klikni „Proveri“ ili postojeći status za novu proveru. Status klijenta i status poslatog dokumenta su odvojeni. Ako postoji zapis sa istim PIB-om, pronađi ga i ažuriraj. Klijent povezan sa fakturom ne može se obrisati.
+
+## Kreiranje i pregled fakture
+
+1. U delu Klijent izaberi Domaći ili Strani. Pretraži postojeće klijente po nazivu ili PIB-u. Za zamenu izaberi Promeni.
+2. Za novi unos klikni „Novi klijent“. Kod domaćeg možeš koristiti „Preuzmi po PIB-u“. Proveri podatke pa klikni „Sačuvaj i izaberi“. Ako već postoji, vrati se na pretragu.
+3. Proveri datum izdavanja, datum prometa, rok plaćanja, valutu i račun. Rok možeš zadati datumom ili izborom Odmah, 7, 15, 30, 45 ili 60 dana od izdavanja. Za broj dokumenta i dodatne podatke otvori „Broj, mesto prometa i reference“.
+4. Unesi opis, količinu i cenu stavke. Proveri popust i ukupan iznos. „Dodaj stavku“ ili Ctrl/⌘ + Enter dodaje red. „Dupliraj“ kopira stavku. Posle uklanjanja možeš koristiti „Vrati uklonjenu stavku“ dok je opcija dostupna.
+5. Uvećaj pregled dokumenta i proveri podatke pre izdavanja. Za tekst namenjen klijentu proveri napomenu na fakturi u podacima kompanije. Polje „Interna napomena“ služi za internu evidenciju.
+6. „Sačuvaj nacrt“ ostavlja dokument za nastavak. Otvori ga iz Fakture → Nacrti i izaberi „Sačuvaj izmene“ ili „Izdaj fakturu“. Pre izlaska proveri da li je nacrt sačuvan. Ako forma prijavi grešku, ispravi označeno polje.
+7. Za PDF otvori detalje dokumenta i izaberi „Preuzmi PDF“ ili ikonicu za preuzimanje na listi. Za sličan dokument koristi „Kopiraj“ ako je dostupno, pa proveri broj, klijenta, datume i stavke pre izdavanja.
+
+## Rad sa više dokumenata
+
+Na listi izaberi godinu ili mesec izdavanja. „Dodatni filteri“ omogućavaju izbor više statusa i valuta. Izbor dokumenata važi za trenutnu stranu. Pre izbora proveri filtere. U detaljima izdate profakture „Kopiraj“ otvara novu profakturu, a „Kreiraj fakturu“ otvara fakturu. Kopija avansne fakture je novi samostalni dokument.
+
+Za uklanjanje nacrta izaberi „Brisanje nacrta“, označi dostupne nacrte, proveri brojeve i potvrdi „Obriši nacrte“. Izdati dokumenti ne mogu da se obrišu ovom akcijom.
+
+## Evidentiranje naplate i prihodi
+
+Ako je istog dana primljena cela preostala uplata za više faktura ili avansnih faktura, klikni „Grupna naplata“. Izaberi dokumente i datum uplate, proveri zbir po valutama pa klikni „Evidentiraj uplate“. Ovo samo evidentira primljene uplate. Za delimičan iznos koristi pojedinačnu uplatu u detaljima. Ako se stanje promenilo, osveži listu i proveri istoriju pre ponovnog pokušaja.
+
+Na listi Fakture pronađi dokument po broju ili klijentu. Proveri status, mesec i valutu. Otvori detalje → Uplate. Proveri „Preostalo“, unesi datum i stvarno primljeni iznos pa klikni „Evidentiraj uplatu“. Proveri istoriju uplata pre ponovnog unosa. Kod delimične naplate evidentiraj samo pristigli deo. Ako je od 300 RSD primljeno 125 RSD, ostaje 175 RSD. Finansije → Prihodi → Novi prihod služi za zaseban ručni unos datuma, opisa i iznosa. Izbegni dupliranje već evidentirane uplate.
+
+Za pogrešan iznos ili datum otvori detalje fakture → Uplate → Ispravi. Proveri iznos i datum pa klikni „Sačuvaj ispravku“. Za pogrešno evidentiranu uplatu koristi „Poništi uplatu“ i proveri podatke pre potvrde. Ove radnje menjaju evidenciju u aplikaciji. Povraćaj novca se rešava odvojeno. Kod avansa koji je već primenjen na aktivnu konačnu fakturu ove izmene su zaključane.
+
+Ako postoje knjižna odobrenja, proveri iznos „Posle odobrenja“ pa oduzmi već evidentirane uplate. Za 200 RSD umanjenih za 50 RSD uz već plaćenih 25 RSD ostaje 125 RSD. Kod potpunog odobrenja bez uplate nema novog priliva.
+
+## Profaktura, avans i konačna faktura
+
+U Poslovanje → Profakture i avansi → Profakture napravi profakturu i izaberi „Izdaj profakturu“. Za običnu fakturu iz profakture koristi „Kreiraj fakturu“ kada je prikazano. Na listi profaktura „Plaćene profakture“ → „Označi kao plaćene“ menja samo status izabranih profaktura. Ne knjiži prihod i ne izdaje fakturu. Ako postoje avansi, otvori detalje izdate profakture i proveri raspoložive akcije.
+
+- „Novi avans“ je dostupan dok postoji preostali iznos. Unesi iznos i proveri pre potvrde.
+- Povezani dokument potraži u Avansne fakture. Ako je nacrt vezan za profakturu, proveri opciju „Izdaj dokument“ u delu Rad sa dokumentom. Evidentiraj primljenu uplatu na odgovarajućem dokumentu.
+- Na profakturi „Konačna faktura“ postaje dostupna uz povezani naplaćeni avans sa raspoloživim iznosom. Izaberi odgovarajuće avanse i proveri preostali iznos pre potvrde.
+
+## SEF, storno i knjižno odobrenje
+
+SEF je Sistem elektronskih faktura. Podešavanja → SEF / eFaktura sadrži opciju Aktivna integracija, API ključ, PDV kategoriju i osnov oslobođenja. Ključ unesi isključivo u aplikaciji. Sačuvaj. Kada je prikazan Webhook, možeš koristiti „Aktiviraj obaveštenja“. Za izbor poreske kategorije traži stručnu proveru.
+
+Na detaljima izdate redovne fakture, avansne fakture ili knjižnog odobrenja za domaćeg klijenta proveri Rad sa dokumentom → Pošalji na eFakturu. Proveri dokument, primaoca i iznos. Za redovnu ili avansnu fakturu proveri i datum dospeća pre potvrde slanja. Ako postoji SEF status, koristi „Proveri SEF status“ pre ponovnog pokušaja. Preuzimanje PDF-a i slanje na SEF su zasebne radnje.
+
+Za ispravku nacrta otvori nacrt. Kod izdate fakture proveri ponuđene akcije. „Storniraj“ se može ponuditi za izdatu redovnu ili avansnu fakturu bez evidentirane naplate, uspešnog slanja, prethodnog storna ili povezanog odobrenja. Kod avansa proveri da li je već iskorišćen. Nemoj poništavati stvarnu uplatu da bi se pojavila akcija za storno. Za fakturu sa SEF statusom poslato, dostavljeno ili prihvaćeno može se ponuditi „Knjižno odobrenje“ ako postoji raspoloživ iznos. Proveri iznos i razlog. Pre potvrde proveri sa knjigovođom koji postupak odgovara slučaju. Ne obećavaj mogućnost poništavanja.
+
+## Poreske obaveze i ručna zaduženja
+
+Finansije → Poreske obaveze. Izaberi godinu, zatim mesec ili Sve. Za uplatu prikazuje neplaćene obaveze, uključujući zakašnjele. U kašnjenju je deo tog iznosa. Proveri rok u redu. Klik na red otvara račun primaoca, šifru plaćanja, model i poziv na broj.
+
+- Rešenja → Dodaj rešenje. Proveri godinu, izaberi Porez ili PIO, izaberi PDF do 10 MB i klikni Otpremi. Osveži stranicu za status obrade. Uporedi nastale stavke sa originalom rešenja.
+- Za uplatu otvori neplaćeni red i izaberi IPS QR. Proveri iznos i podatke u banci pre potvrde. Ako kod nije dostupan, proveri podatke u rešenju.
+- Nakon izvršene uplate unesi datum i izaberi „Označi kao plaćeno“. Za ispravku evidencije otvori plaćeni red i klikni „Vrati u neplaćeno“. Ove radnje menjaju evidenciju u aplikaciji. Bankarsku transakciju izvršavaš odvojeno.
+- Za ručnu evidenciju idi na Finansije → Zaduženja → Novo zaduženje. Unesi godinu, mesec, vrstu, iznos, status i po potrebi datum plaćanja.
+
+## KPO knjiga
+
+KPO je knjiga o ostvarenom prometu paušalno oporezovanih obveznika. U Finansije → KPO knjiga → Godišnja knjiga izaberi godinu i „Preuzmi PDF“. Ako već imaš knjigu u PDF-u, u delu „Uvezi KPO“ izaberi fajl do 10 MB i klikni „Otpremi“. U odeljku „Istorija uvoza“ klikni „Osveži“ i proveri status obrade. Klik na broj stavki prikazuje samo stavke tog fajla. Za pregled svih uvoza klikni „Uvezene stavke“. Stavke možeš da pretražiš po klijentu ili broju dokumenta. Pre ponovnog uvoza proveri da li su redovi već prisutni.
+
+## Pregled finansija i analitika
+
+„Prilagodi“ na Pregledu otvara raspored kartica. Obeleži sekcije, strelicama promeni redosled i izaberi „Gotovo“. „Vrati početni raspored“ vraća podrazumevani prikaz. Grafikon podržava prikaz od početka godine i mesečno. U kartici Limiti prometa izaberi „Simuliraj iznos“ i unesi iznos u RSD za probni obračun. Simulacija ne izdaje fakturu.
+
+U Finansije → Analitika izaberi tekuću godinu, poslednjih 30, 90 ili 365 dana ili prilagođeni period. Za prilagođeni period unesi oba datuma. Klikni „Primeni“. Datum izdavanja određuje koje fakture ulaze u izveštaj. Pogledaj Fakturisano, Naplaćeno, Za naplatu i Kasni po valutama. Proveri delimične uplate. Rok koji ističe danas još nije u kašnjenju.
+
+Klijenti po prometu prikazuju do pet klijenata prema iznosu u RSD za izabrani period. Grafikon Domaći promet ima svoju označenu godinu. U delu Pokretni limit promeni Datum projekcije za zaseban period od 365 dana. Proveri početak i kraj obračuna, domaći promet, preostali iznos, iznos koji izlazi iz obračuna i promenu u odnosu na danas. Brojevi prikazuju način obračuna u aplikaciji. Za zaključak o poreskom statusu potrebna je stručna provera.
+
+## Pretplata
+
+Podešavanja → Pretplata prikazuje aktivni pristup, broj faktura ovog meseca i ograničenje naloga. Proveri prikazane cene i dostupne opcije za konkretan nalog. Ako su ponuđeni mesečni i godišnji plan, „Nastavi na Stripe“ otvara postupak plaćanja. Kod aktivne pretplate „Upravljaj pretplatom“ otvara portal. Pre potvrde proveri iznos, period i uslove prikazane na portalu. Bot nema uvid u karticu ili status naplate.
+
+## Pomoć posetiocima javnog sajta
+
+Posetiocu koji još nema nalog ponudi direktan link do odgovarajućeg javnog alata. Bočni meni i Pregled finansija pripadaju aplikaciji posle prijave.
+
+- Za procenu mesečnog poreza i doprinosa otvori [kalkulator](https://pausalci.com/kalkulator-pausalnog-poreza). U polje „Mesečna paušalna osnovica (RSD)“ unesi osnovicu iz rešenja. Prihod od faktura i iznos uplaćenog poreza nisu osnovica koju alat traži. Ako nemaš osnovicu, na istoj stranici postoji link do kalkulatora Poreske uprave. Rezultat je informativan. Za evidentiranje stvarnih obaveza koristi Finansije → Poreske obaveze posle prijave.
+- Za [test samostalnosti](https://pausalci.com/test-samostalnosti-besplatno) odgovori na pitanja za odnos koji želiš da proveriš. Rezultat služi za orijentaciju. Za stručnu procenu konkretnog ugovora obrati se savetniku. Ne šalji ugovor u razgovor.
+- Za jednu fakturu bez prijave otvori [besplatnu izradu fakture](https://pausalci.com/napravi-fakturu-besplatno). Unesi podatke u obrazac na sajtu i proveri ih pre generisanja. Ne obećavaj da će se javno generisana faktura pojaviti na nalogu. Za praćenje naplate koristi prijavljenu aplikaciju i proveri postojeću evidenciju pre izdavanja.

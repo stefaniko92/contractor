@@ -1,0 +1,153 @@
+.stack {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+.auth-page {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(ellipse at 10% 0, #ebe7ff, transparent 62%), #f8f9fc;
+    padding: 20px;
+}
+.auth-page section {
+    width: min(430px, 100%);
+    padding: clamp(20px, 4vw, 38px);
+    box-shadow: 0 12px 45px #3f348411;
+    border-radius: 18px;
+}
+.auth-brand {
+    color: var(--accent);
+    font-weight: 780;
+    letter-spacing: -0.6px;
+    font-size: 20px;
+}
+.stack label {
+    display: grid;
+    gap: 6px;
+    font-weight: 550;
+    font-size: 13px;
+    min-width: 0;
+}
+.stack input:not([type='checkbox']),
+.stack select,
+.stack textarea {
+    width: 100%;
+    min-width: 0;
+}
+.stack label.check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.stack input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+}
+.stack .row {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.feedback,
+.stack [role='alert']:not(:empty) {
+    border-radius: 9px;
+    padding: 12px 16px;
+    background: #eeebff;
+    color: #4a40ad;
+    overflow-wrap: anywhere;
+}
+.stack [role='alert']:not(:empty) {
+    background: #fff0ed;
+    color: #a72c23;
+}
+.stack .row input[type='search'] {
+    width: min(340px, 100%);
+}
+.data-grid {
+    overflow: auto;
+    min-width: 0;
+}
+.data-grid table {
+    border-collapse: collapse;
+    width: 100%;
+    text-align: left;
+    font-size: 13px;
+}
+.data-grid th,
+.data-grid td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--line);
+    max-width: 340px;
+    overflow-wrap: anywhere;
+}
+.data-grid th {
+    color: var(--muted);
+    font-weight: 550;
+    background: #f8f9fc;
+    white-space: nowrap;
+}
+.data-grid tr:hover {
+    background: #fafaff;
+}
+.data-grid td:first-child {
+    font-weight: 600;
+}
+.data-grid td:last-child {
+    text-align: right;
+}
+.data-grid button {
+    font-size: 12px;
+    padding: 6px 10px;
+    white-space: nowrap;
+}
+.stack .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.stack .actions a,
+.stack a:not(.primary) {
+    color: var(--accent);
+    font-weight: 550;
+}
+.stack .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+    gap: 14px;
+}
+.metrics strong {
+    font-size: 23px;
+    letter-spacing: -0.6px;
+}
+.stack .muted {
+    color: var(--muted);
+    font-size: 13px;
+}
+.stack .empty {
+    padding: 42px 10px;
+    text-align: center;
+    color: var(--muted);
+}
+.stack .line {
+    border-top: 1px solid var(--line);
+    padding: 16px 0;
+}
+.stack .months {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+    gap: 5px;
+}
+.months button[aria-pressed='true'] {
+    background: var(--accent);
+    color: white;
+}
+.stack progress {
+    width: 100%;
+    accent-color: var(--accent);
+}
+.stack .wrap {
+    overflow-wrap: anywhere;
+}

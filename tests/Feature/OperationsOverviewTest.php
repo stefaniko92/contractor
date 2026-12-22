@@ -2,11 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\OperationsOverview;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class OperationsOverviewTest extends TestCase
@@ -19,12 +16,8 @@ class OperationsOverviewTest extends TestCase
 
         $this->assertTrue($admin->isAdmin());
         $this->actingAs($admin);
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $this->assertTrue(OperationsOverview::canAccess());
-
-        Livewire::test(OperationsOverview::class)
-            ->assertSee('Operativni pregled')
-            ->assertSee('Aktivacija korisnika');
+        $this->withoutVite();
+        $this->get('/admin/operations-overview')->assertOk()->assertViewHas('page', fn ($p) => isset($p['props']['operations']['funnel']));
     }
 
     public function test_regular_user_cannot_access_operations_overview(): void
@@ -32,8 +25,8 @@ class OperationsOverviewTest extends TestCase
         $user = User::factory()->create(['is_admin' => false]);
 
         $this->actingAs($user);
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->withoutVite();
 
-        $this->assertFalse(OperationsOverview::canAccess());
+        $this->get('/admin/operations-overview')->assertForbidden();
     }
 }

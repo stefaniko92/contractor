@@ -55,16 +55,16 @@ class EfakturaInvoice extends Model
     public static function statusLabel(?string $status): string
     {
         return match (strtolower($status ?? '')) {
-            'draft' => 'Nacrt',
-            'pending' => 'Na čekanju',
-            'sending' => 'Slanje u toku',
-            'sent' => 'Poslato',
-            'delivered' => 'Dostavljeno',
-            'accepted' => 'Prihvaćeno',
-            'rejected' => 'Odbijeno',
-            'cancelled' => 'Otkazano',
-            'failed' => 'Neuspelo',
-            '' => 'Nije poslato',
+            'draft' => __('Nacrt'),
+            'pending' => __('Na čekanju'),
+            'sending' => __('Slanje u toku'),
+            'sent' => __('Poslato'),
+            'delivered' => __('Dostavljeno'),
+            'accepted' => __('Prihvaćeno'),
+            'rejected' => __('Odbijeno'),
+            'cancelled' => __('Otkazano'),
+            'failed' => __('Neuspelo'),
+            '' => __('Nije poslato'),
             default => $status,
         };
     }
@@ -159,6 +159,8 @@ class EfakturaInvoice extends Model
                 default => strtolower($newStatus),
             };
 
+            $this->last_error = null;
+            $this->last_error_at = null;
             $this->updateStatus($mappedStatus, $response);
         }
 
