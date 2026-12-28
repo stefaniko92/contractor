@@ -5,7 +5,7 @@ import { ref, watch, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 import UiIcon from './UiIcon.vue'
 
-const props = defineProps({ data: Object, invoiceId: Number })
+const props = defineProps({ data: Object, invoiceId: Number, language: String })
 const html = ref(''),
     busy = ref(false),
     error = ref(false),
@@ -39,7 +39,7 @@ function measure() {
     height.value = Math.max(1123, frame.value.contentDocument?.body?.scrollHeight || 0)
 }
 watch(
-    [() => props.data, retry],
+    [() => props.data, () => props.language, retry],
     (_, __, cleanup) => {
         busy.value = true
         error.value = false
@@ -49,6 +49,7 @@ watch(
                 try {
                     const response = props.invoiceId
                         ? await axios.get('/invoices/' + props.invoiceId + '/preview', {
+                              params: { language: props.language || undefined },
                               signal: controller.signal,
                           })
                         : await axios.post('/invoices/draft-preview', props.data, {

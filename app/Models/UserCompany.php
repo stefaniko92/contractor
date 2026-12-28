@@ -30,11 +30,18 @@ class UserCompany extends Model
         'company_logo_path',
         'invoice_note_domestic',
         'invoice_note_foreign',
+        'pdf_language',
+        'pdf_style',
+        'pdf_color',
+        'pdf_logo_size',
+        'pdf_hide_brand',
+        'issue_place',
     ];
 
     protected $casts = [
         'company_registration_date' => 'date',
         'show_email_on_invoice' => 'boolean',
+        'pdf_hide_brand' => 'boolean',
     ];
 
     public function user(): BelongsTo

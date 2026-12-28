@@ -47,11 +47,18 @@ const defaults = {
     account_type: 'domestic',
     is_primary: false,
     show_email_on_invoice: true,
+    pdf_hide_brand: false,
+    pdf_color: '#3255bd',
+    pdf_style: 'modern',
+    pdf_logo_size: 'medium',
     is_enabled: false,
     default_vat_category: 'SS',
     default_vat_exemption: 'PDV-RS-33',
 }
 const options = {
+    pdf_language: { sr: 'Srpski', en: 'English', both: 'English / Srpski' },
+    pdf_style: { modern: 'Modern', classic: 'Classic', minimal: 'Minimal' },
+    pdf_logo_size: { small: tr('Mali'), medium: tr('Srednji'), large: tr('Veliki') },
     default_vat_exemption: Object.fromEntries(
         ['PDV-RS-33', 'PDV-RS-35-7', 'PDV-RS-36-5', 'PDV-RS-36b-4'].map((x) => [x, x]),
     ),

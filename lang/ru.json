@@ -719,5 +719,18 @@
     "preostalo": "осталось",
     "jedna faktura": "счёт",
     "dve fakture": "счета",
-    "pet faktura": "счетов"
+    "pet faktura": "счетов",
+    "Jezik PDF-a": "Язык PDF",
+    "Prema klijentu": "По клиенту",
+    "Mali": "Маленький",
+    "Srednji": "Средний",
+    "Veliki": "Большой",
+    "Rok plaćanja u danima": "Срок оплаты в днях",
+    "Mesto izdavanja": "Место выдачи",
+    "Veličina logotipa": "Размер логотипа",
+    "Jezik fakture": "Язык счёта",
+    "Stil fakture": "Стиль счёта",
+    "Boja fakture": "Цвет счёта",
+    "Sakrij potpis platforme": "Скрыть подпись платформы",
+    "Proveri račun za uplatu pre izdavanja fakture.": "Проверьте счёт для оплаты перед выставлением счёта."
 }

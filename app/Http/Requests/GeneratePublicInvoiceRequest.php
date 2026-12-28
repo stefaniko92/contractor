@@ -48,6 +48,7 @@ class GeneratePublicInvoiceRequest extends FormRequest
             // Invoice data
             'invoice.number' => ['nullable', 'string', 'max:50'],
             'invoice.date_issued' => ['required', 'date', 'date_format:Y-m-d'],
+            'invoice.date_delivered' => ['nullable', 'date_format:Y-m-d'],
             'invoice.date_due' => ['required', 'date', 'date_format:Y-m-d', 'after_or_equal:invoice.date_issued'],
             'invoice.place' => ['required', 'string', 'max:255'],
             'invoice.currency' => ['required', 'in:RSD,EUR,USD,CHF,GBP'],

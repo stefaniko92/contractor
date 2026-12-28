@@ -719,5 +719,18 @@
     "preostalo": "remaining",
     "jedna faktura": "invoice",
     "dve fakture": "invoices",
-    "pet faktura": "invoices"
+    "pet faktura": "invoices",
+    "Jezik PDF-a": "PDF language",
+    "Prema klijentu": "Based on client",
+    "Mali": "Small",
+    "Srednji": "Medium",
+    "Veliki": "Large",
+    "Rok plaćanja u danima": "Payment term in days",
+    "Mesto izdavanja": "Place of issue",
+    "Veličina logotipa": "Logo size",
+    "Jezik fakture": "Invoice language",
+    "Stil fakture": "Invoice style",
+    "Boja fakture": "Invoice color",
+    "Sakrij potpis platforme": "Hide platform attribution",
+    "Proveri račun za uplatu pre izdavanja fakture.": "Check the payment account before issuing the invoice."
 }

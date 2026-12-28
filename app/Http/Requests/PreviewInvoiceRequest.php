@@ -29,6 +29,7 @@ class PreviewInvoiceRequest extends FormRequest
             'invoice_type' => 'nullable|in:domestic,foreign',
             'currency' => 'nullable|string|size:3',
             'issue_date' => 'nullable|date',
+            'delivery_date' => 'nullable|date',
             'due_date' => 'nullable|date',
             'trading_place' => 'nullable|string',
             'invoice_items' => 'nullable|array',

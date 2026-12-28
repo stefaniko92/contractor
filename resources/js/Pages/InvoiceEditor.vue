@@ -134,6 +134,7 @@ function selectClient(c) {
     form.client_id = c.id
     form.currency = c.currency || (domestic.value ? 'RSD' : 'EUR')
     form.trading_place = c.default_place_of_sale || props.city
+    setTerm(Number(c.payment_days ?? 30))
     query.value = ''
     adding.value = false
     form.clearErrors('client_id')
@@ -522,10 +523,11 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
                             >
                         </div>
                         <small
-                            v-if="account && (account.iban || account.account_number).length > 18"
+                            v-if="account && (account.iban || account.account_number || '').length > 18"
                             class="account-full"
                             >{{ account.bank_name }} · {{ account.iban || account.account_number }}</small
                         >
+                        <small v-if="!account" class="late">{{ tr('Proveri račun za uplatu pre izdavanja fakture.') }}</small>
                         <div class="term">
                             <small>{{ tr('Rok od izdavanja') }}</small
                             ><button

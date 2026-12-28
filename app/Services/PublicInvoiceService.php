@@ -125,6 +125,7 @@ class PublicInvoiceService
             'invoice_number' => $invoiceData['number'] ?? null, // Will auto-generate if empty
             'issue_date' => $invoiceData['date_issued'],
             'due_date' => $invoiceData['date_due'],
+            'delivery_date' => $invoiceData['date_delivered'] ?? null,
             'trading_place' => $invoiceData['place'],
             'currency' => $invoiceData['currency'],
             'description' => $invoiceData['note'] ?? '',
@@ -224,7 +225,7 @@ class PublicInvoiceService
 
         // Create Gotenberg request
         $request = Gotenberg::chromium($gotenbergUrl)
-            ->pdf();
+            ->pdf()->paperSize('210mm', '297mm')->preferCssPageSize();
 
         // Add CSS if exists
         if (! empty($css)) {

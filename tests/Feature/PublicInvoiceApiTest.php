@@ -29,6 +29,11 @@ class PublicInvoiceApiTest extends TestCase
             'handler' => function ($request) {
                 $this->assertSame('/forms/chromium/convert/html', $request->getUri()->getPath());
 
+                $payload = (string) $request->getBody();
+                $this->assertStringContainsString('210mm', $payload);
+                $this->assertStringContainsString('297mm', $payload);
+                $this->assertStringContainsString('preferCssPageSize', $payload);
+
                 return Create::promiseFor(new Response(200, ['Content-Type' => 'application/pdf'], '%PDF-1.4 fake pdf content'));
             },
         ]));

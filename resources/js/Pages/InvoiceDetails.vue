@@ -11,6 +11,8 @@ const props = defineProps({ record: Object, today: String })
 const net = computed(() => props.record.net ?? Math.round(props.record.amount * 100))
 const remaining = computed(() => (net.value - props.record.paid) / 100)
 const editing = ref(null)
+const language = ref('')
+const languageQuery = computed(() => language.value ? '?language=' + language.value : '')
 const correction = useForm({ amount: null, date: '', paid: props.record.paid })
 function editPayment(entry) {
     correction.clearErrors()
@@ -103,16 +105,22 @@ function save() {
                     :href="'/workspace/invoices/new?duplicate=' + record.id"
                     ><UiIcon name="copy" :size="16" />{{ tr('Kopiraj') }}</Link
                 >
+                <select class="action" v-model="language" :aria-label="tr('Jezik PDF-a')">
+                    <option value="">{{ tr('Jezik PDF-a') }}</option>
+                    <option value="sr">Srpski</option>
+                    <option value="en">English</option>
+                    <option value="both">English / Srpski</option>
+                </select>
                 <a
                     class="action"
-                    :href="'/invoices/' + record.id + '/print'"
+                    :href="'/invoices/' + record.id + '/print' + languageQuery"
                     target="_blank"
                     rel="noopener"
                     >{{ tr('Štampaj') }}</a
                 >
                 <a
                     class="action primary"
-                    :href="'/invoices/' + record.id + '/download'"
+                    :href="'/invoices/' + record.id + '/download' + languageQuery"
                     target="_blank"
                     rel="noopener"
                     ><UiIcon name="download" :size="16" />{{ tr('Preuzmi PDF') }}</a
@@ -120,7 +128,7 @@ function save() {
             </div>
         </header>
         <div class="detailgrid">
-            <InvoicePreview :invoice-id="record.id" />
+            <InvoicePreview :invoice-id="record.id" :language="language" />
             <div class="info">
                 <section>
                     <div class="row">

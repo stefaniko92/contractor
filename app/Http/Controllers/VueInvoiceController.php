@@ -24,7 +24,7 @@ class VueInvoiceController extends Controller
 {
     private const TYPES = ['invoices' => 'faktura', 'profakturas' => 'profaktura', 'avansna-fakturas' => 'avansna_faktura', 'credits' => 'knjizno_odobrenje'];
 
-    private const CLIENT_FIELDS = ['id', 'company_name', 'tax_id', 'currency', 'is_domestic', 'default_place_of_sale', 'address'];
+    private const CLIENT_FIELDS = ['id', 'company_name', 'tax_id', 'currency', 'is_domestic', 'default_place_of_sale', 'payment_days', 'address'];
 
     public function __construct(private InvoiceWorkspace $workspace) {}
 
@@ -156,7 +156,7 @@ class VueInvoiceController extends Controller
             }
         } elseif ($request->filled('client')) {
             $client = $user->clients()->findOrFail($request->integer('client'));
-            $initial = ['client_id' => $client->id, 'invoice_type' => $client->is_domestic ? 'domestic' : 'foreign', 'currency' => $client->currency, 'trading_place' => $client->default_place_of_sale ?: ($company?->company_city ?: 'Beograd')];
+            $initial = ['due_date' => today()->addDays((int) ($client->payment_days ?? 30))->toDateString(), 'client_id' => $client->id, 'invoice_type' => $client->is_domestic ? 'domestic' : 'foreign', 'currency' => $client->currency, 'trading_place' => $client->default_place_of_sale ?: ($company?->company_city ?: '')];
         }
 
         return Inertia::render('InvoiceEditor', [
@@ -165,7 +165,7 @@ class VueInvoiceController extends Controller
             'revision' => $invoice ? $this->workspace->revision($invoice) : null,
             'copyNumber' => $copy?->invoice_number,
             'initial' => $initial,
-            'city' => $company?->company_city ?: 'Beograd',
+            'city' => $company?->company_city ?: '',
             'clients' => $user->clients()->orderBy('company_name')->get(self::CLIENT_FIELDS),
             'accounts' => $company?->bankAccounts()->orderByDesc('is_primary')->get(['id', 'bank_name', 'account_number', 'iban', 'currency']) ?? [],
             'today' => today()->toDateString(),

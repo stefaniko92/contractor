@@ -42,7 +42,7 @@ const groups = props.company
           [
               tr('Izgled fakture'),
               'bill',
-              ['logo', 'show_email_on_invoice', 'invoice_note_domestic', 'invoice_note_foreign'],
+              ['logo', 'issue_place', 'pdf_language', 'pdf_style', 'pdf_logo_size', 'pdf_color', 'pdf_hide_brand', 'show_email_on_invoice', 'invoice_note_domestic', 'invoice_note_foreign'],
           ],
       ]
     : [
@@ -60,10 +60,12 @@ const groups = props.company
               ],
           ],
           [tr('Adresa i kontakt'), 'folder', ['address', 'city', 'country', 'email', 'phone']],
-          [tr('Fakturisanje'), 'bill', ['currency', 'default_place_of_sale', 'notes']],
+          [tr('Fakturisanje'), 'bill', ['currency', 'default_place_of_sale', 'payment_days', 'notes']],
       ]
 
 function type(key) {
+    if (key === 'pdf_color') return 'color'
+    if (key === 'payment_days') return 'number'
     if (key.includes('email')) return 'email'
     if (key.includes('phone')) return 'tel'
     if (key.includes('date')) return 'date'
@@ -77,7 +79,7 @@ function type(key) {
             <div class="business-fields">
                 <template v-for="key in keys" :key="key">
                     <div v-if="fields[key]" :class="['business-field', key]">
-                        <template v-if="key === 'is_domestic' || key === 'show_email_on_invoice'"
+                        <template v-if="['is_domestic', 'pdf_hide_brand', 'show_email_on_invoice'].includes(key)"
                             ><label class="check"
                                 ><input type="checkbox" v-model="form[key]" />{{ fields[key] }}</label
                             ></template
@@ -99,6 +101,7 @@ function type(key) {
                                 <small>{{ form.logo?.name || tr('PNG, JPG ili WebP · do 2 MB') }}</small>
                             </div>
                             <select v-else-if="options[key]" :id="'business-' + key" v-model="form[key]">
+                                <option v-if="key === 'pdf_language'" :value="null">{{ tr('Prema klijentu') }}</option>
                                 <option v-for="(label, value) in options[key]" :key="value" :value="value">
                                     {{ label }}
                                 </option>
