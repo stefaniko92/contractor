@@ -20,6 +20,8 @@ use App\Services\SefService;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -256,6 +258,66 @@ class InvoiceManagementTest extends TestCase
         Livewire::test(EditInvoice::class, [
             'record' => $invoice->getRouteKey(),
         ])->assertDontSee('Označi kao poslatu');
+    }
+
+    public function test_editing_description_preserves_invoice_total_in_list(): void
+    {
+        $invoice = $this->createInvoice($this->createClient(), [
+            'status' => 'issued',
+            'delivery_date' => today(),
+            'bank_account_id' => $this->createBankAccount()->id,
+        ]);
+        $this->createInvoiceItem($invoice, ['amount' => 250000, 'unit_price' => 250000]);
+        $this->assertSame('250000.00', $invoice->refresh()->amount);
+
+        Livewire::test(EditInvoice::class, ['record' => $invoice->getRouteKey()])
+            ->fillForm(['description' => 'Izmenjen opis'])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Izmenjen opis', $invoice->refresh()->description);
+        $this->assertSame('250000.00', $invoice->amount);
+        Livewire::test(ListInvoices::class)->assertSee('250,000.00 RSD');
+    }
+
+    public function test_zero_total_repair_only_updates_eligible_documents(): void
+    {
+        $client = $this->createClient();
+        $repair = require database_path('migrations/2026_12_20_120000_restore_zero_invoice_totals.php');
+        foreach (['faktura', 'avansna_faktura', 'profaktura'] as $type) {
+            $invoice = $this->createInvoice($client, [
+                'invoice_number' => $type,
+                'invoice_document_type' => $type,
+            ]);
+            $this->createInvoiceItem($invoice);
+            $this->createInvoiceItem($invoice, ['amount' => 0.25]);
+            $invoice->updateQuietly(['amount' => 0]);
+            $repair->up();
+            $this->assertSame('100.25', $invoice->refresh()->amount);
+        }
+
+        $storno = $this->createInvoice($client, ['is_storno' => true, 'amount' => 0]);
+        $this->createInvoiceItem($storno);
+        $invoice->updateQuietly(['amount' => 42]);
+        $repair->up();
+        $this->assertSame('0.00', $storno->refresh()->amount);
+        $this->assertSame('42.00', $invoice->refresh()->amount);
+    }
+
+    public function test_invoice_page_places_help_in_topbar_and_keeps_exchange_button(): void
+    {
+        config(['exchange.cache_store' => 'array']);
+        Cache::store('array')->put('exchange_rates', [
+            ['currency_code' => 'EUR', 'currency_name' => 'Euro', 'middle_rate' => 117],
+        ]);
+
+        Filament::bootCurrentPanel();
+        $topbar = (string) FilamentView::renderHook(PanelsRenderHook::USER_MENU_BEFORE);
+        $footer = (string) FilamentView::renderHook(PanelsRenderHook::BODY_END);
+
+        $this->assertStringContainsString('chatbase.co/chatbot-iframe/', $topbar);
+        $this->assertStringContainsString('Kursna lista', $footer);
+        $this->assertStringNotContainsString('chatbase.co/embed.min.js', $footer);
     }
 
     public function test_invoice_total_is_recalculated_when_an_invoice_item_is_saved(): void
