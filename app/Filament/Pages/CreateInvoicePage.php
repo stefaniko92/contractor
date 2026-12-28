@@ -292,14 +292,7 @@ class CreateInvoicePage extends Page implements HasForms
                             if ($state) {
                                 $client = Client::find($state);
                                 if ($client && $client->currency) {
-                                    $set('currency', $client->currency);
-
-                                    // Auto-select primary bank account for this currency
-                                    $primaryBankAccountId = $this->getPrimaryBankAccountIdForCurrency($client->currency);
-
-                                    if ($primaryBankAccountId) {
-                                        $set('bank_account_id', $primaryBankAccountId);
-                                    }
+                                    $set('currency', $client->currency, shouldCallUpdatedHooks: true);
                                 }
                             }
                         })
@@ -398,16 +391,11 @@ class CreateInvoicePage extends Page implements HasForms
                                 ->modalSubmitActionLabel(__('actions.create_client'))
                                 ->modalCancelActionLabel(__('actions.cancel'));
                         })
-                        ->createOptionUsing(function (array $data, $set) {
+                        ->createOptionUsing(function (array $data) {
                             $data['user_id'] = Auth::id();
                             $data['is_domestic'] = $this->invoice_type === 'domestic';
 
                             $client = Client::create($data);
-
-                            // Auto-set invoice currency from newly created client
-                            if ($client->currency) {
-                                $set('currency', $client->currency);
-                            }
 
                             return $client->id;
                         })
@@ -538,6 +526,7 @@ class CreateInvoicePage extends Page implements HasForms
                         }),
 
                     Select::make('bank_account_id')
+                        ->key(fn ($get): string => 'bank-account-'.($get('currency') ?? 'RSD'))
                         ->label('Bankovni račun')
                         ->placeholder('Izaberite bankovni račun')
                         ->options(function ($get) {

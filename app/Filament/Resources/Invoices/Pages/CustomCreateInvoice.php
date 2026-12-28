@@ -207,19 +207,7 @@ class CustomCreateInvoice extends Page implements HasForms
                                 if ($state) {
                                     $client = Client::find($state);
                                     if ($client && $client->currency) {
-                                        $set('currency', $client->currency);
-
-                                        // Auto-select primary bank account for this currency
-                                        $primaryAccount = BankAccount::whereHas('userCompany', function ($query) {
-                                            $query->where('user_id', Auth::id());
-                                        })
-                                            ->where('currency', $client->currency)
-                                            ->where('is_primary', true)
-                                            ->first();
-
-                                        if ($primaryAccount) {
-                                            $set('bank_account_id', $primaryAccount->id);
-                                        }
+                                        $set('currency', $client->currency, shouldCallUpdatedHooks: true);
                                     }
                                 }
                             })
@@ -262,16 +250,11 @@ class CustomCreateInvoice extends Page implements HasForms
                                 TextInput::make('phone')
                                     ->label('Telefon'),
                             ])
-                            ->createOptionUsing(function (array $data, $set) {
+                            ->createOptionUsing(function (array $data) {
                                 $data['user_id'] = Auth::id();
                                 $data['is_domestic'] = $this->invoice_type === 'domestic';
 
                                 $client = Client::create($data);
-
-                                // Auto-set invoice currency from newly created client
-                                if ($client->currency) {
-                                    $set('currency', $client->currency);
-                                }
 
                                 return $client->id;
                             }),
@@ -323,6 +306,7 @@ class CustomCreateInvoice extends Page implements HasForms
                             }),
 
                         Select::make('bank_account_id')
+                            ->key(fn ($get): string => 'bank-account-'.($get('currency') ?? 'RSD'))
                             ->label('Bankovni račun')
                             ->placeholder('Izaberite bankovni račun')
                             ->options(function ($get) {
