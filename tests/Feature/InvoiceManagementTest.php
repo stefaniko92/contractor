@@ -49,6 +49,7 @@ class InvoiceManagementTest extends TestCase
         $this->userCompany = UserCompany::create([
             'user_id' => $this->user->id,
             'company_name' => 'Test Company',
+            'company_city' => 'Niš',
         ]);
 
         $this->actingAs($this->user);
@@ -691,6 +692,55 @@ class InvoiceManagementTest extends TestCase
         $response->assertSee('RS35160600000082564121');
         $response->assertSee('DBDBRSBG');
         $response->assertSee('Slovenija');
+    }
+
+    public function test_pdf_dates_currency_language_and_payment_details_are_independent(): void
+    {
+        $this->userCompany->update(['company_city' => 'Niš', 'issue_place' => 'Novi Sad', 'pdf_language' => 'both']);
+        $wrong = $this->createBankAccount();
+        $invoice = $this->createInvoice($this->createClient(['is_domestic' => false]), [
+            'currency' => 'EUR', 'bank_account_id' => $wrong->id, 'issue_date' => '2026-12-28',
+            'delivery_date' => '2026-12-27', 'due_date' => '2027-01-08',
+        ]);
+        $this->createInvoiceItem($invoice);
+        $url = route('invoices.preview', $invoice);
+        $this->get($url)->assertOk()
+            ->assertSeeInOrder(['Invoice Date', '28.12.2026', 'Transaction Date', '27.12.2026', 'Beograd', 'Due Date', '08.01.2027'])
+            ->assertSee('pcs / kom')->assertSee('Novi Sad')->assertSee('<span>100.00</span> EUR', false)
+            ->assertDontSee('Identification number')->assertDontSee('Subtotal')->assertDontSee('Discount')
+            ->assertDontSee($wrong->account_number)->assertDontSee('NBS IPS QR')->assertSee('size: A4')->assertSee('invoice-container');
+        $this->get($url.'?language=sr')->assertOk()->assertSee('Datum prometa')->assertDontSee('Transaction Date');
+        $invoice->update(['delivery_date' => null]);
+        $this->get($url.'?language=en')->assertOk()->assertSee('Transaction Date</small><b>—', false);
+    }
+
+    public function test_pdf_uses_saved_line_totals_and_distinguishes_fixed_and_percent_discounts(): void
+    {
+        $invoice = $this->createInvoice($this->createClient());
+        $this->createInvoiceItem($invoice, ['discount_type' => 'fixed', 'discount_value' => 15, 'amount' => 85]);
+        $this->createInvoiceItem($invoice, ['discount_type' => 'percent', 'discount_value' => 10, 'amount' => 90]);
+        $this->get(route('invoices.preview', $invoice))->assertOk()
+            ->assertSee('15.00 RSD')->assertSee('10.00%')->assertSee('<span>175.00</span> RSD', false)->assertSee('Međuzbir');
+    }
+
+    public function test_new_invoice_uses_company_city_and_client_payment_term(): void
+    {
+        $client = $this->createClient(['payment_days' => 10]);
+        Livewire::test(CreateInvoicePage::class)
+            ->assertFormSet(['trading_place' => 'Niš'])
+            ->set('data.client_id', $client->id)
+            ->assertFormSet(['due_date' => today()->addDays(10)->toDateString()]);
+    }
+
+    public function test_domestic_pdf_supports_qr_brand_preferences_and_english_units(): void
+    {
+        $this->userCompany->update(['pdf_style' => 'minimal', 'pdf_color' => '#ad3540', 'pdf_hide_brand' => true]);
+        $invoice = $this->createInvoice($this->createClient(), ['bank_account_id' => $this->createBankAccount()->id]);
+        $this->createInvoiceItem($invoice, ['unit' => 'reč']);
+        $this->get(route('invoices.preview', ['invoice' => $invoice, 'language' => 'en']))
+            ->assertOk()->assertSee('NBS IPS QR')->assertSee('data:image/svg+xml;base64,', false)
+            ->assertSee('invoice-container minimal')->assertSee('#ad3540')->assertSee('word')
+            ->assertDontSee('Invoice created on');
     }
 
     protected function createClient(array $attributes = []): Client

@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'due_date' => 'Due Date',
+    'trade_place' => 'Place of supply',
+    'reversal' => 'Reversal',
+    'credit' => 'Credit Note',
+    'missing_account' => 'No account specified for this currency',
+    'discount' => 'Discount',
+    'after_issue' => 'After issue',
+
     'invoice' => 'Invoice',
     'proforma' => 'Proforma Invoice',
     'advance_invoice' => 'Advance Invoice',

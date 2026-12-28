@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Invoices\Pages;
 
+use App\Filament\InvoiceClientDefaults;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Models\BankAccount;
 use App\Models\Client;
@@ -46,8 +47,9 @@ class CustomCreateInvoice extends Page implements HasForms
             'invoice_number' => '',
             'client_id' => null,
             'issue_date' => now()->format('Y-m-d'),
+            'delivery_date' => now()->format('Y-m-d'),
             'due_date' => now()->addDays(30)->format('Y-m-d'),
-            'trading_place' => 'Beograd',
+            'trading_place' => Auth::user()?->userCompany?->company_city ?? '',
             'currency' => 'RSD',
             'description' => '',
             'status' => 'in_preparation',
@@ -76,6 +78,7 @@ class CustomCreateInvoice extends Page implements HasForms
                     'invoice_document_type' => $sourceInvoice->invoice_document_type,
                     'client_id' => $sourceInvoice->client_id,
                     'issue_date' => now()->format('Y-m-d'),
+                    'delivery_date' => now()->format('Y-m-d'),
                     'due_date' => now()->addDays(30)->format('Y-m-d'),
                     'trading_place' => $sourceInvoice->trading_place,
                     'currency' => $sourceInvoice->currency,
@@ -123,6 +126,7 @@ class CustomCreateInvoice extends Page implements HasForms
                     'invoice_document_type' => 'faktura', // Convert to regular invoice
                     'client_id' => $profaktura->client_id,
                     'issue_date' => now()->format('Y-m-d'),
+                    'delivery_date' => now()->format('Y-m-d'),
                     'due_date' => now()->addDays(30)->format('Y-m-d'),
                     'trading_place' => $profaktura->trading_place,
                     'currency' => $profaktura->currency,
@@ -202,13 +206,9 @@ class CustomCreateInvoice extends Page implements HasForms
                             ->searchable()
                             ->required()
                             ->live()
-                            ->afterStateUpdated(function ($state, $set) {
-                                // Auto-set currency from client's default
+                            ->afterStateUpdated(function ($state, $set, $get) {
                                 if ($state) {
-                                    $client = Client::find($state);
-                                    if ($client && $client->currency) {
-                                        $set('currency', $client->currency, shouldCallUpdatedHooks: true);
-                                    }
+                                    InvoiceClientDefaults::apply($state, $get, $set);
                                 }
                             })
                             ->createOptionForm([
@@ -269,6 +269,9 @@ class CustomCreateInvoice extends Page implements HasForms
                             ->required()
                             ->default(now()),
 
+                        DatePicker::make('delivery_date')
+                            ->label('Datum prometa')->required()->default(now()),
+
                         DatePicker::make('due_date')
                             ->label('Datum dospeća')
                             ->required()
@@ -276,7 +279,7 @@ class CustomCreateInvoice extends Page implements HasForms
 
                         TextInput::make('trading_place')
                             ->label('Mesto prometa')
-                            ->default('Beograd'),
+                            ->required()->default(Auth::user()?->userCompany?->company_city ?? ''),
 
                         Select::make('currency')
                             ->label('Valuta')
@@ -352,6 +355,7 @@ class CustomCreateInvoice extends Page implements HasForms
             'invoice_type' => $data['invoice_type'],
             'invoice_document_type' => $data['invoice_document_type'],
             'issue_date' => $data['issue_date'],
+            'delivery_date' => $data['delivery_date'],
             'due_date' => $data['due_date'],
             'trading_place' => $data['trading_place'],
             'currency' => $data['currency'],

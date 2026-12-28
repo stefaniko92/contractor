@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Profakturas\Pages;
 
+use App\Filament\InvoiceClientDefaults;
 use App\Filament\Resources\Profakturas\ProfakturaResource;
 use App\Models\BankAccount;
 use App\Models\Client;
@@ -54,12 +55,13 @@ class CustomCreateProfaktura extends Page implements HasForms
             'invoice_document_type' => 'profaktura',
             'invoice_number' => '',
             'issue_date' => now()->format('Y-m-d'),
+            'delivery_date' => now()->format('Y-m-d'),
             'due_date' => now()->addDays(30)->format('Y-m-d'),
             'currency' => 'RSD',
             'status' => 'in_preparation',
             'client_id' => null,
             'description' => '',
-            'trading_place' => 'Beograd',
+            'trading_place' => Auth::user()?->userCompany?->company_city ?? '',
             'invoice_items' => [
                 [
                     'type' => 'service',
@@ -114,16 +116,12 @@ class CustomCreateProfaktura extends Page implements HasForms
                                     ->searchable()
                                     ->required()
                                     ->live()
-                                    ->afterStateUpdated(function ($state, $set) {
+                                    ->afterStateUpdated(function ($state, $set, $get) {
                                         $this->selectedClientId = $state;
                                         $this->dispatch('client-updated');
 
-                                        // Auto-set currency from client's default
                                         if ($state) {
-                                            $client = Client::find($state);
-                                            if ($client && $client->currency) {
-                                                $set('currency', $client->currency, shouldCallUpdatedHooks: true);
-                                            }
+                                            InvoiceClientDefaults::apply($state, $get, $set);
                                         }
                                     })
                                     ->createOptionForm([
@@ -184,6 +182,9 @@ class CustomCreateProfaktura extends Page implements HasForms
                                     ->required()
                                     ->default(now()),
 
+                                DatePicker::make('delivery_date')
+                                    ->label('Datum prometa')->required()->default(now()),
+
                                 DatePicker::make('due_date')
                                     ->label('Datum dospeća')
                                     ->required()
@@ -191,7 +192,7 @@ class CustomCreateProfaktura extends Page implements HasForms
 
                                 TextInput::make('trading_place')
                                     ->label('Mesto prometa')
-                                    ->default('Beograd'),
+                                    ->required()->default(Auth::user()?->userCompany?->company_city ?? ''),
 
                                 Select::make('currency')
                                     ->label('Valuta')
@@ -478,6 +479,7 @@ class CustomCreateProfaktura extends Page implements HasForms
             'invoice_type' => $data['invoice_type'],
             'invoice_document_type' => 'profaktura',
             'issue_date' => $data['issue_date'],
+            'delivery_date' => $data['delivery_date'],
             'due_date' => $data['due_date'],
             'trading_place' => $data['trading_place'],
             'currency' => $data['currency'],

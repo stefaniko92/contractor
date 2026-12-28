@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Mail\PublicInvoiceGenerated;
+use App\Mail\WelcomeNewUser;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
@@ -123,6 +125,7 @@ class PublicInvoiceService
             'invoice_number' => $invoiceData['number'] ?? null, // Will auto-generate if empty
             'issue_date' => $invoiceData['date_issued'],
             'due_date' => $invoiceData['date_due'],
+            'delivery_date' => $invoiceData['date_delivered'] ?? null,
             'trading_place' => $invoiceData['place'],
             'currency' => $invoiceData['currency'],
             'description' => $invoiceData['note'] ?? '',
@@ -222,7 +225,7 @@ class PublicInvoiceService
 
         // Create Gotenberg request
         $request = Gotenberg::chromium($gotenbergUrl)
-            ->pdf();
+            ->pdf()->paperSize('210mm', '297mm')->preferCssPageSize();
 
         // Add CSS if exists
         if (! empty($css)) {
@@ -244,7 +247,7 @@ class PublicInvoiceService
             ];
         }
 
-        $httpClient = new HttpClient($httpOptions);
+        $httpClient = app()->makeWith(HttpClient::class, ['config' => $httpOptions]);
 
         // Generate PDF
         $response = Gotenberg::send($request, $httpClient);
@@ -267,7 +270,7 @@ class PublicInvoiceService
     {
         // Always send invoice PDF immediately
         Mail::to($user->email)->send(
-            new \App\Mail\PublicInvoiceGenerated($invoice, $pdfPath)
+            new PublicInvoiceGenerated($invoice, $pdfPath)
         );
 
         // Send welcome email with password reset link for new users
@@ -282,7 +285,7 @@ class PublicInvoiceService
 
             // Send welcome email (can be queued for async delivery)
             Mail::to($user->email)->send(
-                new \App\Mail\WelcomeNewUser($user, $resetToken)
+                new WelcomeNewUser($user, $resetToken)
             );
 
             return $resetUrl;

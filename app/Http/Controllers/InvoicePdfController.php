@@ -60,7 +60,7 @@ class InvoicePdfController extends Controller
         try {
             // Create Gotenberg request
             $request = Gotenberg::chromium($gotenbergUrl)
-                ->pdf();
+                ->pdf()->paperSize('210mm', '297mm')->preferCssPageSize();
 
             // Add CSS if exists (must be before html())
             if (! empty($css)) {
@@ -155,7 +155,7 @@ class InvoicePdfController extends Controller
         try {
             // Create Gotenberg request
             $request = Gotenberg::chromium($gotenbergUrl)
-                ->pdf();
+                ->pdf()->paperSize('210mm', '297mm')->preferCssPageSize();
 
             // Add CSS if exists (must be before html())
             if (! empty($css)) {

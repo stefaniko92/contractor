@@ -106,7 +106,7 @@ class InvoiceForm
 
                                 TextInput::make('trading_place')
                                     ->label('Mesto prometa')
-                                    ->default('Beograd'),
+                                    ->required()->default(Auth::user()?->userCompany?->company_city ?? ''),
 
                                 DatePicker::make('issue_date')
                                     ->label('Datum izdavanja')

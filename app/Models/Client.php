@@ -20,6 +20,7 @@ class Client extends Model
         'is_domestic',
         'client_type',
         'default_place_of_sale',
+        'payment_days',
         'city',
         'country',
         'vat_number',

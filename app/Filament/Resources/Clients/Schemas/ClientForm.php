@@ -136,7 +136,11 @@ class ClientForm
                                 TextInput::make('default_place_of_sale')
                                     ->label('Uobičajeno mesto prometa')
                                     ->maxLength(255)
-                                    ->default('Beograd'),
+                                    ->placeholder('Grad sedišta izdavaoca'),
+
+                                TextInput::make('payment_days')
+                                    ->label('Rok plaćanja u danima')
+                                    ->integer()->minValue(0)->maxValue(3650)->placeholder('30'),
 
                                 Select::make('currency')
                                     ->label('Podrazumevana valuta')
