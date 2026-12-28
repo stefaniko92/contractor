@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'due_date' => 'Datum dospeća',
+    'trade_place' => 'Mesto prometa',
+    'reversal' => 'Storno',
+    'credit' => 'Knjižno odobrenje',
+    'missing_account' => 'Račun za ovu valutu nije naveden',
+    'discount' => 'Popust',
+    'after_issue' => 'Nakon izdavanja',
+
     'invoice' => 'Faktura',
     'proforma' => 'Profaktura',
     'advance_invoice' => 'Avansna Faktura',

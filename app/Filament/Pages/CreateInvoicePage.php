@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\InvoiceClientDefaults;
 use App\Models\BankAccount;
 use App\Models\Client;
 use App\Models\Invoice;
@@ -118,7 +119,7 @@ class CreateInvoicePage extends Page implements HasForms
             'issue_date' => now()->format('Y-m-d'),
             'delivery_date' => now()->format('Y-m-d'),
             'due_date' => now()->addDays(30)->format('Y-m-d'),
-            'trading_place' => 'Beograd',
+            'trading_place' => Auth::user()?->userCompany?->company_city ?? '',
             'currency' => 'RSD',
             'description' => null,
             'status' => 'in_preparation',
@@ -284,16 +285,12 @@ class CreateInvoicePage extends Page implements HasForms
                         ->searchable()
                         ->required()
                         ->live()
-                        ->afterStateUpdated(function ($state, $set) {
+                        ->afterStateUpdated(function ($state, $set, $get) {
                             $this->client_id = $state;
                             $set('client_id', $state);
 
-                            // Auto-set currency from client's default
                             if ($state) {
-                                $client = Client::find($state);
-                                if ($client && $client->currency) {
-                                    $set('currency', $client->currency, shouldCallUpdatedHooks: true);
-                                }
+                                InvoiceClientDefaults::apply($state, $get, $set);
                             }
                         })
                         ->createOptionForm([
@@ -497,7 +494,7 @@ class CreateInvoicePage extends Page implements HasForms
 
                     TextInput::make('trading_place')
                         ->label(__('create_invoice.fields.trading_place.label'))
-                        ->default('Beograd'),
+                        ->required()->default(Auth::user()?->userCompany?->company_city ?? ''),
 
                     Select::make('currency')
                         ->label(__('create_invoice.fields.currency.label'))

@@ -27,6 +27,14 @@ class InvoiceItem extends Model
         'amount' => 'decimal:2',
     ];
 
+    public static function displayTitle(string $title, ?string $description): string
+    {
+        // Existing invoices may have a separate description. Expand only a truncated title.
+        return mb_strlen($title) === 255 && $description !== null && str_starts_with($description, $title)
+            ? $description
+            : $title;
+    }
+
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);

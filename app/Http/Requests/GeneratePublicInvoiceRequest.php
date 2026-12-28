@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -19,7 +20,7 @@ class GeneratePublicInvoiceRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -48,6 +49,7 @@ class GeneratePublicInvoiceRequest extends FormRequest
             // Invoice data
             'invoice.number' => ['nullable', 'string', 'max:50'],
             'invoice.date_issued' => ['required', 'date', 'date_format:Y-m-d'],
+            'invoice.date_delivered' => ['nullable', 'date_format:Y-m-d'],
             'invoice.date_due' => ['required', 'date', 'date_format:Y-m-d', 'after_or_equal:invoice.date_issued'],
             'invoice.place' => ['required', 'string', 'max:255'],
             'invoice.currency' => ['required', 'in:RSD,EUR,USD,CHF,GBP'],

@@ -13,6 +13,7 @@ use App\Services\Sef\RecipientResolver;
 use App\Services\Sef\VatProfileResolver;
 use App\Services\SefService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
@@ -42,6 +43,13 @@ class EditInvoice extends EditRecord
                 ->color('gray')
                 ->url(fn () => route('invoices.download', $this->record))
                 ->openUrlInNewTab(),
+
+            ActionGroup::make(collect(['sr' => 'Srpski', 'en' => 'English', 'both' => 'English / Srpski'])
+                ->map(fn (string $label, string $language) => Action::make('pdf_'.$language)
+                    ->label($label)
+                    ->url(fn () => route('invoices.download', ['invoice' => $this->record, 'language' => $language]))
+                    ->openUrlInNewTab())->values()->all())
+                ->label('PDF na drugom jeziku')->button()->color('gray'),
 
             DeleteAction::make(),
         ];

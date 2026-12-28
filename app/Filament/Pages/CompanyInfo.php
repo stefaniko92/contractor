@@ -4,9 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Models\UserCompany;
 use App\Services\PibLookupService;
+use Carbon\Carbon;
 use Filament\Actions\Action as FormAction;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -48,7 +51,7 @@ class CompanyInfo extends Page implements HasForms
 
     public function mount()
     {
-        $userCompany = \App\Models\UserCompany::where('user_id', Auth::id())->first();
+        $userCompany = UserCompany::where('user_id', Auth::id())->first();
 
         if ($userCompany) {
             $this->data = $userCompany->toArray();
@@ -60,7 +63,7 @@ class CompanyInfo extends Page implements HasForms
 
             // Convert date to format DatePicker expects (Y-m-d)
             if (! empty($this->data['company_registration_date'])) {
-                $date = \Carbon\Carbon::parse($this->data['company_registration_date']);
+                $date = Carbon::parse($this->data['company_registration_date']);
                 $this->data['company_registration_date'] = $date->format('Y-m-d');
             }
         } else {
@@ -133,7 +136,7 @@ class CompanyInfo extends Page implements HasForms
                                     // Parse registration date
                                     if (! empty($data['pocetak'])) {
                                         try {
-                                            $date = \Carbon\Carbon::createFromFormat('d.m.Y.', $data['pocetak']);
+                                            $date = Carbon::createFromFormat('d.m.Y.', $data['pocetak']);
                                             $set('company_registration_date', $date->format('Y-m-d'));
                                         } catch (\Exception $e) {
                                             // Ignore if date parsing fails
@@ -162,6 +165,15 @@ class CompanyInfo extends Page implements HasForms
                     TextInput::make('company_address_number')->label(__('company.fields.company_address_number')),
                     TextInput::make('company_phone')->label(__('company.fields.company_phone')),
                     TextInput::make('company_email')->label(__('company.fields.company_email'))->email(),
+                    TextInput::make('issue_place')->label('Mesto izdavanja')->placeholder('Grad sedišta')->maxLength(120),
+                    Select::make('pdf_language')->label('Jezik fakture')->placeholder('Prema klijentu')
+                        ->options(['sr' => 'Srpski', 'en' => 'English', 'both' => 'English / Srpski']),
+                    Select::make('pdf_style')->label('Stil fakture')->placeholder('Modern')
+                        ->options(['modern' => 'Modern', 'minimal' => 'Minimal', 'classic' => 'Classic']),
+                    Select::make('pdf_logo_size')->label('Veličina logotipa')->placeholder('Srednji')
+                        ->options(['small' => 'Mali', 'medium' => 'Srednji', 'large' => 'Veliki']),
+                    ColorPicker::make('pdf_color')->label('Boja fakture')->hex()->regex('/^#[0-9a-fA-F]{6}$/'),
+                    Toggle::make('pdf_hide_brand')->label('Sakrij potpis platforme na fakturi'),
                     Toggle::make('show_email_on_invoice')->label(__('company.fields.show_email_on_invoice')),
                     FileUpload::make('company_logo_path')
                         ->label(__('company.fields.company_logo_path'))
