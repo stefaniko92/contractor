@@ -66,6 +66,61 @@ class InvoiceManagementTest extends TestCase
             ]);
     }
 
+    public function test_selecting_foreign_client_replaces_rsd_options_even_without_primary_eur_account(): void
+    {
+        $rsd = $this->createBankAccount();
+        $eur = $this->createBankAccount([
+            'currency' => 'EUR', 'account_type' => 'foreign', 'account_number' => null,
+            'iban' => 'RS35160600000082564121', 'is_primary' => false,
+        ]);
+        $client = $this->createClient(['is_domestic' => false, 'currency' => 'EUR']);
+
+        $page = Livewire::test(CreateInvoicePage::class)
+            ->assertFormSet(['bank_account_id' => $rsd->id])
+            ->set('data.invoice_type', 'foreign')
+            ->set('data.client_id', $client->id)
+            ->assertFormSet(['currency' => 'EUR', 'bank_account_id' => null])
+            ->assertSeeHtml('bank-account-EUR');
+
+        $field = $page->instance()->form->getComponentByStatePath('bank_account_id');
+        $this->assertSame([$eur->id], array_keys($field->getOptions()));
+
+        $page->set('data.currency', 'RSD')
+            ->assertFormSet(['bank_account_id' => $rsd->id])
+            ->assertSeeHtml('bank-account-RSD');
+    }
+
+    public function test_selecting_foreign_client_immediately_selects_primary_eur_account(): void
+    {
+        $this->createBankAccount();
+        $eur = $this->createBankAccount([
+            'currency' => 'EUR', 'account_type' => 'foreign', 'account_number' => null,
+            'iban' => 'RS35160600000082564121',
+        ]);
+        $client = $this->createClient(['is_domestic' => false, 'currency' => 'EUR']);
+
+        Livewire::test(CreateInvoicePage::class)
+            ->set('data.invoice_type', 'foreign')
+            ->set('data.client_id', $client->id)
+            ->assertFormSet(['currency' => 'EUR', 'bank_account_id' => $eur->id])
+            ->assertSeeHtml('bank-account-EUR');
+    }
+
+    public function test_editing_client_refreshes_account_options_when_no_eur_account_exists(): void
+    {
+        $rsd = $this->createBankAccount();
+        $invoice = $this->createInvoice($this->createClient(), ['bank_account_id' => $rsd->id]);
+        $foreign = $this->createClient(['tax_id' => '576986799', 'is_domestic' => false, 'currency' => 'EUR']);
+
+        $page = Livewire::test(EditInvoice::class, ['record' => $invoice->id])
+            ->set('data.client_id', $foreign->id)
+            ->assertFormSet(['currency' => 'EUR', 'bank_account_id' => null])
+            ->assertSeeHtml('bank-account-EUR');
+
+        $field = $page->instance()->form->getComponentByStatePath('bank_account_id');
+        $this->assertSame([], $field->getOptions());
+    }
+
     public function test_failed_sef_precheck_keeps_edit_modal_open_with_persistent_notification(): void
     {
         Http::fake();

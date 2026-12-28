@@ -86,16 +86,7 @@ class InvoiceForm
 
                                                 // Set currency based on client type
                                                 $newCurrency = $isDomestic ? 'RSD' : 'EUR';
-                                                $set('currency', $newCurrency);
-
-                                                // Auto-select primary bank account for the new currency
-                                                $primaryBankAccountId = self::getPrimaryBankAccountIdForCurrency($newCurrency);
-
-                                                if ($primaryBankAccountId) {
-                                                    $set('bank_account_id', $primaryBankAccountId);
-                                                } else {
-                                                    $set('bank_account_id', null);
-                                                }
+                                                $set('currency', $newCurrency, shouldCallUpdatedHooks: true);
                                             }
                                         }
                                     })
@@ -183,6 +174,7 @@ class InvoiceForm
                                     ->required(),
 
                                 Select::make('bank_account_id')
+                                    ->key(fn ($get): string => 'bank-account-'.($get('currency') ?? 'RSD'))
                                     ->label('Bankovni račun')
                                     ->placeholder('Izaberite bankovni račun')
                                     ->options(function ($get, $record) {
